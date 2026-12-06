@@ -81,8 +81,12 @@ In het productoverzicht vink je de definitieve **bakselectie** aan en kies je
 **Selectie publiceren**. Pas dan krijgen de gekozen macarons en sweets op de
 website en in de productdetails het label **Geselecteerd voor de volgende bakronde**,
 of **Geselecteerd voor deze bakronde** tijdens de bakweek. De aankondiging
-toont automatisch dat de selectie bepaald is. De website haalt wijzigingen bij
-openen, terugkeren en elke minuut op. Publiceer een lege selectie om de beslissing
+toont automatisch dat de selectie bepaald is.
+Een aparte sectie onder de bakrondeaankondiging toont alle geselecteerde macarons
+en sweets met hun productdetails na een klik. De link in de aankondiging springt
+naar deze selectie. Zonder gepubliceerde selectie blijft deze sectie verborgen.
+De website haalt wijzigingen bij openen, terugkeren en elke minuut op.
+Publiceer een lege selectie om de beslissing
 in te trekken. Ongepubliceerde wijzigingen blijven tijdens automatische verversing
 staan; gelijktijdige wijzigingen op een ander toestel worden niet overschreven.
 Nieuwe rondes starten zonder selectie. De selectie kan voor toekomstige en lopende

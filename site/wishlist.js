@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const t = value => window.I18n.t(value);
+  const t = (value,parameters) => window.I18n.t(value,parameters);
   const buttons = [], selected = new Set();
   let bakeProducts = new Set(), stockProducts = new Set();
   let round, visitor, loading = false, ready = false, stored = true;
@@ -21,14 +21,57 @@
     visitor = Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
   }
   const names = new Map(window.KMCWishlistProducts);
+  const selectionSection = document.createElement('section');
+  selectionSection.id = 'bakselectie'; selectionSection.className = 'section bake-selection'; selectionSection.hidden = true;
+  selectionSection.setAttribute('aria-labelledby','bake-selection-title');
+  selectionSection.innerHTML = '<div class="section-heading"><div><p class="eyebrow"></p><h2 id="bake-selection-title"></h2></div><p class="bake-selection-intro"></p></div><div class="product-grid"></div>';
+  document.querySelector('.bake-round-wrap').after(selectionSection);
+  let selectionKey = '';
+  function renderSelection() {
+    const data = window.KMCBakeSelection;
+    const ids = data?.available && ['planned','baking'].includes(data.round?.state) ? data.products : [];
+    selectionSection.hidden = !ids?.length;
+    const key = JSON.stringify([ids,I18n.language]);
+    if (key === selectionKey) return;
+    selectionKey = key;
+    selectionSection.querySelector('.eyebrow').textContent = t('DEZE BAKRONDE');
+    selectionSection.querySelector('h2').textContent = t('Dit gaan we bakken.');
+    selectionSection.querySelector('.bake-selection-intro').textContent = t('De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
+    const grid = selectionSection.querySelector('.product-grid');
+    grid.replaceChildren();
+    for (const id of ids || []) {
+      const [type,product] = id.split(':');
+      const source = type === 'macaron' ? document.querySelector('#product-grid [data-flavor="'+product+'"]') : document.querySelector('#sweets [data-sweet="'+product+'"]');
+      if (!source) continue;
+      const link = document.createElement('a'); link.className = 'product'; link.dataset.product = id;
+      link.href = type === 'macaron' ? '#ontdek' : '#sweets-ontdek';
+      link.setAttribute('aria-label',t('Ontdek {name}',{name:t(names.get(id) || product)}));
+      const photo = document.createElement('div'); photo.className = 'product-photo';
+      const image = source.querySelector('img').cloneNode();
+      image.removeAttribute('data-i18n-alt'); photo.append(image);
+      const caption = document.createElement('div'); caption.className = 'product-caption';
+      const name = document.createElement('h3'), category = document.createElement('p');
+      name.textContent = t(names.get(id) || product); category.textContent = t(type === 'macaron' ? 'Macaron' : 'Cookies & sweets');
+      caption.append(name,category); link.append(photo,caption);
+      link.addEventListener('click',event=>{
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); source.click();
+      });
+      grid.append(link);
+    }
+  }
   function render() {
+    renderSelection();
     heading.textContent = t('Wat bakken we de volgende keer?');
     note.textContent = t('Tik op het hartje bij je favorieten. Je geeft je voorkeur door, geen bestelling.');
     const chosen = [...selected].map(id=>t(names.get(id) || id));
     summary.textContent = chosen.length ? t('Jouw wishlist') + ': ' + chosen.join(' · ') : t('Je hebt nog geen producten gekozen.');
     for (const {button,badge,stockBadge,id:source} of buttons) {
       const id = typeof source === 'function' ? source() : source;
-      badge.textContent = t(window.KMCBakeSelection?.round?.state === 'baking' ? 'Geselecteerd voor deze bakronde' : 'Geselecteerd voor de volgende bakronde');
+      const selectionLabel = t(window.KMCBakeSelection?.round?.state === 'baking' ? 'Geselecteerd voor deze bakronde' : 'Geselecteerd voor de volgende bakronde');
+      badge.textContent = badge.classList.contains('bake-ribbon') ? t('Geselecteerd') : selectionLabel;
+      badge.title = selectionLabel;
+      badge.setAttribute('aria-label',selectionLabel);
       badge.hidden = !bakeProducts.has(id);
       stockBadge.textContent = t('Nog op voorraad');
       stockBadge.hidden = !stockProducts.has(id);
@@ -53,7 +96,7 @@
       const readyInRound = new Set((data.stock || []).find(item=>item.round.id === data.round?.id)?.products || []);
       bakeProducts = new Set(['planned','baking'].includes(data.round?.state) ? data.selection.products.filter(id=>!readyInRound.has(id)) : []);
       stockProducts = new Set((data.stock || []).flatMap(item=>item.products));
-      window.KMCBakeSelection = {confirmed:data.selection.products.length > 0,available:true,round:data.round,stock:data.stock || []};
+      window.KMCBakeSelection = {confirmed:data.selection.products.length > 0,available:true,products:data.selection.products,round:data.round,stock:data.stock || []};
     } catch {
       bakeProducts.clear();
       stockProducts.clear();
@@ -97,7 +140,12 @@
     button.addEventListener('click',()=>toggle(typeof id === 'function' ? id() : id));
     const badge = document.createElement('span'); badge.className = 'bake-product-badge'; badge.hidden = true;
     const stockBadge = document.createElement('span'); stockBadge.className = 'bake-product-badge bake-stock-badge'; stockBadge.hidden = true;
-    buttons.push({button,badge,stockBadge,id}); container.append(button,badge,stockBadge);
+    buttons.push({button,badge,stockBadge,id}); container.append(button);
+    const photo = container.querySelector('.product-photo, .sweet-photo');
+    if (photo) {
+      badge.classList.add('bake-ribbon'); stockBadge.classList.add('bake-ribbon');
+      photo.append(badge,stockBadge);
+    } else container.append(badge,stockBadge);
     return button;
   }
   // Product cards are buttons/links: use sibling controls, never nested interactive elements.

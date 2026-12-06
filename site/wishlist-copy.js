@@ -107,6 +107,13 @@
     roundStockContact:['Vraag via WhatsApp welke producten nog beschikbaar zijn.','Ask on WhatsApp which products are still available.','Demandez sur WhatsApp quels produits sont encore disponibles.']
   };
   Object.assign(window.KMCTranslations.copy,managementCopy);
+  Object.assign(window.KMCTranslations.copy,{
+    bakeSelectionEyebrow:['DEZE BAKRONDE','THIS BATCH','CETTE FOURNÉE'],
+    bakeSelectionHeading:['Dit gaan we bakken.','Here’s what we’re baking.','Voici ce que nous allons préparer.'],
+    bakeSelectionIntro:['De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.','The selection is confirmed. Discover the macarons and sweets in this batch.','La sélection est définie. Découvrez les macarons et douceurs de cette fournée.'],
+    bakeSelectionLink:['Bekijk de bakrondeselectie','View the baking selection','Voir la sélection de la fournée'],
+    bakeSelectionRibbon:['Geselecteerd','Selected','Sélectionné']
+  });
   copy.forEach((values,index)=>{window.KMCTranslations.copy['wishlist'+index]=values;});
   const aliases = {wishDashboard:16,wishAdminTitle:17,wishAdminIntro:18,wishRound:19,wishRefresh:20,wishBrowsers:21,wishVotes:22,wishIndication:23,wishResults:24,wishProduct:25,wishCount:26,wishNewRound:27,wishArchiveNote:28,wishRoundName:29,wishAccess:30,wishInstall:31,wishCopy:32,wishPrivate:33,wishPrivacyTitle:45,wishPrivacy:46};
   Object.entries(aliases).forEach(([key,index])=>{window.KMCTranslations.copy[key]=copy[index];});

@@ -31,7 +31,8 @@
     if(selection){
       selection.hidden=!['upcoming','active','stock'].includes(state);
       selection.querySelector('.bake-selection-status').textContent=t(state==='stock'?'De bakronde is beëindigd':data?.confirmed?'Selectie bepaald':'Selectie nog niet bepaald');
-      const link=selection.querySelector('a');link.hidden=false;link.removeAttribute('data-i18n');link.textContent=t(state==='stock'?'Bekijk de beschikbare producten →':data?.confirmed?'Bekijk de bakrondeselectie →':'Stem via de wishlist →');
+      const link=selection.querySelector('a');link.hidden=false;link.removeAttribute('data-i18n');link.textContent=t(state==='stock'?'Bekijk de beschikbare producten →':data?.confirmed?'Bekijk de bakrondeselectie':'Stem via de wishlist →');
+      link.href=data?.confirmed && state!=='stock' ? '#bakselectie' : '#collectie';
     }
     stockNote.hidden=!hasStock || state==='stock';stockNote.textContent=t('Er is ook nog voorraad uit een bakronde beschikbaar.');
     if(orderIntro){
