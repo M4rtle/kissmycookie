@@ -288,3 +288,24 @@ De privacytekst is bijgewerkt in NL/EN/FR.
 Validatie: `node --test tests/analytics.test.mjs tests/wishlist.test.mjs tests/orders.test.mjs`.
 De headless fallback `node tests/analytics-ui.mjs` vereist Playwright in NODE_PATH en
 controleert registraties, dashboard, perioden, tabbladen, talen en mobiel.
+
+## Vernieuwde opvolgmodule
+
+De beheertool heeft een zijmenu op desktop en vaste navigatie onderaan op gsm.
+Bakronde, Voorraad, Orders, Dashboard en Instellingen hebben ieder een eigen scherm.
+De rondekeuze verschijnt alleen bij onderdelen die bij een bakronde horen. Het
+actieve scherm blijft via de parameter `view` behouden bij herladen.
+
+Zoek- en statusfilters helpen om producten, voorraad en orders terug te vinden.
+Kerncijfers tonen de selectie, getelde voorraad, beschikbare producten en actieve
+orders met orderwaarde en stuks. Planning, uitleg en printerinstellingen zijn
+uitklapbaar; nieuwe orders starten via **Nieuwe order**. Een blijvende bewaarbalk
+laat niet-opgeslagen wijzigingen verder bewerken, opslaan of annuleren, ook nadat
+je naar een ander onderdeel bent gegaan. Dit geldt ook voor nieuwe bakrondes.
+Orders en voorraad blijven dezelfde bestaande API en revisiecontrole gebruiken.
+
+De volledige actuele browsercontrole is `node tests/admin-workspace-ui.mjs`
+(met Playwright in NODE_PATH). Deze test gebruikt een tijdelijke database en
+controleert selectie, voorraad, orders aanmaken/wijzigen/annuleren, tellingen,
+zoekfilters, concepten, rondeplanning, herladen, drie talen en schermbreedtes
+320, 390 en 1440 px. De dashboardcontrole blijft `node tests/analytics-ui.mjs`.

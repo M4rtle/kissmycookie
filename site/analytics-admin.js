@@ -59,7 +59,7 @@
     }catch{if(version===generation)q('#analytics-status').textContent=t('Statistieken niet beschikbaar. Controleer of de databasemigratie is uitgevoerd en probeer opnieuw.');}
     finally{if(version===generation)q('#analytics-refresh').disabled=false;}
   }
-  q('[data-tab="analytics"]').addEventListener('click',load);
+  document.addEventListener('kmc:analytics-open',load);
   q('#analytics-period').addEventListener('change',load);
   q('#analytics-refresh').addEventListener('click',load);
   document.addEventListener('languagechange',render);
