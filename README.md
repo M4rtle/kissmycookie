@@ -252,3 +252,39 @@ bereiken van het Free-planlimiet kan de API tijdelijk niet beschikbaar zijn.
 Er worden geen IP-adressen, namen of contactgegevens in de wishlist-database
 opgeslagen. Een willekeurige browsersleutel wordt per ronde gehasht voor
 ontdubbeling; beheerders ontvangen uitsluitend totalen.
+
+## Bezoekersdashboard
+
+Het tabblad **Dashboard** in de beheertool toont bezoeken per dag, verwijzende
+domeinen, landen, vermoedelijke Belgische steden/regio’s en bekeken onderdelen
+en producten. Kies 7, 30 of 90 dagen; deze cijfers staan los van de bakronde.
+Bezoeken zijn homepage-openingen, geen unieke bezoekers. Productkeuzes en zichtbare
+onderdelen tellen eenmaal per paginaopening. Alleen nieuwe metingen vanaf activatie
+verschijnen; historische bezoeken kunnen niet worden teruggehaald.
+
+Er worden geen analyticscookies, browseropslag, bezoekers-ID’s, IP-adressen of
+individuele surfgeschiedenissen bijgehouden. De API verhoogt direct dagtotalen.
+Herkomst bevat uitsluitend het verwijzende domein. Stad/regio wordt alleen voor
+België uit Cloudflare request.cf gehaald; dit is een schatting en kan ontbreken,
+vooral bij mobiel internet of VPN. Lokaal ontbreekt deze metadata. WhatsApp geeft
+vaak geen verwijzer door en telt dan als **Direct / onbekend**. Bekende bots worden
+overgeslagen; niet-herkende bots en geblokkeerde scripts kunnen de telling beïnvloeden.
+
+De app maakt de nieuwe statistiektabel automatisch aan via haar bestaande D1-binding
+bij de eerste geldige meting of dashboardopvraag. Bestaande tabellen worden niet
+aangepast. Handmatig vooraf uitvoeren kan ook:
+
+```powershell
+npx wrangler d1 execute kissmycookie-wishlist --remote --file=migrations/0005_analytics.sql
+```
+
+Bij handmatige databaseconfiguratie kan deze migratie na 0001–0004 worden uitgevoerd.
+De preview en tests voeren ze automatisch uit. Beheerdata vereisen dezelfde persoonlijke sleutel als
+de andere tabbladen. Alleen de publieke POST voor tellers is zonder sleutel bereikbaar;
+deze vereist dezelfde origin en accepteert uitsluitend bekende onderdelen/producten.
+Totalen ouder dan 90 dagen worden bij nieuwe metingen verwijderd en niet getoond.
+De privacytekst is bijgewerkt in NL/EN/FR.
+
+Validatie: `node --test tests/analytics.test.mjs tests/wishlist.test.mjs tests/orders.test.mjs`.
+De headless fallback `node tests/analytics-ui.mjs` vereist Playwright in NODE_PATH en
+controleert registraties, dashboard, perioden, tabbladen, talen en mobiel.

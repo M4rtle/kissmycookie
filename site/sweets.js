@@ -23,7 +23,7 @@ function renderDetails(){
  q('#sweet-view-close').textContent=t(current.art?'Voorstelling':'Van dichtbij');q('#sweet-view-own').textContent=t(current.ownLabel||'Product');q('#sweet-view-own').hidden=!current.own;q('#sweet-view-packaged').hidden=!current.packaged;q('#sweet-view-context').textContent=t(current.contextLabel||'In de doos');q('#sweet-view-context').hidden=!current.context||current.id==='koekjes';
  q('#sweet-details').replaceChildren(...current.rows.map(([title,body],i)=>{const row=document.createElement('div');row.className='filling-row';const num=document.createElement('span');num.className='layer-number';num.textContent='0'+(i+1);const content=document.createElement('div'),strong=document.createElement('strong'),p=document.createElement('p');strong.textContent=t(title);p.textContent=t(body);content.append(strong,p);row.append(num,content);return row;}));photo();
 }
-function choose(id){current=sweets.find(s=>s.id===id)||sweets[0];mode='close';renderDetails();}
-q('#sweet-select').addEventListener('change',e=>choose(e.target.value));views.forEach(view=>q('#sweet-view-'+view).addEventListener('click',()=>{mode=view;photo();}));document.querySelectorAll('[data-sweet]').forEach(a=>a.addEventListener('click',()=>{choose(a.dataset.sweet);q('#sweet-name').focus({preventScroll:true});}));choose('brownies');
+function choose(id){document.dispatchEvent(new CustomEvent('kmc:productview',{detail:'sweet:'+id}));current=sweets.find(s=>s.id===id)||sweets[0];mode='close';renderDetails();}
+q('#sweet-select').addEventListener('change',e=>choose(e.target.value));views.forEach(view=>q('#sweet-view-'+view).addEventListener('click',()=>{mode=view;photo();}));document.querySelectorAll('[data-sweet]').forEach(a=>a.addEventListener('click',()=>{choose(a.dataset.sweet);q('#sweet-name').focus({preventScroll:true});}));renderDetails();
 document.addEventListener('languagechange',renderDetails);
 })();

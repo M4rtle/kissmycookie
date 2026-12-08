@@ -11,6 +11,21 @@ const headers = {'Content-Type':'application/json; charset=utf-8','Cache-Control
 const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers});
 const hash = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2,'0')).join('');
+// Existing deployments already have a D1 binding. Bootstrap only the new table;
+// keep the standalone migration for operators and fresh database provisioning.
+const analyticsSchemas = new WeakMap();
+async function ensureAnalyticsSchema(db) {
+  if (!analyticsSchemas.has(db)) {
+    const ready = db.prepare(`CREATE TABLE IF NOT EXISTS analytics_daily (
+      day TEXT NOT NULL, target TEXT NOT NULL, source TEXT NOT NULL,
+      country TEXT NOT NULL, region TEXT NOT NULL, city TEXT NOT NULL,
+      views INTEGER NOT NULL DEFAULT 1,
+      PRIMARY KEY(day,target,source,country,region,city)
+    )`).run().catch(error => { analyticsSchemas.delete(db); throw error; });
+    analyticsSchemas.set(db,ready);
+  }
+  await analyticsSchemas.get(db);
+}
 async function authorized(request, env) {
   const supplied = request.headers.get('Authorization') || '';
   if (!env.WISHLIST_ADMIN_KEY || env.WISHLIST_ADMIN_KEY.length < 43 || !/^Bearer [A-Za-z0-9_-]{43,128}$/.test(supplied)) return false;
@@ -55,12 +70,42 @@ export async function onRequest({request,env}) {
   if (!['GET','PUT','POST'].includes(request.method)) return json({error:'method'},405);
   const origin = request.headers.get('Origin');
   if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') return json({error:'origin'},403);
-  const admin = path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
+  const admin = path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
   if (admin && !await authorized(request,env)) return json({error:'unauthorized'},401);
   if (!env.WISHLIST_DB) return json({error:'unavailable'},503);
   const db = env.WISHLIST_DB;
   const today = belgianToday();
   try {
+    if (path === '/api/wishlist/analytics' && request.method === 'POST') {
+      if (origin !== url.origin) return json({error:'origin'},403);
+      if (/bot|crawler|spider|preview/i.test(request.headers.get('User-Agent') || '') || request.cf?.botManagement?.verifiedBot) return json({ok:true});
+      let body; try { body = await bodyOf(request,1024); } catch { return json({error:'body'},400); }
+      const sections = new Set(['page:home','page:privacy','section:bake-round','section:bakselectie','section:collectie','section:ontdek','section:sweets','section:sweets-ontdek','section:gemengde-dozen','section:verhaal','section:bestellen']);
+      if (!sections.has(body?.target) && !products.has(body?.target)) return json({error:'body'},400);
+      // Only a referring hostname: never URLs, queries, IPs or visitor identifiers.
+      let source = '';
+      try { const ref = new URL(body.source); if (['https:','http:'].includes(ref.protocol) && ref.hostname !== url.hostname) source = ref.hostname.slice(0,120); } catch {}
+      const clean = value => typeof value === 'string' ? value.replace(/[\x00-\x1f]/g,'').slice(0,80) : '';
+      const country = /^[A-Z]{2}$/.test(request.cf?.country || '') ? request.cf.country : '';
+      const region = country === 'BE' ? clean(request.cf?.region) : '';
+      const city = country === 'BE' ? clean(request.cf?.city) : '';
+      const cutoff = new Date(Date.now()-90*86400000).toISOString().slice(0,10);
+      await ensureAnalyticsSchema(db);
+      await db.batch([
+        db.prepare('DELETE FROM analytics_daily WHERE day<?').bind(cutoff),
+        db.prepare('INSERT INTO analytics_daily(day,target,source,country,region,city) VALUES (?,?,?,?,?,?) ON CONFLICT(day,target,source,country,region,city) DO UPDATE SET views=views+1')
+          .bind(today,body.target,source,country,region,city)
+      ]);
+      return json({ok:true});
+    }
+    if (path === '/api/wishlist/analytics' && request.method === 'GET') {
+      const days = Number(url.searchParams.get('days') || 30);
+      if (![7,30,90].includes(days)) return json({error:'period'},400);
+      await ensureAnalyticsSchema(db);
+      const since = new Date(new Date(today+'T12:00:00Z').getTime()-(days-1)*86400000).toISOString().slice(0,10);
+      const rows = (await db.prepare('SELECT * FROM analytics_daily WHERE day>=? AND day<=? ORDER BY day').bind(since,today).all()).results;
+      return json({days,since,until:today,rows});
+    }
     async function selectionFor(round) {
       const row = await db.prepare('SELECT products_json,revision FROM wishlist_selections WHERE round_id=?').bind(round || '').first();
       return {products:row ? JSON.parse(row.products_json) : [],revision:row?.revision || 0};

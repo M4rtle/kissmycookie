@@ -45,6 +45,7 @@
     if (!response.ok) throw new Error('Het overzicht is even niet beschikbaar. Probeer opnieuw.');
     return response.json();
   }
+  window.KMCAdminAnalyticsRequest = days => api('analytics?days='+encodeURIComponent(days));
   function stockItems() { return [...stockDraft.values()]; }
   function stockSummary() {
     const items = stockItems(), known = items.reduce((sum,item)=>sum+(item.quantity || 0),0);
@@ -232,7 +233,7 @@
   for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>{
     const tab=button.dataset.tab;
     for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b===button));
-    for(const id of ['bake','stock','orders'])q('#tab-'+id).hidden=id!==tab;
+    for(const id of ['bake','stock','orders','analytics'])q('#tab-'+id).hidden=id!==tab;
     q('#tab-planning').hidden=tab!=='bake';
   });
   function printOrder(order,internal){

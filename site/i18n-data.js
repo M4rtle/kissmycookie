@@ -786,10 +786,10 @@ window.KMCTranslations = {
       "Retour au site"
     ],
     "copy153": [
-      "Deze website gebruikt geen trackingcookies, advertentiepixels, analytics of contactformulieren. Afbeeldingen en lettertypes worden vanaf de website zelf geladen.",
-      "This website uses no tracking cookies, advertising pixels, analytics or contact forms. Images and fonts are loaded from the website itself.",
-      "Ce site n’utilise ni cookies de suivi, ni pixels publicitaires, ni outils d’analyse, ni formulaires de contact. Les images et les polices sont chargées directement depuis ce site."
-    ],
+  "Deze website gebruikt geen trackingcookies of advertentiepixels. Afbeeldingen en lettertypes worden vanaf de website zelf geladen. We gebruiken samengevoegde bezoekersstatistieken zoals hieronder beschreven.",
+  "This website uses no tracking cookies or advertising pixels. Images and fonts are loaded from this website. We use aggregate visitor statistics as described below.",
+  "Ce site n’utilise ni cookies de suivi ni pixels publicitaires. Les images et polices sont chargées depuis ce site. Nous utilisons des statistiques de visites agrégées décrites ci-dessous."
+],
     "copy154": [
       "De WhatsApp-knoppen leiden naar een externe groepsuitnodiging. Pas wanneer je een link opent, ga je naar WhatsApp. Daar gelden de <a href=\"https://www.whatsapp.com/legal/privacy-policy\" target=\"_blank\" rel=\"noopener noreferrer\">privacyvoorwaarden van WhatsApp</a>. Wanneer je deelneemt aan een groep, kunnen groepsleden je telefoonnummer en, afhankelijk van je instellingen, je profielgegevens zien.",
       "The WhatsApp buttons link to an external group invitation. You only go to WhatsApp when you open a link. The <a href=\"https://www.whatsapp.com/legal/privacy-policy\" target=\"_blank\" rel=\"noopener noreferrer\">WhatsApp privacy policy</a> then applies. When you join a group, other members can see your phone number and, depending on your settings, your profile information.",
