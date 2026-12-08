@@ -17,6 +17,25 @@ async function updateRound(call,round='first-round',changes={}) {
   const current=admin.rounds.find(r=>r.id===round);
   return call('/rounds','PUT',{round,revision:current.revision,name:current.name,startDate:current.start_date,endDate:current.end_date,status:current.status,...changes},auth);
 }
+
+test('shared selection links keep the requested round and never fall back to another selection',async()=>{
+  const {db,call}=fixture();
+  await call('/selection','PUT',{round:'first-round',revision:0,products:['macaron:speculaas']},auth);
+  const next=await (await call('/rounds','POST',schedule,auth)).json();
+  await call('/selection','PUT',{round:next.id,revision:0,products:['sweet:cupcakes']},auth);
+  const shared=await (await call('/selection?round='+next.id)).json();
+  assert.equal(shared.round.id,next.id);
+  assert.deepEqual(shared.selection.products,['sweet:cupcakes']);
+  assert.equal((await (await call('/selection')).json()).round.id,'first-round');
+  assert.ok(!JSON.stringify(shared).includes('orders_json'));
+  assert.ok(!JSON.stringify(shared).includes('quantity'));
+  await updateRound(call,next.id,{status:'closed'});
+  for(const id of [next.id,'missing']){
+    const gone=await (await call('/selection?round='+id)).json();
+    assert.equal(gone.round,null);assert.deepEqual(gone.selection.products,[]);
+  }
+  db.close();
+});
 test('published baking selection is public, separate from votes, editable and retractable',async()=>{
   const {db,call}=fixture();
   const body={round:'first-round',revision:0,products:['macaron:speculaas','sweet:pecan-pie']};

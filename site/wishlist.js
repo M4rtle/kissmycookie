@@ -26,17 +26,18 @@
   selectionSection.setAttribute('aria-labelledby','bake-selection-title');
   selectionSection.innerHTML = '<div class="section-heading"><div><p class="eyebrow"></p><h2 id="bake-selection-title"></h2></div><p class="bake-selection-intro"></p></div><div class="product-grid"></div>';
   document.querySelector('.bake-round-wrap').after(selectionSection);
-  let selectionKey = '';
+  let selectionKey = '', selectionAnchorOpened = false;
   function renderSelection() {
     const data = window.KMCBakeSelection;
     const ids = data?.available && ['planned','baking'].includes(data.round?.state) ? data.products : [];
-    selectionSection.hidden = !ids?.length;
-    const key = JSON.stringify([ids,I18n.language]);
+    const sharedUnavailable = Boolean(new URLSearchParams(location.search).get('bakronde')) && data?.available && !ids?.length;
+    selectionSection.hidden = !ids?.length && !sharedUnavailable;
+    const key = JSON.stringify([ids,sharedUnavailable,I18n.language]);
     if (key === selectionKey) return;
     selectionKey = key;
     selectionSection.querySelector('.eyebrow').textContent = t('DEZE BAKRONDE');
-    selectionSection.querySelector('h2').textContent = t('Dit gaan we bakken.');
-    selectionSection.querySelector('.bake-selection-intro').textContent = t('De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
+    selectionSection.querySelector('h2').textContent = t(sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : 'Dit gaan we bakken.');
+    selectionSection.querySelector('.bake-selection-intro').textContent = t(sharedUnavailable ? 'Bekijk het huidige aanbod op onze website of vraag ons meer info via WhatsApp.' : 'De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
     const grid = selectionSection.querySelector('.product-grid');
     grid.replaceChildren();
     for (const id of ids || []) {
@@ -90,7 +91,8 @@
     if (selectionLoading) return;
     selectionLoading = true;
     try {
-      const response = await fetch('/api/wishlist/selection',{cache:'no-store'});
+      const requested = new URLSearchParams(location.search).get('bakronde');
+      const response = await fetch('/api/wishlist/selection'+(requested?'?round='+encodeURIComponent(requested):''),{cache:'no-store'});
       if (!response.ok) throw new Error('unavailable');
       const data = await response.json();
       const readyInRound = new Set((data.stock || []).find(item=>item.round.id === data.round?.id)?.products || []);
@@ -104,6 +106,7 @@
     } finally {
       selectionLoading = false; render();
       document.dispatchEvent(new Event('bakeselectionchange'));
+      if (!selectionAnchorOpened && location.hash === '#bakselectie' && !selectionSection.hidden) {selectionAnchorOpened=true;selectionSection.scrollIntoView({block:'start'});}
     }
   }
   async function load() {

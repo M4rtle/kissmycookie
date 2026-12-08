@@ -86,6 +86,12 @@ Een aparte sectie onder de bakrondeaankondiging toont alle geselecteerde macaron
 en sweets met hun productdetails na een klik. De link in de aankondiging springt
 naar deze selectie. Zonder gepubliceerde selectie blijft deze sectie verborgen.
 De website haalt wijzigingen bij openen, terugkeren en elke minuut op.
+Na publicatie verschijnt in het beheer **Deel de bakselectie** met een openbare
+link en een aanpasbaar WhatsApp-bericht met datums en de gepubliceerde producten.
+Kopieer het bericht of de link, of open WhatsApp en kies zelf je groep.
+De link bevat alleen de bakronde-ID en blijft naar die ronde verwijzen;
+een ingetrokken, afgelopen of afgesloten selectie toont een melding.
+Tijdens niet-opgeslagen wijzigingen is delen verborgen.
 Publiceer een lege selectie om de beslissing
 in te trekken. Ongepubliceerde wijzigingen blijven tijdens automatische verversing
 staan; gelijktijdige wijzigingen op een ander toestel worden niet overschreven.

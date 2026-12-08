@@ -5,6 +5,7 @@
   const statusNames = {planned:'Gepland',baking:'Aan het bakken',stock:'Bakken klaar / voorraadverkoop',closed:'Afgesloten',ended:'Bakperiode afgelopen'};
   let key, data, busy = false, updated, selectedRound, dirtyMode = null;
   let draft = new Set(), stockDraft = new Map(), stockSnapshot = '';
+  let shareSignature = '';
   let orderId = crypto.randomUUID(), orderItems = [];
   const fragment = new URLSearchParams(location.hash.slice(1));
   if (fragment.has('key')) {
@@ -29,6 +30,7 @@
       q('#save-'+mode).disabled = busy || dirtyMode !== mode;
       q('#discard-'+mode).disabled = busy || dirtyMode !== mode;
     }
+    q('#selection-share').hidden = busy || Boolean(dirtyMode) || !data?.selection.products.length || !['planned','baking'].includes(round?.state);
   }
   async function api(path,options = {}) {
     const response = await fetch('/api/wishlist/' + path,{...options,cache:'no-store',headers:{'Authorization':'Bearer ' + key,...options.headers}});
@@ -52,6 +54,35 @@
   function selectionState() {
     q('#selection-state').textContent = t(dirtyMode === 'selection' ? 'Nog niet gepubliceerd' : data.selection.products.length ? 'Selectie bepaald' : 'Selectie nog niet bepaald');
   }
+  function renderShare() {
+    const round = current();
+    if(!round)return;
+    const signature = JSON.stringify([round?.id,round?.name,round?.start_date,round?.end_date,data.selection.products,I18n.language]);
+    if(signature===shareSignature)return;
+    shareSignature=signature;
+    q('#selection-share-status').textContent='';
+    const link=new URL('/',location.origin);
+    link.searchParams.set('bakronde',data.selected);link.hash='bakselectie';
+    q('#selection-share-link').value=link.href;
+    const format=value=>new Intl.DateTimeFormat(I18n.language,{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date(value+'T12:00:00Z'));
+    const lines=['🍪 *Kiss My Cookie*',t('De bakselectie is bekend!'),'', '*'+round.name+'*'];
+    if(round?.start_date && round?.end_date)lines.push(t('Bakronde: {start} t/m {end}',{start:format(round.start_date),end:format(round.end_date)}));
+    for(const [prefix,title] of [['macaron:','Macarons'],['sweet:','Cookies & sweets']]){
+      const products=KMCWishlistProducts.filter(([id])=>id.startsWith(prefix) && data.selection.products.includes(id));
+      if(products.length)lines.push('','*'+t(title)+'*',...products.map(([,name])=>'• '+t(name)));
+    }
+    lines.push('',t('Ontdek de selectie op onze website:'),link.href,'',t('Zin in iets lekkers? Stuur ons een berichtje voor meer info of om te bestellen.'));
+    q('#selection-share-message').value=lines.join('\n');
+    updateShareHref();
+  }
+  function updateShareHref(){q('#share-selection-whatsapp').href='https://wa.me/?text='+encodeURIComponent(q('#selection-share-message').value);}
+  q('#selection-share-message').addEventListener('input',updateShareHref);
+  for(const [button,field,success] of [['#copy-selection-message','#selection-share-message','Bericht gekopieerd. Plak het in je WhatsApp-groep.'],['#copy-selection-link','#selection-share-link','Openbare selectielink gekopieerd.']]){
+    q(button).addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(q(field).value);q('#selection-share-status').textContent=t(success);}
+      catch{q(field).focus();q(field).select();q('#selection-share-status').textContent=t('Kopieer de geselecteerde tekst handmatig.');}
+    });
+  }
   function render() {
     if (!data) return;
     const chosen = q('#round-select'); chosen.replaceChildren();
@@ -63,6 +94,7 @@
     q('#vote-count').textContent = data.counts.reduce((total,item)=>total+item.count,0);
     q('#updated').textContent = t('Laatst bijgewerkt') + ': ' + updated.toLocaleTimeString(I18n.language);
     selectionState();
+    renderShare();
     const counts = new Map(data.counts.map(item=>[item.product_id,item.count]));
     const rows = [...KMCWishlistProducts].sort((a,b)=>(counts.get(b[0])||0)-(counts.get(a[0])||0)||t(a[1]).localeCompare(t(b[1])));
     const max = Math.max(1,...counts.values()); q('#results').replaceChildren();
@@ -118,7 +150,7 @@
   }
   async function save(path,body,success) {
     if(busy)return;lock(true);let saved=false;
-    try{await api(path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});dirtyMode=null;if(path==='orders')resetOrder();saved=true;}
+    try{await api(path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(path==='selection'){data.selection={products:body.products,revision:body.revision+1};renderShare();}dirtyMode=null;if(path==='orders')resetOrder();saved=true;}
     catch(error){message(error.message);}
     finally{lock(false);}
     if(saved){await load();message(success);}

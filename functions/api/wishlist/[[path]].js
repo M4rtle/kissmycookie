@@ -71,7 +71,8 @@ export async function onRequest({request,env}) {
       const stockRounds = rows.filter(r=>r.status!=='closed').map(r=>({
         round:{id:r.id,name:r.name},products:JSON.parse(r.stock_json).filter(item=>item.available && item.quantity !== 0).map(item=>item.product)
       })).filter(r=>r.products.length);
-      const chosen = rows.find(r=>r.id === voting?.id) || rows.find(r=>stockRounds.some(s=>s.round.id===r.id));
+      const requested = url.searchParams.get('round');
+      const chosen = requested ? rows.find(r=>r.id===requested && r.status!=='closed') : rows.find(r=>r.id === voting?.id) || rows.find(r=>stockRounds.some(s=>s.round.id===r.id));
       const round = chosen ? {id:chosen.id,name:chosen.name,start_date:chosen.start_date,end_date:chosen.end_date,status:chosen.status,state:roundState(chosen,today)} : null;
       // Never expose internal stock quantities, revisions or visitor data publicly.
       return json({round,selection:await selectionFor(round?.id),stock:stockRounds});

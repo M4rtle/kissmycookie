@@ -108,6 +108,22 @@
   };
   Object.assign(window.KMCTranslations.copy,managementCopy);
   Object.assign(window.KMCTranslations.copy,{
+    shareTitle:['Deel de bakselectie','Share the baking selection','Partager la sélection'],
+    shareUnavailable:['Deze selectie is niet meer beschikbaar.','This selection is no longer available.','Cette sélection n’est plus disponible.'],
+    shareUnavailableHelp:['Bekijk het huidige aanbod op onze website of vraag ons meer info via WhatsApp.','Browse our current range on the website or ask us for more information on WhatsApp.','Découvrez notre offre actuelle sur le site ou contactez-nous sur WhatsApp pour en savoir plus.'],
+    shareHelp:['Je bericht staat klaar voor je WhatsApp-groepjes. Je kiest zelf de groep en verstuurt het bericht.','Your message is ready for your WhatsApp groups. Choose the group and send it yourself.','Votre message est prêt pour vos groupes WhatsApp. Choisissez le groupe et envoyez le message.'],
+    shareLink:['Openbare selectielink','Public selection link','Lien public de la sélection'],
+    shareMessage:['WhatsApp-bericht','WhatsApp message','Message WhatsApp'],
+    shareCopyMessage:['Bericht kopiëren','Copy message','Copier le message'],
+    shareCopyLink:['Selectielink kopiëren','Copy selection link','Copier le lien'],
+    shareOpen:['Open WhatsApp','Open WhatsApp','Ouvrir WhatsApp'],
+    shareAnnounce:['De bakselectie is bekend!','Our baking selection is here!','La sélection de la fournée est annoncée !'],
+    shareDates:['Bakronde: {start} t/m {end}','Baking round: {start} to {end}','Fournée : du {start} au {end}'],
+    shareDiscover:['Ontdek de selectie op onze website:','Discover the selection on our website:','Découvrez la sélection sur notre site :'],
+    shareOrder:['Zin in iets lekkers? Stuur ons een berichtje voor meer info of om te bestellen.','Fancy a treat? Message us for more information or to order.','Envie d’une douceur ? Envoyez-nous un message pour en savoir plus ou commander.'],
+    shareCopied:['Bericht gekopieerd. Plak het in je WhatsApp-groep.','Message copied. Paste it into your WhatsApp group.','Message copié. Collez-le dans votre groupe WhatsApp.'],
+    shareLinkCopied:['Openbare selectielink gekopieerd.','Public selection link copied.','Lien public de la sélection copié.'],
+    shareCopyFallback:['Kopieer de geselecteerde tekst handmatig.','Copy the selected text manually.','Copiez le texte sélectionné manuellement.'],
     bakeSelectionEyebrow:['DEZE BAKRONDE','THIS BATCH','CETTE FOURNÉE'],
     bakeSelectionHeading:['Dit gaan we bakken.','Here’s what we’re baking.','Voici ce que nous allons préparer.'],
     bakeSelectionIntro:['De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.','The selection is confirmed. Discover the macarons and sweets in this batch.','La sélection est définie. Découvrez les macarons et douceurs de cette fournée.'],
