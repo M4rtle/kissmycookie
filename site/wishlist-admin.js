@@ -133,10 +133,13 @@
       catch{q(field).focus();q(field).select();q('#selection-share-status').textContent=t('Kopieer de geselecteerde tekst handmatig.');}
     });
   }
+  const compactRounds = matchMedia('(max-width:760px)');
+  // On a phone the closed select is narrow; dates are already shown below it.
+  const roundLabel = round=>round.name + ' · ' + t(statusNames[round.state]) + (round.start_date && !compactRounds.matches ? ' · '+round.start_date : '');
   function render() {
     if (!data) return;
     const chosen = q('#round-select'); chosen.replaceChildren();
-    data.rounds.forEach(round=>chosen.add(new Option(round.name + ' · ' + t(statusNames[round.state]) + (round.start_date ? ' · '+round.start_date : ''),round.id)));
+    data.rounds.forEach(round=>chosen.add(new Option(roundLabel(round),round.id)));
     chosen.value = data.selected || '';
     const round = current();
     q('#round-state').textContent = round ? t(statusNames[round.state]) : t('Plan je eerste bakronde.');
@@ -232,7 +235,7 @@
     save('stock',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,items:stockItems()},'De voorraad is opgeslagen.');
   });
   for(const mode of ['round','selection','stock'])q('#discard-'+mode).addEventListener('click',()=>{dirtyMode=null;fillDrafts();render();load();});
-  q('#round-select').addEventListener('change',event=>load(event.target.value));q('#refresh').addEventListener('click',()=>load());
+  q('#round-select').addEventListener('change',event=>load(event.target.value));compactRounds.addEventListener('change',()=>{for(const option of q('#round-select').options){const round=data?.rounds.find(r=>r.id===option.value);if(round)option.textContent=roundLabel(round);}});q('#refresh').addEventListener('click',()=>load());
   q('#create-round-form').addEventListener('submit',async event=>{
     event.preventDefault();if(busy || (dirtyMode && dirtyMode!=='planning'))return;lock(true);let next;
     try{next=await api('rounds',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(schedule('new'))});q('#create-round-form').reset();dirtyMode=null;}
