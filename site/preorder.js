@@ -16,9 +16,9 @@
     estimateTimer=setTimeout(async()=>{
       try{
         const r=await fetch('/api/wishlist/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({round:data.round.id,selectionRevision:data.selectionRevision,items})});
-        if(!r.ok)throw new Error();const result=await r.json();if(version!==estimateVersion)return;
+        if(!r.ok)throw new Error('HTTP '+r.status);const result=await r.json();if(version!==estimateVersion)return;
         estimate.textContent=result.complete?t('Prijsinschatting: {price}',{price:new Intl.NumberFormat(I18n.language,{style:'currency',currency:'EUR'}).format(result.totalCents/100)}):t('Voor deze combinatie volgt de prijsinschatting via WhatsApp.');
-      }catch{if(version===estimateVersion)estimate.textContent=t('Prijsinschatting even niet beschikbaar. Controleer je aantallen of vraag ons via WhatsApp.');}
+      }catch(error){console.warn('Voorbestelling: prijsinschatting niet beschikbaar.',error.message);if(version===estimateVersion)estimate.textContent=t('Prijsinschatting even niet beschikbaar. Controleer je aantallen of vraag ons via WhatsApp.');}
     },250);
   }
   function available(){const d=window.KMCBakeSelection;return d?.available && ['planned','baking'].includes(d.round?.state) && d.products?.length ? d : null;}
