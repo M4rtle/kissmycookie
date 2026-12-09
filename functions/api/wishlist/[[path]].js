@@ -116,7 +116,7 @@ export async function onRequest({request,env}) {
       if(origin!==url.origin) return json({error:'origin'},403);
       let body; try { body=await bodyOf(request,4096); } catch { return json({error:'body'},400); }
       if(typeof body?.round!=='string' || !validRevision(body.selectionRevision) || !Array.isArray(body.items) || !body.items.length || body.items.length>products.size ||
-        new Set(body.items.map(i=>i?.product)).size!==body.items.length || body.items.some(i=>!products.has(i?.product) || !Number.isSafeInteger(i.quantity) || i.quantity<1 || i.quantity>100) || body.items.reduce((s,i)=>s+i.quantity,0)>300) return json({error:'body'},400);
+        new Set(body.items.map(i=>i?.product)).size!==body.items.length || body.items.some(i=>!products.has(i?.product) || !Number.isSafeInteger(i.quantity) || i.quantity<1 || i.quantity>300) || body.items.reduce((s,i)=>s+i.quantity,0)>300) return json({error:'body'},400);
       const round=await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first(), selection=await selectionFor(body.round);
       if(!round || !['planned','baking'].includes(roundState(round,today)) || selection.revision!==body.selectionRevision || body.items.some(i=>!selection.products.includes(i.product))) return json({error:'selection_changed'},409);
       const complete=body.items.every(i=>unitPrices[i.product]!==undefined);
@@ -124,30 +124,42 @@ export async function onRequest({request,env}) {
     }
     if (path === '/api/wishlist/preorders' && request.method === 'POST') {
       if (origin !== url.origin) return json({error:'origin'},403);
-      let body; try { body = await bodyOf(request,4096); } catch { return json({error:'body'},400); }
+      let body; try { body = await bodyOf(request,16384); } catch { return json({error:'body'},400); }
+      // One visitor can send several boxes under one name; each box becomes its own order.
+      const validItems=items=>Array.isArray(items) && items.length>0 && items.length<=products.size &&
+        new Set(items.map(i=>i?.product)).size===items.length &&
+        items.every(i=>products.has(i?.product) && Number.isSafeInteger(i.quantity) && i.quantity>=1 && i.quantity<=100);
+      const boxes=body?.boxes===undefined ? [{id:body?.id,items:body?.items}] : body.boxes;
       if (typeof body?.round!=='string' || typeof body.id!=='string' || !/^[a-f0-9-]{36}$/.test(body.id) ||
           !validRevision(body.selectionRevision) || body.website!=='' ||
           typeof body.customer!=='string' || !body.customer.trim() || body.customer.trim().length>100 || /[\x00-\x1f]/.test(body.customer) ||
-          !Array.isArray(body.items) || !body.items.length || body.items.length>products.size ||
-          new Set(body.items.map(i=>i?.product)).size!==body.items.length ||
-          body.items.some(i=>!products.has(i?.product) || !Number.isSafeInteger(i.quantity) || i.quantity<1 || i.quantity>100) ||
-          body.items.reduce((sum,i)=>sum+i.quantity,0)>300) return json({error:'body'},400);
-      const customer=body.customer.trim(), items=body.items.map(({product,quantity})=>({product,quantity,unitCents:unitPrices[product] ?? 0}));
-      const submission=hex(await hash(JSON.stringify([customer,body.items.map(({product,quantity})=>({product,quantity}))])));
+          !Array.isArray(boxes) || !boxes.length || boxes.length>10 ||
+          boxes.some(b=>typeof b?.id!=='string' || !/^[a-f0-9-]{36}$/.test(b.id) || !validItems(b.items)) ||
+          new Set(boxes.map(b=>b.id)).size!==boxes.length || (boxes.length>1 && boxes.some(b=>b.id===body.id)) ||
+          boxes.reduce((sum,b)=>sum+b.items.reduce((n,i)=>n+i.quantity,0),0)>300) return json({error:'body'},400);
+      const customer=body.customer.trim(), plain=boxes.map(b=>b.items.map(({product,quantity})=>({product,quantity})));
+      const submission=hex(await hash(JSON.stringify(boxes.length===1?[customer,plain[0]]:[customer,plain])));
+      const allItems=plain.flat();
       // Public submissions share the admin stock revision: concurrent saves can never overwrite orders.
       for(let attempt=0;attempt<3;attempt++) {
         const round=await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
         if(!round) return json({error:'round_changed'},409);
-        const orders=JSON.parse(round.orders_json), old=orders.find(o=>o.id===body.id);
+        const orders=JSON.parse(round.orders_json), old=orders.filter(o=>boxes.some(b=>b.id===o.id));
         // A lost response can be retried even after the baker has edited or closed the order.
-        if(old) return old.source==='website' && old.submission===submission ? json({ok:true}) : json({error:'duplicate'},409);
+        if(old.length) return old.length===boxes.length && old.every(o=>o.source==='website' && o.submission===submission) ? json({ok:true}) : json({error:'duplicate'},409);
         if(!['planned','baking'].includes(roundState(round,today))) return json({error:'round_changed'},409);
         const selection=await selectionFor(round.id);
-        if(selection.revision!==body.selectionRevision || !selection.products.length || items.some(i=>!selection.products.includes(i.product))) return json({error:'selection_changed'},409);
-        const submitted=orders.filter(o=>o.source==='website');
-        if(submitted.length>=500 || submitted.filter(o=>Date.parse(o.createdAt)>Date.now()-60000).length>=20) return json({error:'rate_limit'},429);
+        if(selection.revision!==body.selectionRevision || !selection.products.length || allItems.some(i=>!selection.products.includes(i.product))) return json({error:'selection_changed'},409);
+        // Limits count requests, not boxes: a multi-box request is one visitor action.
+        const requests=new Map(orders.filter(o=>o.source==='website').map(o=>[o.group || o.id,o]));
+        if(requests.size>=500 || [...requests.values()].filter(o=>Date.parse(o.createdAt)>Date.now()-60000).length>=20) return json({error:'rate_limit'},429);
         const now=new Date().toISOString();
-        orders.push({id:body.id,number:today.replaceAll('-','')+'-'+body.id.slice(0,8).toUpperCase(),customer,items,kind:'preorder',status:'active',source:'website',priceEstimate:true,pricingPending:items.some(i=>unitPrices[i.product]===undefined),submission,createdAt:now,updatedAt:now});
+        boxes.forEach((box,index)=>{
+          const items=plain[index].map(({product,quantity})=>({product,quantity,unitCents:unitPrices[product] ?? 0}));
+          const order={id:box.id,number:today.replaceAll('-','')+'-'+box.id.slice(0,8).toUpperCase(),customer,items,kind:'preorder',status:'active',source:'website',priceEstimate:true,pricingPending:items.some(i=>unitPrices[i.product]===undefined),submission,createdAt:now,updatedAt:now};
+          if(boxes.length>1) Object.assign(order,{group:body.id,box:{index:index+1,count:boxes.length}});
+          orders.push(order);
+        });
         const result=await db.prepare(`UPDATE wishlist_rounds SET orders_json=?,stock_revision=stock_revision+1
           WHERE id=? AND stock_revision=? AND revision=? AND status IN ('planned','baking') AND (end_date IS NULL OR end_date>=?)
           AND EXISTS(SELECT 1 FROM wishlist_selections WHERE round_id=? AND revision=?)`)
@@ -227,7 +239,7 @@ export async function onRequest({request,env}) {
       else {
         const order={id:body.id,number:old?.number || today.replaceAll('-','')+'-'+body.id.slice(0,8).toUpperCase(),customer:body.customer.trim(),
           items:body.items.map(({product,quantity,unitCents})=>({product,quantity,unitCents})),kind,status:'active',createdAt:old?.createdAt || now,updatedAt:now};
-        if(old?.source==='website') Object.assign(order,{source:'website',submission:old.submission,pricingPending:false});
+        if(old?.source==='website') Object.assign(order,{source:'website',submission:old.submission,pricingPending:false},old.group?{group:old.group,box:old.box}:{});
         if(old) orders[orders.indexOf(old)]=order; else orders.push(order);
       }
       const result=await db.prepare(`UPDATE wishlist_rounds SET stock_json=?,orders_json=?,stock_revision=stock_revision+1 WHERE id=? AND stock_revision=? AND revision=? AND status!='closed'`)

@@ -1,6 +1,6 @@
 (() => {
   const rows=[
-    ['Via website','Via website','Via le site'],['Prijs nog aan te vullen','Price to be completed','Prix à compléter'],['Prijsinschatting','Estimated price','Prix estimé'],
+    ['Via website','Via website','Via le site'],['Doosje {n} van {count}','Box {n} of {count}','Boîte {n} sur {count}'],['Prijs nog aan te vullen','Price to be completed','Prix à compléter'],['Prijsinschatting','Estimated price','Prix estimé'],
     ['Inclusief prijsinschattingen, exclusief orders zonder volledige prijs','Includes estimates, excludes orders without a complete price','Estimations comprises, commandes sans prix complet exclues'],
     ['Type bestelling','Order type','Type de commande'],['Voorbestelling','Preorder','Précommande'],['Uit voorraad','From stock','Sur stock'],
     ['Voorbestellingen','Preorders','Précommandes'],['Openstaande voorbestellingen','Pending preorders','Précommandes en attente'],

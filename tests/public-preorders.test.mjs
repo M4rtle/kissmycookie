@@ -68,3 +68,39 @@ test('unknown prices are explicit and a baker can price, edit, convert and cance
   assert.equal((await call('orders','PUT',{...edit,action:'cancel',revision:3},auth)).status,200);
   assert.equal((await admin()).stock.items[0].quantity,10);db.close();
 });
+test('one request can hold several boxes under one name, stored atomically as separate orders',async()=>{
+  const {db,call,admin,body}=await fixture();
+  const boxes=[{id:crypto.randomUUID(),items:[{product:'macaron:speculaas',quantity:6}]},{id:crypto.randomUUID(),items:[{product:'macaron:speculaas',quantity:6},{product:'sweet:brownies',quantity:2}]},{id:crypto.randomUUID(),items:[{product:'sweet:cupcakes',quantity:4}]}];
+  const request={...body,items:undefined,boxes};
+  assert.equal((await call('preorders','POST',request)).status,200);
+  let orders=(await admin()).orders;
+  assert.equal(orders.length,3);assert.deepEqual(orders.map(o=>o.customer),['Websiteklant','Websiteklant','Websiteklant']);
+  assert.deepEqual(orders.map(o=>o.box),[{index:1,count:3},{index:2,count:3},{index:3,count:3}]);
+  assert.ok(orders.every(o=>o.group===body.id && o.kind==='preorder' && o.source==='website'));
+  assert.deepEqual(orders.map(o=>o.pricingPending),[false,false,true]);
+  // A lost response can be retried; a different request reusing the box ids cannot.
+  assert.equal((await call('preorders','POST',request)).status,200);assert.equal((await admin()).orders.length,3);
+  assert.equal((await call('preorders','POST',{...request,customer:'Andere naam'})).status,409);
+  // Editing one box in the admin keeps it linked to its siblings.
+  let data=await admin();
+  const edit={id:boxes[0].id,round:body.round,revision:data.stock.revision,roundRevision:data.rounds.find(r=>r.id===body.round).revision,action:'save',kind:'preorder',customer:'Websiteklant',items:[{product:'macaron:speculaas',quantity:12,unitCents:200}]};
+  assert.equal((await call('orders','PUT',edit,auth)).status,200);
+  orders=(await admin()).orders;assert.deepEqual(orders[0].box,{index:1,count:3});assert.equal(orders[0].group,body.id);
+  // A multi-box request counts as one request for the rate limit.
+  for(let n=1;n<20;n++)assert.equal((await call('preorders','POST',{...body,id:crypto.randomUUID()})).status,200);
+  assert.equal((await call('preorders','POST',{...body,id:crypto.randomUUID()})).status,429);
+  db.close();
+});
+test('multi-box requests are validated as a whole',async()=>{
+  const {db,call,admin,body}=await fixture();
+  const box=(items=[{product:'macaron:speculaas',quantity:1}])=>({id:crypto.randomUUID(),items});
+  const same=box();
+  for(const boxes of [[],Array.from({length:11},()=>box()),[same,same],[{...box(),id:body.id},box()],[box(),box([])],[box(),{id:'bad',items:[{product:'macaron:speculaas',quantity:1}]}],
+    [box([{product:'macaron:speculaas',quantity:100}]),box([{product:'macaron:speculaas',quantity:100}]),box([{product:'macaron:speculaas',quantity:100}]),box()]])
+    assert.equal((await call('preorders','POST',{...body,items:undefined,boxes})).status,400);
+  assert.equal((await call('preorders','POST',{...body,items:undefined,boxes:[box(),box([{product:'macaron:citroen',quantity:1}])]})).status,409);
+  assert.equal((await admin()).orders.length,0);
+  // Estimates may aggregate one product across boxes up to the overall cap.
+  assert.deepEqual(await (await call('estimate','POST',{...body,items:[{product:'macaron:speculaas',quantity:150}]})).json(),{complete:true,totalCents:30000});
+  db.close();
+});

@@ -32,7 +32,19 @@
     ['Vul je voornaam in.','Enter your first name.','Indiquez votre prénom.'],
     ['Vul je achternaam in.','Enter your last name.','Indiquez votre nom de famille.'],
     ['Gebruik maximaal 100 tekens voor je volledige naam.','Use no more than 100 characters for your full name.','Utilisez au maximum 100 caractères pour votre nom complet.'],
-    ['Bekijk de volledige Kiss My Cookie-website','Visit the full Kiss My Cookie website','Voir le site complet de Kiss My Cookie']
+    ['Bekijk de volledige Kiss My Cookie-website','Visit the full Kiss My Cookie website','Voir le site complet de Kiss My Cookie'],
+    ['Doosjes','Boxes','Boîtes'],
+    ['Doosje {n}','Box {n}','Boîte {n}'],
+    ['{count} st.','{count} pcs','{count} pcs'],
+    ['Doosje toevoegen','Add a box','Ajouter une boîte'],
+    ['Dit doosje kopiëren','Copy this box','Copier cette boîte'],
+    ['Dit doosje verwijderen','Remove this box','Supprimer cette boîte'],
+    ['Je vult nu doosje {n} van {count}.','You are filling box {n} of {count}.','Vous remplissez la boîte {n} sur {count}.'],
+    ['Bestel je meerdere doosjes, bv. als cadeau? Voeg een doosje toe. Elk doosje wordt apart ingepakt.','Ordering several boxes, for example as gifts? Add a box. Each box is packed separately.','Vous commandez plusieurs boîtes, par exemple en cadeau ? Ajoutez une boîte. Chaque boîte est emballée séparément.'],
+    ['{boxes} doosjes · {pieces} stuks','{boxes} boxes · {pieces} pieces','{boxes} boîtes · {pieces} pièces'],
+    ['{count} doosjes voorbestellen','Preorder {count} boxes','Précommander {count} boîtes'],
+    ['Doosje {n} is nog leeg. Vul het aan of verwijder het.','Box {n} is still empty. Fill it or remove it.','La boîte {n} est encore vide. Remplissez-la ou supprimez-la.'],
+    ['Je aanvraag voor {count} doosjes is ontvangen. Dit is nog geen bevestigde bestelling. Praktische afspraken verlopen via WhatsApp.','Your request for {count} boxes has been received. This is not yet a confirmed order. Practical arrangements are made via WhatsApp.','Votre demande pour {count} boîtes a été reçue. Il ne s’agit pas encore d’une commande confirmée. Les modalités pratiques se règlent via WhatsApp.']
   ];
   rows.forEach((row,index)=>{window.KMCTranslations.copy['publicPreorder'+index]=row;window.KMCTranslations.dynamic[row[0]]=row.slice(1);});
   window.KMCTranslations.copy.copy103=['Kies uit de gepubliceerde bakselectie en geef je naam en aantallen door via het voorbestelformulier. Praktische afspraken verlopen via WhatsApp.','Choose from the published baking selection and send your name and quantities using the preorder form. Practical arrangements are made via WhatsApp.','Choisissez dans la sélection publiée et envoyez votre nom et les quantités via le formulaire de précommande. Les modalités pratiques se règlent via WhatsApp.'];
