@@ -191,7 +191,7 @@ test('date boundaries use Belgian calendar and expired rounds can retain stock w
 });
 test('all dashboard translations exist and all 21 catalog IDs are accepted by the API',async()=>{
   const context={window:{}};vm.createContext(context);
-  for(const file of ['i18n-data.js','wishlist-copy.js','wishlist-catalog.js'])vm.runInContext(readFileSync(new URL('../site/'+file,import.meta.url),'utf8'),context);
+  for(const file of ['i18n-data.js','wishlist-copy.js','preorder-copy.js','wishlist-catalog.js'])vm.runInContext(readFileSync(new URL('../site/'+file,import.meta.url),'utf8'),context);
   const html=readFileSync(new URL('../site/opvolging.html',import.meta.url),'utf8')+readFileSync(new URL('../site/privacy.html',import.meta.url),'utf8');
   for(const match of html.matchAll(/data-i18n="([^"]+)"/g)){const values=context.window.KMCTranslations.copy[match[1]];assert.equal(values?.length,3,match[1]);assert.ok(values.every(Boolean),match[1]);}
   // A valid translation array can still point to the wrong caption.

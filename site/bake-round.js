@@ -37,7 +37,7 @@
     stockNote.hidden=!hasStock || state==='stock';stockNote.textContent=t('Er is ook nog voorraad uit een bakronde beschikbaar.');
     if(orderIntro){
       const first=state==='upcoming'?t('De volgende bakronde: {dates}.',{dates:dates || round.name}):state==='active'?t('We zijn aan het bakken! Deze bakronde: {dates}.',{dates:dates || round.name}):state==='stock'?t('De bakronde is beëindigd. Er is nog voorraad beschikbaar.'):state==='unavailable'?t('Bakrondegegevens even niet beschikbaar'):state==='loading'?t('Bakronde laden…'):t('Er is momenteel geen bakronde aangekondigd of bezig.');
-      const second=t(hasStock?'Vraag via WhatsApp welke producten nog beschikbaar zijn.':'Het menu, de prijzen en hoe je bestelt? Dat delen we in onze WhatsApp-groep.');
+      const second=t(data?.confirmed && ['upcoming','active'].includes(state)?'Geef je keuze en aantallen door via het voorbestelformulier. Praktische afspraken verlopen via WhatsApp.':hasStock?'Vraag via WhatsApp welke producten nog beschikbaar zijn.':'Het menu, de prijzen en hoe je bestelt? Dat delen we in onze WhatsApp-groep.');
       orderIntro.replaceChildren(document.createTextNode(first),document.createElement('br'),document.createTextNode(second));
     }
   }

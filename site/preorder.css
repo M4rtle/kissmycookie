@@ -1,0 +1,14 @@
+.public-preorder{background:#f5f3ed;scroll-margin-top:100px}
+.public-preorder .preorder-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(28px,6vw,90px);align-items:start}
+.public-preorder h2{font-family:Serif,Georgia,serif;font-size:clamp(36px,4vw,60px);font-weight:400;line-height:1.1;margin:18px 0}
+.public-preorder p{line-height:1.7}.public-preorder fieldset{border:0;padding:0;margin:0;min-width:0}
+.public-preorder label{display:grid;gap:8px;font-size:15px}.public-preorder input{font:inherit;min-height:48px;min-width:0;width:100%;padding:12px;border:1px solid #b9bdc6;border-radius:8px;background:#fff;color:#222}
+.public-preorder input:focus-visible{outline:3px solid #2556d8;outline-offset:3px}
+.preorder-lines{margin:22px 0}.public-preorder .preorder-line{grid-template-columns:minmax(0,1fr) 85px;align-items:center;gap:16px;border-bottom:1px solid #dcdce1;padding:12px 0}
+.public-preorder input[type=number]{text-align:center}.public-preorder fieldset:disabled{opacity:.55}
+.public-preorder .preorder-trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.public-preorder .preorder-note{font-size:13px;margin:18px 0}.public-preorder button:disabled{cursor:wait}
+#preorder-status{min-height:1.7em}#preorder-status[data-tone=success]{font-weight:600;color:#1c613a}
+#preorder-estimate{font-size:20px;font-weight:600}.preorder-link[hidden]{display:none!important}
+.preorder-link{margin-top:24px}.public-preorder [hidden]{display:none!important}
+@media(max-width:700px){.public-preorder .preorder-layout{grid-template-columns:1fr;gap:24px}.public-preorder .button{width:100%;justify-content:center}}

@@ -24,7 +24,7 @@
   const selectionSection = document.createElement('section');
   selectionSection.id = 'bakselectie'; selectionSection.className = 'section bake-selection'; selectionSection.hidden = true;
   selectionSection.setAttribute('aria-labelledby','bake-selection-title');
-  selectionSection.innerHTML = '<div class="section-heading"><div><p class="eyebrow"></p><h2 id="bake-selection-title"></h2></div><p class="bake-selection-intro"></p></div><div class="product-grid"></div>';
+  selectionSection.innerHTML = '<div class="section-heading"><div><p class="eyebrow"></p><h2 id="bake-selection-title"></h2></div><p class="bake-selection-intro"></p></div><div class="product-grid"></div><a class="button preorder-link" href="#voorbestellen" hidden></a>';
   document.querySelector('.bake-round-wrap').after(selectionSection);
   let selectionKey = '', selectionAnchorOpened = false;
   function renderSelection() {
@@ -35,6 +35,7 @@
     const key = JSON.stringify([ids,sharedUnavailable,I18n.language]);
     if (key === selectionKey) return;
     selectionKey = key;
+    selectionSection.querySelector('.preorder-link').textContent=t('Voorbestelling doorgeven');
     selectionSection.querySelector('.eyebrow').textContent = t('DEZE BAKRONDE');
     selectionSection.querySelector('h2').textContent = t(sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : 'Dit gaan we bakken.');
     selectionSection.querySelector('.bake-selection-intro').textContent = t(sharedUnavailable ? 'Bekijk het huidige aanbod op onze website of vraag ons meer info via WhatsApp.' : 'De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
@@ -98,7 +99,7 @@
       const readyInRound = new Set((data.stock || []).find(item=>item.round.id === data.round?.id)?.products || []);
       bakeProducts = new Set(['planned','baking'].includes(data.round?.state) ? data.selection.products.filter(id=>!readyInRound.has(id)) : []);
       stockProducts = new Set((data.stock || []).flatMap(item=>item.products));
-      window.KMCBakeSelection = {confirmed:data.selection.products.length > 0,available:true,products:data.selection.products,round:data.round,stock:data.stock || []};
+      window.KMCBakeSelection = {confirmed:data.selection.products.length > 0,available:true,products:data.selection.products,round:data.round,selectionRevision:data.selection.revision,stock:data.stock || []};
     } catch {
       bakeProducts.clear();
       stockProducts.clear();

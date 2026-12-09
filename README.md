@@ -143,6 +143,27 @@ voorbestelling behouden. Voorbestellingen kunnen ook worden aangepast of geannul
 zonder voorraadmutatie. Labels en CSV zijn voor beide types beschikbaar.
 Bestaande orders blijven voorraadorders; er is geen nieuwe databasemigratie nodig.
 
+Bezoekers kunnen onder **Voorbestellen** op de website hun naam en aantallen
+doorgeven, uitsluitend voor de gepubliceerde selectie van een geplande of lopende
+bakronde. Gedeelde bakrondelinks houden hun eigen ronde aan. Zonder gepubliceerde
+selectie of na beëindiging is het formulier uitgeschakeld. De server controleert
+de selectie bij zowel de prijsinschatting als de inzending.
+De gebruiker ziet alleen een totale **prijsinschatting**, geen catalogusprijzen:
+macarons €2/stuk; brownies en pecan pie €4/portie van circa 7 × 7 cm.
+Voor andere sweets zonder vastgelegde prijs verwijst de inschatting naar WhatsApp.
+De prijzen worden op de server bepaald; meegestuurde prijzen worden genegeerd.
+Website-aanvragen verschijnen als **Voorbestelling · Via website**, met de
+inschatting of **Prijs nog aan te vullen**, en tellen mee in de producttotalen.
+Ze wijzigen geen voorraad en sturen geen automatische bestelbevestiging.
+Opslaan door de beheerder legt de ingegeven prijzen vast.
+De API begrenst inzendingen op 100 stuks per product, 300 per aanvraag, 20 nieuwe
+website-aanvragen per minuut per ronde en 500 website-aanvragen per ronde.
+Een honeypot, strikte herkomstcontrole en herhaalveilige inzending-ID beperken
+ongewenste of dubbele inzendingen. De ontvangstmelding bevat geen klant- of orderdata.
+`POST /api/wishlist/estimate` geeft uitsluitend het geschatte totaal terug;
+`POST /api/wishlist/preorders` bewaart de aanvraag atomair met de beheerrevisie.
+Publieke GET-endpoints tonen nooit namen, orders, individuele prijzen of aantallen.
+
 Voor **Uit voorraad** kan alleen getelde, beschikbare voorraad worden besteld.
 Onbekende of onvoldoende voorraad blokkeert opslaan. Aanpassen verwerkt het verschil; annuleren zet aantallen
 terug en bewaart de geannuleerde order. Orders en voorraad worden samen atomair
@@ -172,7 +193,7 @@ afsnijden in de driver. Via het afdrukvenster kan ook een PDF worden opgeslagen.
 Een echte proefafdruk is nodig om de papierinstellingen en het snijden te bevestigen.
 Printen opent het afdrukvenster; er is geen lokale service voor stil afdrukken nodig.
 
-Validatie: `node --test tests/wishlist.test.mjs tests/orders.test.mjs`.
+Validatie: `node --test tests/*.test.mjs`.
 
 ### Basisconfiguratie
 

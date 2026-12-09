@@ -249,7 +249,7 @@
     const host=q('#order-lines');host.replaceChildren();
     const active=(data.orders || []).filter(order=>order.status==='active');
     q('#order-count').textContent=active.length;
-    q('#order-revenue').textContent=money(active.reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity*i.unitCents,0),0));
+    q('#order-revenue').textContent=money(active.filter(o=>!o.pricingPending).reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity*i.unitCents,0),0));
     q('#order-quantity').textContent=active.reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity,0),0);
     q('#order-list-count').textContent=data.orders?.length || 0;
     const old=data.orders?.find(o=>o.id===orderId);
@@ -267,7 +267,7 @@
       if(!preorder && !stock.available && !old?.items.some(i=>i.product===id) && !orderItems.some(i=>i.product===id && i.quantity>0))continue;
       const row=document.createElement('div');row.className='admin-stock-row';
       const name=document.createElement('div');name.textContent=productName(stock.product)+' · '+t('Voorraad')+': '+(stock.quantity ?? '?');
-      const item=orderItems.find(i=>i.product===stock.product) || {product:stock.product,quantity:0,unitCents:0};
+      const item=orderItems.find(i=>i.product===stock.product) || {product:stock.product,quantity:0,unitCents:data.unitPrices?.[stock.product] ?? 0};
       if(!orderItems.includes(item))orderItems.push(item);
       const qtyLabel=document.createElement('label'),priceLabel=document.createElement('label');
       qtyLabel.textContent=t('Aantal');priceLabel.textContent=t('Stukprijs (€)');
@@ -288,13 +288,13 @@
       const card=document.createElement('article');card.className='order-card';card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
       const title=document.createElement('h3');title.textContent=order.customer;
-      const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(title,number);
+      const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(title,number);
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
-      const total=document.createElement('strong');total.textContent=money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
+      const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
       const actions=document.createElement('div');actions.className='admin-selection-actions';
       const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t(label);if(label==='Order annuleren')b.dataset.action='cancel';b.disabled=busy || Boolean(dirtyMode);b.addEventListener('click',fn);actions.append(b);};
       if(order.status==='active'){
-        add('Klantlabel',()=>printOrder(order,false));add('Intern label',()=>printOrder(order,true));add('CSV voor Brother',()=>exportOrder(order));
+        add('Klantlabel',()=>printOrder(order,false));if(!order.pricingPending){add('Intern label',()=>printOrder(order,true));add('CSV voor Brother',()=>exportOrder(order));}
         if(current()?.status!=='closed'){
           add('Aanpassen',()=>{orderId=order.id;orderItems=order.items.map(i=>({...i}));q('#order-customer').value=order.customer;q('#order-kind').value=order.kind || 'stock';markOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
           add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
@@ -329,7 +329,7 @@
   });
   function printOrder(order,internal){
     const token=crypto.randomUUID();
-    try{sessionStorage.setItem('kmc-label-'+token,JSON.stringify({order,internal,language:I18n.language,items:order.items.map(i=>({...i,name:productName(i.product)}))}));window.open('/order-label.html#'+token,'_blank');}
+    try{sessionStorage.setItem('kmc-label-'+token,JSON.stringify({order,internal,priceLabel:t('Prijsinschatting'),language:I18n.language,items:order.items.map(i=>({...i,name:productName(i.product)}))}));window.open('/order-label.html#'+token,'_blank');}
     catch{message('Het label kon niet worden geopend. Sta browseropslag en pop-ups toe.');}
   }
   function exportOrder(order){
