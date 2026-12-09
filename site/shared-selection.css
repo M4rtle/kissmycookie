@@ -16,7 +16,8 @@
 .shared-selection .bake-selection .product-photo::after,
 .shared-selection .bake-selection .product-caption::after,
 .shared-selection .bake-selection>.preorder-link{display:none!important}
-.shared-selection .bake-selection .product h3{font-size:22px}
+.shared-selection .bake-selection .product{container-type:inline-size}
+.shared-selection .bake-selection .product h3{font-size:min(22px,13.5cqi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shared-selection #voorbestellen{padding-top:36px;padding-bottom:36px;scroll-margin-top:20px}
 .shared-selection .shared-selection-footer{display:flex;justify-content:center;flex-wrap:wrap;font-size:12px;padding:28px 6%;gap:24px}
 .shared-selection .shared-selection-footer .text-link{margin:0}
