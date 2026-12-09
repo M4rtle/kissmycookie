@@ -42,7 +42,8 @@
     const data=available();
     fields.disabled=busy || !data;
     form.dataset.round=data?.round.id || '';form.dataset.selectionRevision=data?.selectionRevision ?? '';
-    availability.textContent=data?t('Voor {round}',{round:data.round.name}):t('Voorbestellen kan zodra de bakselectie gepubliceerd is. Bekijk het aanbod en de praktische afspraken via WhatsApp.');
+    availability.hidden=!!data;
+    availability.textContent=data?'':t('Voorbestellen kan zodra de bakselectie gepubliceerd is. Bekijk het aanbod en de praktische afspraken via WhatsApp.');
     for(const link of document.querySelectorAll('.preorder-link'))link.hidden=!data;
     const next=JSON.stringify([data?.round.id,data?.products,I18n.language]);
     if(signature!==next){
