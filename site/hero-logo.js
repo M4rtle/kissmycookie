@@ -1,5 +1,6 @@
 // The corrected WebM removes only the outside background, preserving logo details.
 (() => {
+  if (document.documentElement.classList.contains('shared-selection')) return;
   const intro = document.querySelector('#welcome-intro');
   const video = document.querySelector('#hero-logo');
   const brand = document.querySelector('#welcome-brand');

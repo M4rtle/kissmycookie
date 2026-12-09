@@ -1,0 +1,34 @@
+.shared-selection body> .announcement,
+.shared-selection #welcome-intro,
+.shared-selection .header nav,
+.shared-selection .menu-toggle,
+.shared-selection main>:not(#bakselectie):not(#voorbestellen),
+.shared-selection body>footer:not(.shared-selection-footer){display:none!important}
+.shared-selection .header{position:relative;height:auto;min-height:84px;padding-block:12px;gap:16px}
+.shared-selection .header:not(.privacy-header){position:relative}
+.shared-selection .brand-lockup img{width:48px;height:auto}
+.shared-selection .bake-selection{padding-top:40px;padding-bottom:36px;scroll-margin-top:16px}
+.shared-selection .bake-selection h1{font-family:Georgia,serif;font-size:clamp(36px,5vw,60px);font-weight:400;line-height:1.08;letter-spacing:-.03em}
+.shared-selection .section-heading{margin-bottom:18px}
+.shared-selection .shared-round-dates{font-size:13px;color:var(--muted);margin-bottom:24px}
+.shared-selection .bake-selection .product-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:20px;max-width:1100px}
+.shared-selection .bake-selection .product-photo{max-height:180px}
+.shared-selection .bake-selection .product-photo::after,
+.shared-selection .bake-selection .product-caption::after,
+.shared-selection .bake-selection>.preorder-link{display:none!important}
+.shared-selection .bake-selection .product h3{font-size:22px}
+.shared-selection #voorbestellen{padding-top:36px;padding-bottom:36px;scroll-margin-top:20px}
+.shared-selection .shared-selection-footer{display:flex;justify-content:center;flex-wrap:wrap;font-size:12px;padding:28px 6%;gap:24px}
+.shared-selection .shared-selection-footer .text-link{margin:0}
+@media(max-width:700px){
+  .shared-selection .brand-lockup>span{font-size:15px}
+  .shared-selection .brand-lockup small{font-size:7px}
+  .shared-selection .header{padding-inline:6%;min-height:72px}
+  .shared-selection .header:not(.privacy-header){flex-wrap:nowrap;gap:10px}
+  .shared-selection .header:not(.privacy-header) .brand-lockup{margin:0;gap:8px}
+  .shared-selection .header:not(.privacy-header) .header-actions{width:auto;margin-left:auto}
+  .shared-selection .brand-lockup img{width:38px}
+  .shared-selection .language-switcher button{padding-inline:5px;min-width:26px}
+  .shared-selection .bake-selection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+  .shared-selection .bake-selection .product-photo{max-height:140px}
+}

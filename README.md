@@ -89,6 +89,10 @@ De website haalt wijzigingen bij openen, terugkeren en elke minuut op.
 Na publicatie verschijnt in het beheer **Deel de bakselectie** met een openbare
 link en een aanpasbaar WhatsApp-bericht met datums en de gepubliceerde producten.
 Kopieer het bericht of de link, of open WhatsApp en kies zelf je groep.
+De gedeelde link opent een compacte pagina met de bakselectie, meteen gevolgd
+door het voorbestelformulier. Onderaan staat een link naar de volledige website.
+Dit geldt ook voor eerder gedeelde links met `?bakronde=...`; de gewone homepage
+blijft volledig beschikbaar.
 De link bevat alleen de bakronde-ID en blijft naar die ronde verwijzen;
 een ingetrokken, afgelopen of afgesloten selectie toont een melding.
 Tijdens niet-opgeslagen wijzigingen is delen verborgen.

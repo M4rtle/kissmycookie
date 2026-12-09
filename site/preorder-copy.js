@@ -31,7 +31,8 @@
     ['Achternaam','Last name','Nom de famille'],
     ['Vul je voornaam in.','Enter your first name.','Indiquez votre prénom.'],
     ['Vul je achternaam in.','Enter your last name.','Indiquez votre nom de famille.'],
-    ['Gebruik maximaal 100 tekens voor je volledige naam.','Use no more than 100 characters for your full name.','Utilisez au maximum 100 caractères pour votre nom complet.']
+    ['Gebruik maximaal 100 tekens voor je volledige naam.','Use no more than 100 characters for your full name.','Utilisez au maximum 100 caractères pour votre nom complet.'],
+    ['Bekijk de volledige Kiss My Cookie-website','Visit the full Kiss My Cookie website','Voir le site complet de Kiss My Cookie']
   ];
   rows.forEach((row,index)=>{window.KMCTranslations.copy['publicPreorder'+index]=row;window.KMCTranslations.dynamic[row[0]]=row.slice(1);});
   window.KMCTranslations.copy.copy103=['Kies uit de gepubliceerde bakselectie en geef je naam en aantallen door via het voorbestelformulier. Praktische afspraken verlopen via WhatsApp.','Choose from the published baking selection and send your name and quantities using the preorder form. Practical arrangements are made via WhatsApp.','Choisissez dans la sélection publiée et envoyez votre nom et les quantités via le formulaire de précommande. Les modalités pratiques se règlent via WhatsApp.'];

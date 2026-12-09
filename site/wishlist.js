@@ -21,6 +21,7 @@
     visitor = Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
   }
   const names = new Map(window.KMCWishlistProducts);
+  const compact = document.documentElement.classList.contains('shared-selection');
   const selectionSection = document.createElement('section');
   selectionSection.id = 'bakselectie'; selectionSection.className = 'section bake-selection'; selectionSection.hidden = true;
   selectionSection.setAttribute('aria-labelledby','bake-selection-title');
@@ -31,14 +32,25 @@
     const data = window.KMCBakeSelection;
     const ids = data?.available && ['planned','baking'].includes(data.round?.state) ? data.products : [];
     const sharedUnavailable = Boolean(new URLSearchParams(location.search).get('bakronde')) && data?.available && !ids?.length;
-    selectionSection.hidden = !ids?.length && !sharedUnavailable;
-    const key = JSON.stringify([ids,sharedUnavailable,I18n.language]);
+    selectionSection.hidden = !compact && !ids?.length && !sharedUnavailable;
+    const key = JSON.stringify([ids,sharedUnavailable,data?.available,data?.round,I18n.language]);
     if (key === selectionKey) return;
     selectionKey = key;
     selectionSection.querySelector('.preorder-link').textContent=t('Voorbestelling doorgeven');
     selectionSection.querySelector('.eyebrow').textContent = t('DEZE BAKRONDE');
-    selectionSection.querySelector('h2').textContent = t(sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : 'Dit gaan we bakken.');
+    selectionSection.querySelector('h1,h2').textContent = t(sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : 'Dit gaan we bakken.');
     selectionSection.querySelector('.bake-selection-intro').textContent = t(sharedUnavailable ? 'Bekijk het huidige aanbod op onze website of vraag ons meer info via WhatsApp.' : 'De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
+    if (compact) {
+      const title=selectionSection.querySelector('h2');
+      if (title) title.outerHTML='<h1 id="bake-selection-title"></h1>';
+      selectionSection.querySelector('h1').textContent=t(!data ? 'Bakronde laden…' : !data.available ? 'Bakrondegegevens even niet beschikbaar' : sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : 'Dit gaan we bakken.');
+      if (!data || !data.available) selectionSection.querySelector('.bake-selection-intro').textContent=t('Probeer later opnieuw');
+      let dates=selectionSection.querySelector('.shared-round-dates');
+      if (!dates) {dates=document.createElement('p');dates.className='shared-round-dates';selectionSection.querySelector('.section-heading').after(dates);}
+      const round=data?.round;
+      const format=value=>new Intl.DateTimeFormat(I18n.language,{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date(value+'T12:00:00Z'));
+      dates.textContent=round ? round.name+(round.start_date && round.end_date ? ' · '+format(round.start_date)+' – '+format(round.end_date) : '') : '';
+    }
     const grid = selectionSection.querySelector('.product-grid');
     grid.replaceChildren();
     for (const id of ids || []) {
@@ -47,7 +59,9 @@
       if (!source) continue;
       const link = document.createElement('a'); link.className = 'product'; link.dataset.product = id;
       link.href = type === 'macaron' ? '#ontdek' : '#sweets-ontdek';
+      if (compact) link.href='#voorbestellen';
       link.setAttribute('aria-label',t('Ontdek {name}',{name:t(names.get(id) || product)}));
+      if (compact) link.setAttribute('aria-label',t('Aantal')+': '+t(names.get(id) || product));
       const photo = document.createElement('div'); photo.className = 'product-photo';
       const image = source.querySelector('img').cloneNode();
       image.removeAttribute('data-i18n-alt'); photo.append(image);
@@ -57,6 +71,12 @@
       caption.append(name,category); link.append(photo,caption);
       link.addEventListener('click',event=>{
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (compact) {
+          event.preventDefault();
+          const input=[...document.querySelectorAll('#preorder-lines input')].find(input=>input.dataset.product===id);
+          if (input) {input.scrollIntoView({block:'center',behavior:'smooth'});input.focus({preventScroll:true});}
+          return;
+        }
         event.preventDefault(); source.click();
       });
       grid.append(link);

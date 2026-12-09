@@ -58,6 +58,7 @@
         const name=document.createElement('span');name.textContent=t(names.get(product) || product)+' · '+t(product.startsWith('macaron:')?'Macaron':'Cookies & sweets');
         if(!data?.products.includes(product))name.textContent+=' · '+t('Niet meer in het aanbod: zet het aantal op 0.');
         const input=document.createElement('input');input.type='number';input.min='0';input.max=data?.products.includes(product)?'100':'0';input.step='1';input.inputMode='numeric';input.value=quantities.get(product) || 0;
+        input.dataset.product=product;
         input.setAttribute('aria-label',t('Aantal')+': '+t(names.get(product) || product));
         input.addEventListener('input',()=>{quantities.set(product,input.valueAsNumber);updateEstimate();});
         label.append(thumbnail,name,input);lines.append(label);
