@@ -1,5 +1,11 @@
 (() => {
   const rows=[
+    ['Type bestelling','Order type','Type de commande'],['Voorbestelling','Preorder','Précommande'],['Uit voorraad','From stock','Sur stock'],
+    ['Voorbestellingen','Preorders','Précommandes'],['Openstaande voorbestellingen','Pending preorders','Précommandes en attente'],
+    ['Voorbestellingen wijzigen de voorraad niet.','Preorders do not change stock.','Les précommandes ne modifient pas le stock.'],
+    ['Geen openstaande voorbestellingen.','No pending preorders.','Aucune précommande en attente.'],
+    ['Voorbestelling annuleren?','Cancel the preorder?','Annuler la précommande ?'],
+    ['Te voorzien per product. Zet een voorbestelling via Aanpassen om naar Uit voorraad zodra ze klaar is. Pas dan wordt voorraad afgetrokken.','Required per product. Once ready, edit a preorder and choose From stock. Stock is only deducted then.','À prévoir par produit. Une fois prête, modifiez la précommande et choisissez Sur stock. Le stock est alors déduit.'],
     ['Bakronde','Baking round','Fournée'],['Wijzigingen annuleren','Discard changes','Annuler les modifications'],
     ['Voorraad','Stock','Stock'],['Orders','Orders','Commandes'],['Order ingeven','Enter order','Saisir une commande'],
     ['Opslaan vermindert de voorraad. Vul eerst getelde, beschikbare voorraad in.','Saving deducts stock. Enter counted, available stock first.','L’enregistrement déduit le stock. Saisissez d’abord le stock compté et disponible.'],
@@ -17,6 +23,6 @@
     ['QL-700 · USB · 62 mm. Kies in Windows dezelfde rolbreedte, schaal 100%, geen kop- of voettekst en automatisch afsnijden in de printerinstellingen. CSV is bedoeld voor een sjabloon in P-touch Editor.','QL-700 · USB · 62 mm. In Windows select the same roll width, 100% scale, no headers or footers and automatic cutting in printer settings. CSV is for a template in P-touch Editor.','QL-700 · USB · 62 mm. Dans Windows, choisissez la même largeur, une échelle de 100 %, sans en-tête ni pied de page et la coupe automatique dans les paramètres de l’imprimante. Le CSV sert à un modèle dans P-touch Editor.']
   ];
   rows.forEach((row,index)=>{const key='orderCopy'+index;KMCTranslations.copy[key]=row;KMCTranslations.dynamic[row[0]]=row.slice(1);
-    document.querySelectorAll('button,legend,h2,p,label>span').forEach(e=>{if(!e.dataset.i18n && e.textContent===row[0])e.dataset.i18n=key;});
+    document.querySelectorAll('button,legend,h2,p,label>span,option').forEach(e=>{if(!e.dataset.i18n && e.textContent===row[0])e.dataset.i18n=key;});
   });
 })();

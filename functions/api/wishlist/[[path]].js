@@ -153,8 +153,10 @@ export async function onRequest({request,env}) {
       const round = await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
       if (!round || round.status === 'closed') return json({error:'round_changed'},409);
       const orders = JSON.parse(round.orders_json), old = orders.find(o=>o.id===body.id);
+      const kind = body.kind ?? 'stock';
+      if (!['stock','preorder'].includes(kind)) return json({error:'body'},400);
       // Safe retry after a lost response: the same order cannot deduct stock twice.
-      if (body.action === 'save' && old && body.revision < round.stock_revision && JSON.stringify(old.items)===JSON.stringify(body.items) && old.customer===body.customer && old.status==='active') return json({ok:true});
+      if (body.action === 'save' && old && body.revision < round.stock_revision && JSON.stringify(old.items)===JSON.stringify(body.items) && old.customer===body.customer && (old.kind || 'stock')===kind && old.status==='active') return json({ok:true});
       if (body.action==='cancel' && old?.status==='cancelled') return json({ok:true});
       if (round.stock_revision!==body.revision || round.revision!==body.roundRevision || old?.status==='cancelled') return json({error:'stock_changed'},409);
       if (body.action==='cancel' && !old) return json({error:'body'},400);
@@ -162,13 +164,13 @@ export async function onRequest({request,env}) {
           !Array.isArray(body.items) || !body.items.length || body.items.length>products.size || new Set(body.items.map(i=>i?.product)).size!==body.items.length ||
           body.items.some(i=>!products.has(i?.product) || !Number.isSafeInteger(i.quantity) || i.quantity<1 || i.quantity>100000 || !Number.isSafeInteger(i.unitCents) || i.unitCents<0 || i.unitCents>1000000))) return json({error:'body'},400);
       const stock=JSON.parse(round.stock_json);
-      if(old) for(const item of old.items) {
+      if(old && old.kind!=='preorder') for(const item of old.items) {
         const s=stock.find(s=>s.product===item.product);
         if(!s || s.quantity===null || s.quantity+item.quantity>100000) return json({error:'unknown_stock'},400);
         if(s.quantity===0) s.available=true;
         s.quantity+=item.quantity;
       }
-      if(body.action==='save') for(const item of body.items) {
+      if(body.action==='save' && kind==='stock') for(const item of body.items) {
         const s=stock.find(s=>s.product===item.product);
         if(!s || s.quantity===null) return json({error:'unknown_stock'},400);
         if(!s.available || s.quantity<item.quantity) return json({error:'insufficient_stock'},400);
@@ -178,7 +180,7 @@ export async function onRequest({request,env}) {
       if(body.action==='cancel') {old.status='cancelled';old.updatedAt=now;}
       else {
         const order={id:body.id,number:old?.number || today.replaceAll('-','')+'-'+body.id.slice(0,8).toUpperCase(),customer:body.customer.trim(),
-          items:body.items.map(({product,quantity,unitCents})=>({product,quantity,unitCents})),status:'active',createdAt:old?.createdAt || now,updatedAt:now};
+          items:body.items.map(({product,quantity,unitCents})=>({product,quantity,unitCents})),kind,status:'active',createdAt:old?.createdAt || now,updatedAt:now};
         if(old) orders[orders.indexOf(old)]=order; else orders.push(order);
       }
       const result=await db.prepare(`UPDATE wishlist_rounds SET stock_json=?,orders_json=?,stock_revision=stock_revision+1 WHERE id=? AND stock_revision=? AND revision=? AND status!='closed'`)

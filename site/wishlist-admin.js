@@ -42,7 +42,7 @@
         const id=row.dataset.product,stock=stockDraft.get(id);
         const matches=filter==='all' || (prefix==='product' && (filter==='selected'?draft.has(id):id.startsWith(filter+':'))) ||
           (prefix==='stock' && (filter==='available'?stock.available && stock.quantity!==0:filter==='unknown'?stock.quantity===null:!stock.available || stock.quantity===0)) ||
-          (prefix==='order' && row.dataset.state===filter);
+          (prefix==='order' && (row.dataset.state===filter || (row.dataset.state==='active' && row.dataset.kind===filter)));
         row.hidden=!(matches && normalized(row.textContent).includes(search));if(!row.hidden)visible++;
       }
       q('#'+prefix+'-empty').hidden=!rows.length || visible>0;
@@ -253,10 +253,18 @@
     q('#order-quantity').textContent=active.reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity,0),0);
     q('#order-list-count').textContent=data.orders?.length || 0;
     const old=data.orders?.find(o=>o.id===orderId);
+    const preorder=q('#order-kind').value==='preorder';
+    q('#order-kind-help').textContent=t(preorder?'Voorbestellingen wijzigen de voorraad niet.':'Opslaan vermindert de voorraad. Vul eerst getelde, beschikbare voorraad in.');
+    const summary=q('#preorder-summary');summary.replaceChildren();
+    const pending=new Map();
+    for(const order of active.filter(o=>o.kind==='preorder'))for(const item of order.items)pending.set(item.product,(pending.get(item.product) || 0)+item.quantity);
+    if(!pending.size){const p=document.createElement('p');p.textContent=t('Geen openstaande voorbestellingen.');summary.append(p);}
+    for(const [product,quantity] of pending){const p=document.createElement('p');p.textContent=quantity+' × '+productName(product);summary.append(p);}
     q('#order-editor-title').textContent=t(old?'Order aanpassen':'Nieuwe order');
-    for(const stock of data.stock.items){
-      const previous=old?.items.find(i=>i.product===stock.product)?.quantity || 0;
-      if(!stock.available && !previous)continue;
+    for(const [id] of KMCWishlistProducts){
+      const stock=data.stock.items.find(s=>s.product===id) || {product:id,available:false,quantity:null};
+      const previous=old?.kind!=='preorder' ? (old?.items.find(i=>i.product===stock.product)?.quantity || 0) : 0;
+      if(!preorder && !stock.available && !old?.items.some(i=>i.product===id) && !orderItems.some(i=>i.product===id && i.quantity>0))continue;
       const row=document.createElement('div');row.className='admin-stock-row';
       const name=document.createElement('div');name.textContent=productName(stock.product)+' · '+t('Voorraad')+': '+(stock.quantity ?? '?');
       const item=orderItems.find(i=>i.product===stock.product) || {product:stock.product,quantity:0,unitCents:0};
@@ -264,11 +272,11 @@
       const qtyLabel=document.createElement('label'),priceLabel=document.createElement('label');
       qtyLabel.textContent=t('Aantal');priceLabel.textContent=t('Stukprijs (€)');
       const qty=document.createElement('input'),price=document.createElement('input');
-      qty.type='number';qty.min='0';qty.max=String((stock.quantity || 0)+previous);qty.step='1';qty.value=item.quantity;
+      qty.type='number';qty.min='0';qty.max=String(preorder?100000:(stock.quantity || 0)+previous);qty.step='1';qty.value=item.quantity;
       price.type='number';price.min='0';price.max='10000';price.step='0.01';price.value=(item.unitCents/100).toFixed(2);
       qty.inputMode='numeric';price.inputMode='decimal';
       qty.setAttribute('aria-label',t('Aantal')+': '+productName(stock.product));price.setAttribute('aria-label',t('Stukprijs (€)')+': '+productName(stock.product));
-      qty.disabled=stock.quantity===null;price.disabled=stock.quantity===null;
+      qty.disabled=!preorder && stock.quantity===null;price.disabled=!preorder && stock.quantity===null;
       qty.addEventListener('input',()=>{item.quantity=qty.valueAsNumber;markOrder();updateTotal();});
       price.addEventListener('input',()=>{item.unitCents=Math.round(price.valueAsNumber*100);markOrder();updateTotal();});
       qtyLabel.append(qty);priceLabel.append(price);row.append(name,qtyLabel,priceLabel);host.append(row);
@@ -277,10 +285,10 @@
     updateTotal();const list=q('#order-list');list.replaceChildren();
     if(!data.orders?.length){const p=document.createElement('p');p.className='admin-empty';p.textContent=t('Nog geen orders.');list.append(p);}
     for(const order of [...(data.orders || [])].reverse()){
-      const card=document.createElement('article');card.className='order-card';card.dataset.state=order.status;
+      const card=document.createElement('article');card.className='order-card';card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
       const title=document.createElement('h3');title.textContent=order.customer;
-      const number=document.createElement('div');number.className='order-number';number.textContent=order.number+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(title,number);
+      const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(title,number);
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
       const total=document.createElement('strong');total.textContent=money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
       const actions=document.createElement('div');actions.className='admin-selection-actions';
@@ -288,15 +296,16 @@
       if(order.status==='active'){
         add('Klantlabel',()=>printOrder(order,false));add('Intern label',()=>printOrder(order,true));add('CSV voor Brother',()=>exportOrder(order));
         if(current()?.status!=='closed'){
-          add('Aanpassen',()=>{orderId=order.id;orderItems=order.items.map(i=>({...i}));q('#order-customer').value=order.customer;markOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
-          add('Order annuleren',()=>{if(confirm(t('Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
+          add('Aanpassen',()=>{orderId=order.id;orderItems=order.items.map(i=>({...i}));q('#order-customer').value=order.customer;q('#order-kind').value=order.kind || 'stock';markOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
+          add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
         }
       }
       card.append(header,detail,actions);list.append(card);
     }
   }
   function updateTotal(){q('#order-total').textContent=t('Totaal')+': '+money(orderItems.reduce((s,i)=>s+(i.quantity*i.unitCents || 0),0));}
-  function orderBody(action,id=orderId){return {round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id,action,customer:q('#order-customer').value.trim(),items:orderItems.filter(i=>i.quantity>0)};}
+  function orderBody(action,id=orderId){return {round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id,action,kind:q('#order-kind').value,customer:q('#order-customer').value.trim(),items:orderItems.filter(i=>i.quantity>0)};}
+  q('#order-kind').addEventListener('change',()=>{markOrder();renderOrders();applyFilters();});
   q('#order-customer').addEventListener('input',markOrder);
   q('#order-form').addEventListener('submit',event=>{event.preventDefault();if(busy || !q('#order-form').reportValidity())return;if(!orderItems.some(i=>i.quantity>0)){message('Kies minstens één artikel.');return;}save('orders',orderBody('save'),'Order opgeslagen.');});
   q('#discard-order').addEventListener('click',()=>{resetOrder();dirtyMode=null;q('#order-editor').open=false;render();load();});
