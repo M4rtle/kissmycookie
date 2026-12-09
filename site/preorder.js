@@ -5,7 +5,7 @@
   const t=(text,params)=>I18n.t(text,params), fields=form.querySelector('fieldset'), lines=form.querySelector('#preorder-lines');
   const status=document.querySelector('#preorder-status'), availability=document.querySelector('#preorder-availability');
   const names=new Map(KMCWishlistProducts), quantities=new Map();
-  let busy=false, id=crypto.randomUUID(), signature='', message='', sent=false, estimateTimer, estimateVersion=0;
+  let busy=false, id=crypto.randomUUID(), signature='', message='', sent=false, estimateTimer, estimateVersion=0, selection=null, refreshing=false;
   const estimate=document.querySelector('#preorder-estimate');
   form.addEventListener('input',()=>{if(sent){sent=false;message='';status.textContent='';status.dataset.tone='info';}});
   function updateEstimate(){
@@ -21,10 +21,21 @@
       }catch(error){console.warn('Voorbestelling: prijsinschatting niet beschikbaar.',error.message);if(version===estimateVersion)estimate.textContent=t('Prijsinschatting even niet beschikbaar. Controleer je aantallen of vraag ons via WhatsApp.');}
     },250);
   }
-  function available(){const d=window.KMCBakeSelection;return d?.available && ['planned','baking'].includes(d.round?.state) && d.products?.length ? d : null;}
+  function available(){const d=selection;return d?.available && ['planned','baking'].includes(d.round?.state) && d.products?.length ? d : null;}
+  async function refresh(){
+    if(refreshing)return;refreshing=true;
+    try{
+      const requested=new URLSearchParams(location.search).get('bakronde');
+      const r=await fetch('/api/wishlist/selection'+(requested?'?round='+encodeURIComponent(requested):''),{cache:'no-store'});
+      if(!r.ok)throw new Error();const d=await r.json();
+      selection={available:true,round:d.round,products:d.selection.products,selectionRevision:d.selection.revision};
+    }catch{selection=null;}
+    finally{refreshing=false;render();}
+  }
   function render(){
     const data=available();
     fields.disabled=busy || !data;
+    form.dataset.round=data?.round.id || '';form.dataset.selectionRevision=data?.selectionRevision ?? '';
     availability.textContent=data?t('Voor {round}',{round:data.round.name}):t('Voorbestellen kan zodra de bakselectie gepubliceerd is. Bekijk het aanbod en de praktische afspraken via WhatsApp.');
     for(const link of document.querySelectorAll('.preorder-link'))link.hidden=!data;
     const next=JSON.stringify([data?.round.id,data?.products,I18n.language]);
@@ -60,5 +71,6 @@
     }catch{message='Verzenden is niet gelukt. Je invoer blijft staan. Probeer opnieuw.';}
     finally{busy=false;render();}
   });
-  document.addEventListener('bakeselectionchange',render);document.addEventListener('languagechange',render);render();
+  document.addEventListener('bakeselectionchange',refresh);document.addEventListener('languagechange',render);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});render();refresh();
 })();
