@@ -130,6 +130,12 @@
     bakeSelectionLink:['Bekijk de bakrondeselectie','View the baking selection','Voir la sélection de la fournée'],
     bakeSelectionRibbon:['Geselecteerd','Selected','Sélectionné']
   });
+  copy.push(
+    ['Surprise macaron','Surprise macaron','Macaron surprise'],
+    ['Nog even onder de stolp','Still under wraps','Encore sous la cloche'],
+    ['Surprise macaron onder een ondoorzichtige stolp','Surprise macaron under an opaque cloche','Macaron surprise sous une cloche opaque'],
+    ['Een nieuwe macaron maakt zijn opwachting. De naam, de smaak en het uiterlijk houden we nog even geheim. Laat je verrassen.','A new macaron is on its way. Its name, flavour and appearance are still a secret. Let yourself be surprised.','Un nouveau macaron se prépare. Son nom, sa saveur et son apparence restent encore secrets. Laissez-vous surprendre.']
+  );
   copy.forEach((values,index)=>{window.KMCTranslations.copy['wishlist'+index]=values;});
   const aliases = {wishDashboard:16,wishAdminTitle:17,wishAdminIntro:18,wishRound:19,wishRefresh:20,wishBrowsers:21,wishVotes:22,wishIndication:23,wishResults:24,wishProduct:25,wishCount:26,wishNewRound:27,wishArchiveNote:28,wishRoundName:29,wishAccess:30,wishInstall:31,wishCopy:32,wishPrivate:33,wishPrivacyTitle:45,wishPrivacy:46};
   Object.entries(aliases).forEach(([key,index])=>{window.KMCTranslations.copy[key]=copy[index];});

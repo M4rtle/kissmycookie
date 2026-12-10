@@ -1,6 +1,6 @@
 // Pages Functions: only /api/wishlist/* invokes the backend.
 const products = new Set([
-  'macaron:speculaas','macaron:red-velvet','macaron:creme-brulee','macaron:hazelnoot',
+  'macaron:surprise','macaron:speculaas','macaron:red-velvet','macaron:creme-brulee','macaron:hazelnoot',
   'macaron:bounty','macaron:lion','macaron:oreo','macaron:pecan-pie','macaron:brownie',
   'macaron:brownie-original','macaron:chunky-monkey','macaron:tiramisu','macaron:aardbei',
   'macaron:citroen','macaron:pistache','macaron:dubai-pistache',

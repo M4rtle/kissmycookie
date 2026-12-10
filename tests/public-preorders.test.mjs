@@ -5,7 +5,7 @@ const onRequest=await handler(), key='a'.repeat(43), auth={Authorization:'Bearer
 async function fixture(){
   const db=localDatabase();
   const call=(path,method='POST',body,headers={Origin:'https://cookie.test'})=>onRequest({env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key},request:new Request('https://cookie.test/api/wishlist/'+path,{method,headers:{'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined})});
-  await db.prepare("INSERT INTO wishlist_selections(round_id,products_json,revision) VALUES ('first-round',?,1)").bind(JSON.stringify(['macaron:speculaas','macaron:pecan-pie','sweet:brownies','sweet:pecan-pie','sweet:cupcakes'])).run();
+  await db.prepare("INSERT INTO wishlist_selections(round_id,products_json,revision) VALUES ('first-round',?,1)").bind(JSON.stringify(['macaron:speculaas','macaron:surprise','macaron:pecan-pie','sweet:brownies','sweet:pecan-pie','sweet:cupcakes'])).run();
   const admin=async()=> (await call('admin','GET',undefined,auth)).json();
   const body={id:crypto.randomUUID(),round:'first-round',selectionRevision:1,customer:'Websiteklant',website:'',items:[{product:'macaron:speculaas',quantity:6},{product:'sweet:brownies',quantity:2},{product:'sweet:pecan-pie',quantity:1}]};
   return {db,call,admin,body};
@@ -14,6 +14,7 @@ test('public estimates use server prices and orders enter the private overview w
   const {db,call,admin,body}=await fixture();
   let r=await call('estimate','POST',body);assert.equal(r.status,200);assert.deepEqual(await r.json(),{complete:true,totalCents:2400});
   assert.deepEqual(await (await call('estimate','POST',{...body,items:[{product:'macaron:pecan-pie',quantity:1}]})).json(),{complete:true,totalCents:200});
+  assert.deepEqual(await (await call('estimate','POST',{...body,items:[{product:'macaron:surprise',quantity:2}]})).json(),{complete:true,totalCents:400});
   const malicious={...body,kind:'stock',status:'cancelled',items:body.items.map(i=>({...i,unitCents:1}))};
   r=await call('preorders','POST',malicious);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});
   const data=await admin(), order=data.orders[0];

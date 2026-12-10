@@ -9,7 +9,7 @@ const port=Number(process.env.PORT || 4174);
 const onRequest=await handler();
 const key=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
 const env={WISHLIST_DB:localDatabase(),WISHLIST_ADMIN_KEY:key};
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.webm':'video/webm','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
+const types={'.svg':'image/svg+xml','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.webm':'video/webm','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
 createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://127.0.0.1:'+port);

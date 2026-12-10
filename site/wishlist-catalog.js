@@ -1,4 +1,5 @@
 window.KMCWishlistProducts = [
+  ['macaron:surprise','Surprise macaron'],
   ['macaron:speculaas','Speculaas'],['macaron:red-velvet','Red Velvet'],
   ['macaron:creme-brulee','Crème Brûlée'],['macaron:hazelnoot','Salty Sweet Hazel'],
   ['macaron:bounty',"The 'Bounty'"],['macaron:lion',"The 'Lion'"],['macaron:oreo',"The 'Oreo'"],

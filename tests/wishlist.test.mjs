@@ -189,7 +189,7 @@ test('date boundaries use Belgian calendar and expired rounds can retain stock w
   await updateRound(call,'first-round',{status:'closed'});
   assert.equal((await (await call('/selection')).json()).round,null);db.close();
 });
-test('all dashboard translations exist and all 21 catalog IDs are accepted by the API',async()=>{
+test('all dashboard translations exist and all 22 catalog IDs are accepted by the API',async()=>{
   const context={window:{}};vm.createContext(context);
   for(const file of ['i18n-data.js','wishlist-copy.js','preorder-copy.js','wishlist-catalog.js'])vm.runInContext(readFileSync(new URL('../site/'+file,import.meta.url),'utf8'),context);
   const html=readFileSync(new URL('../site/opvolging.html',import.meta.url),'utf8')+readFileSync(new URL('../site/privacy.html',import.meta.url),'utf8');
@@ -199,7 +199,7 @@ test('all dashboard translations exist and all 21 catalog IDs are accepted by th
     assert.equal(context.window.KMCTranslations.copy[match[1]][0],match[2].replaceAll('&amp;','&'),match[1]);
   }
   const {db,call}=fixture();
-  assert.equal(context.window.KMCWishlistProducts.length,21);
+  assert.equal(context.window.KMCWishlistProducts.length,22);
   for(const [product] of context.window.KMCWishlistProducts)assert.equal((await call('','PUT',{round:'first-round',product,selected:true})).status,200,product);
   db.close();
 });
