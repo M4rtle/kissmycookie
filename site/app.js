@@ -1,5 +1,5 @@
 const flavors=[
-{id:'surprise',name:'Surprise macaron',category:'',productImage:'surprise.svg',secret:true,tag:'Nog even onder de stolp',description:'Een nieuwe macaron maakt zijn opwachting. De naam, de smaak en het uiterlijk houden we nog even geheim. Laat je verrassen.',layers:[]},
+{id:'surprise',name:'Surprise',category:'',productImage:'surprise-v2.png',secret:true,tag:'Nog even onder de stolp',description:'Een nieuwe macaron maakt zijn opwachting. De naam, de smaak en het uiterlijk houden we nog even geheim. Laat je verrassen.',layers:[]},
 {id:'speculaas',name:'Speculaas',category:'classic',image:'1672670113055.jpg',tag:'Een kruidige klassieker',description:'Speculaas in twee texturen. Een zachte witte chocoladeganache met speculaas rondom een hart van speculaaspasta.',shell:'#e3d4b7',filling:'#b88d67',core:'#95603c',crumbs:'#b58a59',layers:[['De vulling','Witte chocoladeganache met speculaas'],['De kern','Speculaaspasta']]},
 {id:'red-velvet',name:'Red Velvet',category:'dessert',image:'1672670113066.jpg',tag:'Zacht met karakter',description:'Een rode cacao-macaron met een zachte mascarponebotercrème.',shell:'#ad3444',filling:'#f3e7d4',layers:[['De vulling','Mascarponebotercrème']]},
 {id:'creme-brulee',name:'Crème Brûlée',category:'dessert classic',image:'1672670113076.jpg',tag:'Vanille, karamel & gebrande suiker',description:'Alles wat je zo graag proeft in crème brûlée, gevangen in één macaron.',shell:'#e6bb74',filling:'#f7e7bf',core:'#b16a28',burnt:true,layers:[['De afwerking','Gebrand met vanillesuiker'],['De vulling','Franse vanillebotercrème'],['De kern','Karamel']]},
@@ -64,7 +64,7 @@ function photoMode(mode){
   const extra=mode===true&&ownPhotoExtras[f.id];
   $('.canvas-wrap').classList.toggle('own-photo-pair',Boolean(extra));ownPhotoExtra.hidden=!extra;ownPhotoLabel.hidden=!extra;
   if(extra){ownPhotoExtraImage.src='assets/photos/'+extra+'.webp';ownPhotoExtraImage.alt=t('Open product: {name} met zichtbare vulling',{name:f.name});}
-  $('#reference-photo').src=source.secret?'assets/products/surprise.svg':filling?'assets/fillings/'+(f.fillingImage||f.id+'.png'):art?'assets/products/'+f.id+'.webp':'assets/photos/'+(ownPhotoOverrides[f.id]||f.id)+'.webp';
+  $('#reference-photo').src=source.secret?'assets/products/surprise-v2.png':filling?'assets/fillings/'+(f.fillingImage||f.id+'.png'):art?'assets/products/'+f.id+'.webp':'assets/photos/'+(ownPhotoOverrides[f.id]||f.id)+'.webp';
   $('#reference-photo').removeAttribute('data-i18n-alt');
   $('#reference-photo').alt=t(source.secret?'Surprise macaron onder een ondoorzichtige stolp':filling?'Voorstelling zonder bovenste schelp, met zichtbare vulling van {name}':art?'Voorstelling van {name}':'Product: {name}',{name:f.name});
   if(mode===true&&f.ownPhotoContext){$('#reference-photo').alt=f.ownPhotoAlt||f.ownPhotoContext;ownPhotoLabel.textContent=f.ownPhotoContext;ownPhotoLabel.hidden=false;}else ownPhotoLabel.textContent=t('Macaron');

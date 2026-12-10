@@ -131,7 +131,7 @@
     bakeSelectionRibbon:['Geselecteerd','Selected','Sélectionné']
   });
   copy.push(
-    ['Surprise macaron','Surprise macaron','Macaron surprise'],
+    ['Surprise','Surprise','Surprise'],
     ['Nog even onder de stolp','Still under wraps','Encore sous la cloche'],
     ['Surprise macaron onder een ondoorzichtige stolp','Surprise macaron under an opaque cloche','Macaron surprise sous une cloche opaque'],
     ['Een nieuwe macaron maakt zijn opwachting. De naam, de smaak en het uiterlijk houden we nog even geheim. Laat je verrassen.','A new macaron is on its way. Its name, flavour and appearance are still a secret. Let yourself be surprised.','Un nouveau macaron se prépare. Son nom, sa saveur et son apparence restent encore secrets. Laissez-vous surprendre.']

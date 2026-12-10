@@ -51,7 +51,7 @@
   function productIdentity(id,name) {
     const wrapper=document.createElement('div');wrapper.className='product-identity';
     const image=document.createElement('img');image.alt='';image.loading='lazy';image.width=44;image.height=44;
-    image.src=id==='macaron:surprise'?'/assets/products/surprise.svg':id.startsWith('macaron:')?'/assets/products/'+id.split(':')[1]+'.webp':'/assets/sweets/'+(id==='sweet:salted-brownie-cookie'?'salted-brownie-cookie-product':id.split(':')[1])+'.webp';
+    image.src=id==='macaron:surprise'?'/assets/products/surprise-v2.png':id.startsWith('macaron:')?'/assets/products/'+id.split(':')[1]+'.webp':'/assets/sweets/'+(id==='sweet:salted-brownie-cookie'?'salted-brownie-cookie-product':id.split(':')[1])+'.webp';
     const text=document.createElement('div');text.textContent=name;wrapper.append(image,text);return {wrapper,text};
   }
   function lock(value = busy) {
