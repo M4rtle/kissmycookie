@@ -191,9 +191,9 @@ window.KMCTranslations = {
       "Inspirés de desserts"
     ],
     "copy34": [
-      "Onze smaken: Speculaas, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan Pie, Brownie, Fondant, Chunky Monkey, Tiramisu, Aardbei, Citroen, Pistache en Dubai Pistache. Activeer JavaScript voor de interactieve collectie.",
-      "Our flavours: Biscoff, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan Pie, Brownie, Fondant, Chunky Monkey, Tiramisu, Strawberry, Lemon, Pistachio and Dubai Pistachio. Enable JavaScript to explore the interactive collection.",
-      "Nos saveurs : Spéculoos, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan Pie, Brownie, Fondant, Chunky Monkey, Tiramisu, Fraise, Citron, Pistache et Pistache Dubaï. Activez JavaScript pour explorer la collection interactive."
+      "Onze smaken: Speculaas, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Aardbei, Citroen, Pistache en Dubai Pistache. Activeer JavaScript voor de interactieve collectie.",
+      "Our flavours: Biscoff, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Strawberry, Lemon, Pistachio and Dubai Pistachio. Enable JavaScript to explore the interactive collection.",
+      "Nos saveurs : Spéculoos, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Fraise, Citron, Pistache et Pistache Dubaï. Activez JavaScript pour explorer la collection interactive."
     ],
     "copy35": [
       "Het aanbod wisselt per bakronde.",
@@ -926,9 +926,9 @@ window.KMCTranslations = {
       "The 'Lion'",
       "The 'Lion'"
     ],
-    "Pecan Pie": [
-      "Pecan Pie",
-      "Pecan Pie"
+    "Pecan": [
+      "Pecan",
+      "Pecan"
     ],
     "The 'Oreo'": [
       "The 'Oreo'",
@@ -1078,9 +1078,9 @@ window.KMCTranslations = {
       "Top dipped in milk chocolate with puffed rice",
       "Dessus trempé dans du chocolat au lait et parsemé de riz soufflé"
     ],
-    "Pecan Pie-macaron met gekaramelliseerde pecannoot.": [
-      "Pecan Pie macaron topped with a caramelised pecan.",
-      "Macaron Pecan Pie surmonté d’une noix de pécan caramélisée."
+    "Pecan-macaron met gekaramelliseerde pecannoot.": [
+      "Pecan macaron topped with a caramelised pecan.",
+      "Macaron Pecan surmonté d’une noix de pécan caramélisée."
     ],
     "Melkchocolade, karamel & pecan": [
       "Milk chocolate, caramel & pecan",
