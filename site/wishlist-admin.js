@@ -248,6 +248,23 @@
   const productName = id => t(KMCWishlistProducts.find(p=>p[0]===id)?.[1] || id)+' ('+(id.startsWith('macaron:')?'Macaron':t('Cookies & sweets'))+')';
   function resetOrder(){orderId=crypto.randomUUID();orderItems=[];q('#order-form').reset();q('#order-editor-title').textContent=t('Nieuwe order');}
   function markOrder(){dirtyMode='order';lock();}
+  function groupedCustomerOrders(orders){
+    const groups=new Map();
+    // Most recently ordered customers first, their orders oldest first.
+    for(const order of [...orders].reverse()){
+      const customer=order.customer.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+      if(!groups.has(customer))groups.set(customer,[]);
+      groups.get(customer).unshift(order);
+    }
+    return [...groups.values()].flatMap(group=>{
+      const active=group.filter(order=>order.status==='active');
+      return group.map(order=>({order,index:active.indexOf(order)+1,count:active.length}));
+    });
+  }
+  function customerOrderLabel(order){
+    const entry=groupedCustomerOrders(data.orders || []).find(entry=>entry.order.id===order.id);
+    return entry?.index ? t('{n} van {count} bestellingen',{n:entry.index,count:entry.count}) : '';
+  }
   function renderOrders(){
     const host=q('#order-lines');host.replaceChildren();
     const active=(data.orders || []).filter(order=>order.status==='active');
@@ -287,11 +304,12 @@
     if(!host.children.length){const p=document.createElement('p');p.className='admin-empty';p.textContent=t('Geen beschikbare producten. Werk eerst je voorraad bij.');host.append(p);}
     updateTotal();const list=q('#order-list');list.replaceChildren();
     if(!data.orders?.length){const p=document.createElement('p');p.className='admin-empty';p.textContent=t('Nog geen orders.');list.append(p);}
-    for(const order of [...(data.orders || [])].reverse()){
+    for(const {order} of groupedCustomerOrders(data.orders || [])){
       const card=document.createElement('article');card.className='order-card';card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
       const title=document.createElement('h3');title.textContent=order.customer;
       const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.box?' · '+t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(title,number);
+      const position=customerOrderLabel(order);if(position){const badge=document.createElement('p');badge.className='order-position';badge.textContent=position;name.append(badge);}
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
       const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
       const actions=document.createElement('div');actions.className='admin-selection-actions';
@@ -332,12 +350,12 @@
   });
   function printOrder(order,internal){
     const token=crypto.randomUUID();
-    try{sessionStorage.setItem('kmc-label-'+token,JSON.stringify({order,internal,priceLabel:t('Prijsinschatting'),boxLabel:order.box?t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'',language:I18n.language,items:order.items.map(i=>({...i,name:productName(i.product)}))}));window.open('/order-label.html#'+token,'_blank');}
+    try{sessionStorage.setItem('kmc-label-'+token,JSON.stringify({order,internal,customerOrderLabel:customerOrderLabel(order),priceLabel:t('Prijsinschatting'),boxLabel:order.box?t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'',language:I18n.language,items:order.items.map(i=>({...i,name:productName(i.product)}))}));window.open('/order-label.html#'+token,'_blank');}
     catch{message('Het label kon niet worden geopend. Sta browseropslag en pop-ups toe.');}
   }
   function exportOrder(order){
     const cell=v=>'"'+String(v).replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
-    const rows=[['Ordernummer','Klantnaam','Totaal EUR','Artikelen'],[order.number,order.customer+(order.box?' ('+order.box.index+'/'+order.box.count+')':''),(order.items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100).toFixed(2),order.items.map(i=>i.quantity+' x '+productName(i.product)).join(' | ')]];
+    const rows=[['Ordernummer','Klantnaam','Totaal EUR','Artikelen'],[order.number,order.customer+' · '+customerOrderLabel(order)+(order.box?' ('+order.box.index+'/'+order.box.count+')':''),(order.items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100).toFixed(2),order.items.map(i=>i.quantity+' x '+productName(i.product)).join(' | ')]];
     const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='order-'+order.number+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }

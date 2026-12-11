@@ -65,3 +65,5 @@
 .admin-help>summary,.admin-help>p,.admin-panel>p,.admin-panel>fieldset>p{font-size:12px}.admin-stock-row small{font-size:10px}
 }
 @media(max-width:360px){.admin-stats article>span{font-size:9px}#order-revenue{font-size:15px}.order-card .admin-selection-actions button{font-size:10px}}
+
+.order-card .order-position{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:4px;background:#edf2ff;color:#2556d8;font-size:12px;font-weight:600}

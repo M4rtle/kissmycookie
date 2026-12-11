@@ -1,0 +1,72 @@
+// Headless fallback when the internal browser cannot reach the local preview.
+import {createRequire} from 'node:module';
+import {readFile,mkdir} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import assert from 'node:assert/strict';
+import {localDatabase,handler} from './d1-local.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const db=localDatabase(),onRequest=await handler(),key='a'.repeat(43),errors=[];
+await db.prepare("UPDATE wishlist_rounds SET start_date='2099-01-01',end_date='2099-01-07' WHERE id='first-round'").run();
+
+const customers=['Nora Test','Sam Test',' nora   TEST ','Nora Test'];
+const orders=customers.map((customer,i)=>({id:'test-'+i,number:String(i+1),customer,status:i===3?'cancelled':'active',kind:i===2?'stock':'preorder',items:[{product:'macaron:speculaas',quantity:2,unitCents:250}],...(i===2?{box:{index:1,count:2}}:{})}));
+await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
+try{
+  const context=await browser.newContext({locale:'nl-BE',viewport:{width:1440,height:1000}});
+  context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
+  await context.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(url.pathname.startsWith('/api/wishlist')){
+      const request=new Request(req.url(),{method:req.method(),headers:req.headers(),body:req.postData()||undefined});
+      Object.defineProperty(request,'cf',{value:{country:'BE',city:'Gent',region:'East Flanders'}});
+      const response=await onRequest({request,env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key}});
+      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+    }
+    const name=url.pathname==='/'?'/index.html':url.pathname==='/opvolging'?'/opvolging.html':url.pathname;
+    const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.webm':'video/webm'};
+    try{await route.fulfill({contentType:types[extname(name)]||'application/octet-stream',body:await readFile(resolve('site','.'+name))});}
+    catch{await route.fulfill({status:404,body:''});}
+  });
+  const page=await context.newPage();page.setDefaultTimeout(10000);
+  await page.goto('https://cookie.test/opvolging#key='+key);
+  await page.locator('#admin-content').waitFor({state:'visible'});
+
+  await page.locator('#nav-orders').click();
+  assert.deepEqual(await page.locator('.order-card h3').allTextContents(),['Nora Test',' nora   TEST ','Nora Test','Sam Test']);
+  assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 van 2 bestellingen','2 van 2 bestellingen','1 van 1 bestellingen']);
+  await page.locator('#order-search').fill('3');
+  assert.deepEqual(await page.locator('.order-card:visible .order-position').allTextContents(),['2 van 2 bestellingen']);
+  await page.locator('#order-search').fill('');
+  await page.selectOption('#order-filter','stock');
+  assert.deepEqual(await page.locator('.order-card:visible .order-position').allTextContents(),['2 van 2 bestellingen']);
+  await page.selectOption('#order-filter','all');
+  for(const [language,label] of [['nl','2 van 2 bestellingen'],['en','2 of 2 orders'],['fr','2 sur 2 commandes']]){
+    await page.locator('[data-language='+language+']').click();
+    const card=page.locator('.order-card').nth(1);
+    assert.equal(await card.locator('.order-position').textContent(),label);
+    for(const buttonIndex of [0,1]){
+      const popupPromise=page.waitForEvent('popup');
+      await card.locator('button').nth(buttonIndex).click();
+      const popup=await popupPromise;await popup.locator('#label .order-position').waitFor();
+      assert.equal(await popup.locator('#label .order-position').textContent(),label);
+      assert.match(await popup.locator('#label .box').textContent(),/1.*2/);
+      assert.equal(await popup.locator('#label .total').count(),buttonIndex);
+      await popup.close();
+    }
+  }
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('.order-card').nth(1).locator('button').nth(2).click();
+  const download=await downloadPromise;
+  assert.match(await readFile(await download.path(),'utf8'),/2 sur 2 commandes/);
+  await page.setViewportSize({width:320,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await mkdir('research',{recursive:true});
+  await page.screenshot({path:'research/customer-orders-mobile.png',fullPage:true});
+  orders[0].status='cancelled';
+  await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
+  await page.reload();await page.locator('.order-position').first().waitFor();
+  assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 sur 1 commandes','1 sur 1 commandes']);
+  assert.deepEqual(errors,[]);
+  console.log('Customer grouping, active numbering, search/status filters, both labels in NL/EN/FR, box numbering and mobile layout verified.');
+}finally{await browser.close();db.close();}
