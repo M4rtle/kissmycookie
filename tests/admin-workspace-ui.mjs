@@ -57,7 +57,7 @@ try{
   await page.getByRole('spinbutton',{name:'Stukprijs (€): Speculaas (Macaron)',exact:true}).fill('2.50');
   assert.equal(await page.getByRole('spinbutton',{name:'Aantal: Pecan pie (Cookies & sweets)',exact:true}).isDisabled(),true);
   await page.locator('#draft-save').click();
-  await page.locator('.order-card h3').waitFor();
+  await page.locator('.order-customer-group>h3').waitFor();
   assert.equal(await page.locator('#order-count').textContent(),'1');
   assert.match(await page.locator('#order-revenue').textContent(),/5,00/);
   assert.equal(await page.locator('#order-editor').getAttribute('open'),null);
@@ -65,7 +65,7 @@ try{
   await page.locator('#order-customer').fill('Nora Test aangepast');
   await page.getByRole('spinbutton',{name:'Aantal: Speculaas (Macaron)',exact:true}).fill('3');
   await page.locator('#draft-save').click();
-  await page.waitForFunction(()=>document.querySelector('.order-card h3')?.textContent==='Nora Test aangepast');
+  await page.waitForFunction(()=>document.querySelector('.order-customer-group>h3')?.textContent==='Nora Test aangepast');
   assert.match(await page.locator('#order-revenue').textContent(),/7,50/);
   await page.locator('#order-search').fill('niemand');assert.equal(await page.locator('#order-empty').isVisible(),true);
   await page.locator('#order-search').fill('');await page.selectOption('#order-filter','cancelled');assert.equal(await page.locator('#order-empty').isVisible(),true);await page.selectOption('#order-filter','all');

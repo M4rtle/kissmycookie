@@ -185,9 +185,10 @@ npx wrangler d1 execute kissmycookie-wishlist --remote --file=migrations/0004_or
 Bij een nieuwe database moet ook deze vierde migratie na 0001–0003 worden uitgevoerd.
 De lokale preview en API-tests voeren alle migraties automatisch uit.
 
-Orders van dezelfde klant staan per bakronde onder elkaar, van oud naar nieuw.
+Orders van dezelfde klant staan per bakronde onder één klantnaam, met de doosjes
+ingesprongen eronder, van oud naar nieuw.
 De klant met de recentste bestelling staat bovenaan. Klantnamen worden vergeleken
-zonder verschil in hoofdletters of extra spaties. Elke actieve bestelling toont
+zonder verschil in hoofdletters, accenten, onzichtbare tekens of extra spaties. Elke actieve bestelling toont
 “1 van x bestellingen”; geannuleerde bestellingen tellen niet mee. Dezelfde
 indicatie staat op klantlabels, interne labels en in de klantnaam van de Brother-CSV.
 De aparte doosjesnummering blijft behouden. Filters veranderen de nummering niet.

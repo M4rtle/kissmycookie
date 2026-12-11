@@ -9,7 +9,7 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const db=localDatabase(),onRequest=await handler(),key='a'.repeat(43),errors=[];
 await db.prepare("UPDATE wishlist_rounds SET start_date='2099-01-01',end_date='2099-01-07' WHERE id='first-round'").run();
 
-const customers=['Nora Test','Sam Test',' nora   TEST ','Nora Test'];
+const customers=['Joke Tanghe','Sam Test',' joke   TANGHE ','Joke Tanghe'];
 const orders=customers.map((customer,i)=>({id:'test-'+i,number:String(i+1),customer,status:i===3?'cancelled':'active',kind:i===2?'stock':'preorder',items:[{product:'macaron:speculaas',quantity:2,unitCents:250}],...(i===2?{box:{index:1,count:2}}:{})}));
 await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
 try{
@@ -33,11 +33,20 @@ try{
   await page.locator('#admin-content').waitFor({state:'visible'});
 
   await page.locator('#nav-orders').click();
-  assert.deepEqual(await page.locator('.order-card h3').allTextContents(),['Nora Test',' nora   TEST ','Nora Test','Sam Test']);
+  assert.deepEqual(await page.locator('.order-customer-group>h3').allTextContents(),['Joke Tanghe','Sam Test']);
+  assert.equal(await page.locator('.order-card h3').count(),0);
+  assert.equal(await page.locator('.order-customer-group').first().locator('.order-card').count(),3);
+  await page.locator('#order-search').fill('joke tanghe');
+  assert.equal(await page.locator('.order-customer-group:visible').count(),1);
+  assert.equal(await page.locator('.order-card:visible').count(),3);
+  await page.locator('#order-search').fill('');
   assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 van 2 bestellingen','2 van 2 bestellingen','1 van 1 bestellingen']);
   await page.locator('#order-search').fill('3');
   assert.deepEqual(await page.locator('.order-card:visible .order-position').allTextContents(),['2 van 2 bestellingen']);
   await page.locator('#order-search').fill('');
+  await page.selectOption('#order-filter','cancelled');
+  assert.equal(await page.locator('.order-customer-group:visible').count(),1);
+  assert.equal(await page.locator('.order-card:visible').count(),1);
   await page.selectOption('#order-filter','stock');
   assert.deepEqual(await page.locator('.order-card:visible .order-position').allTextContents(),['2 van 2 bestellingen']);
   await page.selectOption('#order-filter','all');

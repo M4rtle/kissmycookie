@@ -67,3 +67,6 @@
 @media(max-width:360px){.admin-stats article>span{font-size:9px}#order-revenue{font-size:15px}.order-card .admin-selection-actions button{font-size:10px}}
 
 .order-card .order-position{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:4px;background:#edf2ff;color:#2556d8;font-size:12px;font-weight:600}
+
+.order-customer-group{padding:20px 0;border-bottom:1px solid var(--admin-line)}.order-customer-group:last-child{border-bottom:0}.order-customer-group>h3{font-size:16px;overflow-wrap:anywhere;margin:0 0 12px}.customer-orders{margin-left:14px;padding-left:16px;border-left:2px solid #dce5fc}.customer-orders .order-card{padding:16px 0}.customer-orders .order-card:first-child{padding-top:0}.customer-orders .order-card:last-child{padding-bottom:0}
+@media(max-width:360px){.customer-orders{margin-left:5px;padding-left:10px}}
