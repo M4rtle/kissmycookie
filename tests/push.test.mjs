@@ -39,7 +39,7 @@ async function decryptAndVerify(r,options,publicKey){
   const cek=hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: aes128gcm\0'),16),nonce=hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: nonce\0'),12);
   const decipher=createDecipheriv('aes-128-gcm',cek,nonce);decipher.setAuthTag(cipher.subarray(-16));
   const plain=Buffer.concat([decipher.update(cipher.subarray(0,-16)),decipher.final()]);assert.equal(plain.at(-1),2);
-  assert.equal(options.headers['Content-Encoding'],'aes128gcm');assert.equal(options.redirect,'error');
+  assert.equal(options.headers['Content-Encoding'],'aes128gcm');assert.equal(options.redirect,'manual');
   return JSON.parse(plain.subarray(0,-1));
 }
 

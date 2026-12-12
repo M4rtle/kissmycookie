@@ -80,7 +80,9 @@ async function deliverPush(db,config,row,kind='preorder',round=null) {
   const key=await crypto.subtle.importKey('jwk',JSON.parse(config.private_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
   const signature=b64url(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,utf8(jwt)));
   const body=await encryptedPush(row,payload);
-  const response=await fetch(row.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{
+  // Workers rejects redirect:'error' unless a compatibility flag is enabled.
+  // Manual mode never forwards the subscription or VAPID token to a redirect.
+  const response=await fetch(row.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{
     Authorization:'vapid t='+jwt+'.'+signature+', k='+config.public_key,
     TTL:'86400',Urgency:'high','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'
   },body});

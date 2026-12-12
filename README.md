@@ -279,7 +279,7 @@ ook in `migrations/0006_push.sql` voor expliciete provisioning. De privésleutel
 toestelabonnementen blijven in D1, uitsluitend achter de bestaande beheerautorisatie.
 Een vervanging van `WISHLIST_ADMIN_KEY` stopt meldingen naar oude aanmeldingen;
 eigen toestellen melden zich opnieuw aan wanneer de app met de nieuwe sleutel opent.
-Alleen bekende HTTPS-pushdiensten zijn toegestaan, redirects worden geweigerd en
+Alleen bekende HTTPS-pushdiensten zijn toegestaan, redirects worden niet gevolgd en
 verlopen abonnementen (404/410) worden verwijderd. Maximaal 30 toestelabonnementen.
 
 Push wordt na het opslaan met Pages `waitUntil` verstuurd en heeft een time-out.
@@ -299,6 +299,10 @@ persoonlijke link en schakel meldingen daarna opnieuw in.
 Controle: `node --test tests/*.test.mjs` bevat pushautorisatie, twee toestellen,
 onafhankelijke verificatie van VAPID en decryptie van RFC 8291-payloads, ontdubbeling,
 afmelden, verlopen abonnementen, sleutelvervanging en falende bezorging.
+Met Miniflare op `NODE_PATH` voert `tests/push-runtime.test.mjs` ook een controle
+in de echte Workers-runtime uit, voor oude en recente compatibility dates. De
+pushverzender gebruikt `redirect: 'manual'`: Workers weigert de waarde `'error'`
+zonder een aanvullende compatibility flag. Een redirect wordt nooit gevolgd.
 
 ### Controle en lokaal testen
 
