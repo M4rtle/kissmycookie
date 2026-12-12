@@ -6,6 +6,12 @@
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
 /wishlist-admin.js
   Cache-Control: no-store
+/opvolging-sw.js
+  Cache-Control: no-store
+  Content-Type: text/javascript; charset=utf-8
+  Service-Worker-Allowed: /opvolging
+/push-admin.js
+  Cache-Control: no-store
 /order-label*
   Cache-Control: no-store
   Referrer-Policy: no-referrer

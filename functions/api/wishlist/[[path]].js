@@ -13,6 +13,89 @@ const headers = {'Content-Type':'application/json; charset=utf-8','Cache-Control
 const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers});
 const hash = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2,'0')).join('');
+// Web Push (RFC 8291/8292), using the Workers Web Crypto API. No customer data
+// leaves this backend: the encrypted payload contains only a generic alert.
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+const unb64 = value => Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+const utf8 = value => new TextEncoder().encode(value);
+const concat = (...parts) => {const result=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){result.set(p,offset);offset+=p.length;}return result;};
+const pushSchemas = new WeakMap();
+async function ensurePushSchema(db) {
+  if (!pushSchemas.has(db)) {
+    const ready=db.batch([
+      db.prepare('CREATE TABLE IF NOT EXISTS push_config (id INTEGER PRIMARY KEY CHECK(id=1), public_key TEXT NOT NULL, private_jwk TEXT NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, language TEXT NOT NULL, owner TEXT NOT NULL, updated_at INTEGER NOT NULL)')
+    ]).catch(error=>{pushSchemas.delete(db);throw error;});
+    pushSchemas.set(db,ready);
+  }
+  await pushSchemas.get(db);
+}
+async function pushConfig(db) {
+  let config=await db.prepare('SELECT * FROM push_config WHERE id=1').first();
+  if (!config) {
+    const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+    const publicKey=b64url(await crypto.subtle.exportKey('raw',pair.publicKey));
+    const privateJwk=JSON.stringify(await crypto.subtle.exportKey('jwk',pair.privateKey));
+    await db.prepare('INSERT OR IGNORE INTO push_config(id,public_key,private_jwk) VALUES (1,?,?)').bind(publicKey,privateJwk).run();
+    config=await db.prepare('SELECT * FROM push_config WHERE id=1').first();
+  }
+  return config;
+}
+function validPushEndpoint(value) {
+  try {
+    if(typeof value!=='string' || value.length>2048) return false;
+    const url=new URL(value);
+    return url.protocol==='https:' && !url.username && !url.password && !url.port && !url.hash && (
+      url.hostname==='fcm.googleapis.com' && /^\/(fcm\/send|wp)\/.+/.test(url.pathname) ||
+      url.hostname==='updates.push.services.mozilla.com' && url.pathname.startsWith('/wpush/') ||
+      url.hostname==='web.push.apple.com' && url.pathname.startsWith('/'));
+  } catch {return false;}
+}
+function validPushKeys(keys) {
+  try {return /^[A-Za-z0-9_-]{87}$/.test(keys?.p256dh) && unb64(keys.p256dh)[0]===4 && /^[A-Za-z0-9_-]{22}$/.test(keys?.auth);} catch {return false;}
+}
+async function hkdf(input,salt,info,length) {
+  const key=await crypto.subtle.importKey('raw',input,'HKDF',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},key,length*8));
+}
+async function encryptedPush(subscription,payload) {
+  const receiver=unb64(subscription.p256dh), auth=unb64(subscription.auth);
+  const remote=await crypto.subtle.importKey('raw',receiver,{name:'ECDH',namedCurve:'P-256'},false,[]);
+  const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
+  const sender=new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey));
+  const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:remote},pair.privateKey,256));
+  const ikm=await hkdf(shared,auth,concat(utf8('WebPush: info\0'),receiver,sender),32);
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const cek=await hkdf(ikm,salt,utf8('Content-Encoding: aes128gcm\0'),16);
+  const nonce=await hkdf(ikm,salt,utf8('Content-Encoding: nonce\0'),12);
+  const key=await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['encrypt']);
+  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},key,concat(utf8(JSON.stringify(payload)),new Uint8Array([2]))));
+  return concat(salt,new Uint8Array([0,0,16,0,sender.length]),sender,ciphertext);
+}
+async function deliverPush(db,config,row,kind='preorder',round=null) {
+  if (!validPushEndpoint(row.endpoint)) return false;
+  const copy={nl:{preorder:'Er is een nieuwe voorbestelling binnengekomen.',test:'Je meldingen werken op dit toestel.'},en:{preorder:'A new preorder has arrived.',test:'Notifications are working on this device.'},fr:{preorder:'Une nouvelle précommande est arrivée.',test:'Les notifications fonctionnent sur cet appareil.'}};
+  const payload={title:kind==='test'?'Kiss My Cookie · Test':'Kiss My Cookie',body:(copy[row.language] || copy.nl)[kind],tag:kind==='test'?'kmc-test':'kmc-preorders',round};
+  const jwt=b64url(utf8(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+b64url(utf8(JSON.stringify({aud:new URL(row.endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:'https://kissmycookie.be'})));
+  const key=await crypto.subtle.importKey('jwk',JSON.parse(config.private_jwk),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const signature=b64url(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,utf8(jwt)));
+  const body=await encryptedPush(row,payload);
+  const response=await fetch(row.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{
+    Authorization:'vapid t='+jwt+'.'+signature+', k='+config.public_key,
+    TTL:'86400',Urgency:'high','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'
+  },body});
+  if ([404,410].includes(response.status)) await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=?').bind(row.endpoint).run();
+  if (!response.ok) console.error('Push service rejected delivery',response.status);
+  return response.ok;
+}
+async function notifyPreorder(db,env,round) {
+  await ensurePushSchema(db);
+  const owner=hex(await hash(env.WISHLIST_ADMIN_KEY || ''));
+  const rows=(await db.prepare('SELECT * FROM push_subscriptions WHERE owner=?').bind(owner).all()).results;
+  if (!rows.length) return;
+  const config=await pushConfig(db);
+  await Promise.all(rows.map(row=>deliverPush(db,config,row,'preorder',round).catch(()=>console.error('Push service unavailable'))));
+}
 // Existing deployments already have a D1 binding. Bootstrap only the new table;
 // keep the standalone migration for operators and fresh database provisioning.
 const analyticsSchemas = new WeakMap();
@@ -67,17 +150,46 @@ const belgianToday = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Bru
 const voteRoundQuery = `SELECT id,name,revision FROM wishlist_rounds
   WHERE status IN ('planned','baking') AND (end_date IS NULL OR end_date>=?)
   ORDER BY CASE WHEN status='baking' OR start_date<=? THEN 0 ELSE 1 END,COALESCE(start_date,'9999-12-31'),created_at,id LIMIT 1`;
-export async function onRequest({request,env}) {
+export async function onRequest({request,env,waitUntil}) {
   const url = new URL(request.url), path = url.pathname.replace(/\/$/,'');
   if (!['GET','PUT','POST'].includes(request.method)) return json({error:'method'},405);
   const origin = request.headers.get('Origin');
   if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') return json({error:'origin'},403);
-  const admin = path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
+  const admin = path.startsWith('/api/wishlist/push') || path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
   if (admin && !await authorized(request,env)) return json({error:'unauthorized'},401);
   if (!env.WISHLIST_DB) return json({error:'unavailable'},503);
   const db = env.WISHLIST_DB;
   const today = belgianToday();
   try {
+    if (path === '/api/wishlist/push' || path === '/api/wishlist/push/test') {
+      await ensurePushSchema(db);
+      const owner = hex(await hash(env.WISHLIST_ADMIN_KEY));
+      const config = await pushConfig(db);
+      if (path === '/api/wishlist/push' && request.method === 'GET') return json({publicKey:config.public_key});
+      if (request.method !== 'POST') return json({error:'method'},405);
+      let body; try { body = await bodyOf(request,4096); } catch { return json({error:'body'},400); }
+      if (!validPushEndpoint(body?.endpoint)) return json({error:'body'},400);
+      if (path === '/api/wishlist/push/test') {
+        const row = await db.prepare('SELECT * FROM push_subscriptions WHERE endpoint=? AND owner=?').bind(body.endpoint,owner).first();
+        if (!row) return json({error:'not_found'},404);
+        const result = await deliverPush(db,config,row,'test');
+        return result ? json({ok:true}) : json({error:'delivery'},502);
+      }
+      if (body.action === 'remove') {
+        await db.prepare('DELETE FROM push_subscriptions WHERE endpoint=? AND owner=?').bind(body.endpoint,owner).run();
+        return json({ok:true});
+      }
+      if (body.action !== 'subscribe' || !validPushKeys(body.keys) || !['nl','en','fr'].includes(body.language)) return json({error:'body'},400);
+      // Bound the number of registered devices, including abandoned installations.
+      await db.prepare("DELETE FROM push_subscriptions WHERE updated_at<? OR owner<>?").bind(Date.now()-365*86400000,owner).run();
+      const existing = await db.prepare('SELECT endpoint FROM push_subscriptions WHERE endpoint=?').bind(body.endpoint).first();
+      const count = await db.prepare('SELECT COUNT(*) AS count FROM push_subscriptions').first();
+      if (!existing && count.count>=30) return json({error:'limit'},409);
+      await db.prepare(`INSERT INTO push_subscriptions(endpoint,p256dh,auth,language,owner,updated_at) VALUES (?,?,?,?,?,?)
+        ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,language=excluded.language,owner=excluded.owner,updated_at=excluded.updated_at`)
+        .bind(body.endpoint,body.keys.p256dh,body.keys.auth,body.language,owner,Date.now()).run();
+      return json({ok:true});
+    }
     if (path === '/api/wishlist/analytics' && request.method === 'POST') {
       if (origin !== url.origin) return json({error:'origin'},403);
       if (/bot|crawler|spider|preview/i.test(request.headers.get('User-Agent') || '') || request.cf?.botManagement?.verifiedBot) return json({ok:true});
@@ -164,7 +276,12 @@ export async function onRequest({request,env}) {
           WHERE id=? AND stock_revision=? AND revision=? AND status IN ('planned','baking') AND (end_date IS NULL OR end_date>=?)
           AND EXISTS(SELECT 1 FROM wishlist_selections WHERE round_id=? AND revision=?)`)
           .bind(JSON.stringify(orders),round.id,round.stock_revision,round.revision,today,round.id,selection.revision).run();
-        if(result.meta.changes) return json({ok:true});
+        if(result.meta.changes) {
+          // Delivery failure must never turn a saved order into a failed submission.
+          const delivery = notifyPreorder(db,env,round.id).catch(()=>console.error('Preorder push delivery failed'));
+          if (waitUntil) waitUntil(delivery); else await delivery;
+          return json({ok:true});
+        }
       }
       return json({error:'round_changed'},409);
     }

@@ -9,6 +9,7 @@
   const tabs = ['bake','stock','orders','analytics','settings'];
   let activeTab = new URLSearchParams(location.search).get('view') || 'bake';
   if (!tabs.includes(activeTab)) activeTab='bake';
+  selectedRound = new URLSearchParams(location.search).get('round') || undefined;
   let orderId = crypto.randomUUID(), orderItems = [];
   const fragment = new URLSearchParams(location.hash.slice(1));
   if (fragment.has('key')) {
@@ -92,6 +93,12 @@
     return response.json();
   }
   window.KMCAdminAnalyticsRequest = days => api('analytics?days='+encodeURIComponent(days));
+  window.KMCAdminPushRequest = (path,options) => api(path,options);
+  navigator.serviceWorker?.addEventListener('message',event=>{
+    if(event.data?.type!=='kmc:open-orders')return;
+    setTab('orders',true,false);
+    if(!dirtyMode)load(event.data.round || undefined);
+  });
   function stockItems() { return [...stockDraft.values()]; }
   function stockSummary() {
     const items = stockItems(), known = items.reduce((sum,item)=>sum+(item.quantity || 0),0);

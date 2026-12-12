@@ -253,14 +253,52 @@ uitgeschakeld; voorkeuren worden niet als succesvol opgeslagen voorgesteld.
 7. Desktop: installeer de module via Chrome/Edge; gsm: voeg toe aan beginscherm.
    Installatie en overdracht van browseropslag verschillen per toestel. Als de
    geïnstalleerde app om de persoonlijke link vraagt, open die link in de app.
-   Internet is nodig; er worden geen beheerdata offline gecachet en er zijn
-   geen pushmeldingen. Blokkeert het toestel lokale opslag, dan moet de link
+   Internet is nodig; er worden geen beheerdata offline gecachet. Pushmeldingen
+   kun je per toestel inschakelen onder **Instellingen**. Blokkeert het toestel lokale opslag, dan moet de link
    bij een volgend bezoek opnieuw worden geopend.
 
 Wie de link bezit kan de module beheren. Om een gedeelde of verloren link in te
 trekken: genereer een nieuwe willekeurige sleutel, vervang het Cloudflare Secret
 en herpubliceer. Open de nieuwe link op je eigen toestellen; oude sleutels werken
 dan niet meer. Maak geen openbare link naar de opvolgmodule of de geheime link.
+
+### Meldingen en appicoon (december 2026)
+
+Onder **Instellingen > Meldingen op je gsm** kan iedere beheerder zijn eigen
+toestel aanmelden, een echte push-testmelding sturen en dat toestel weer afmelden.
+Na toestemming komt bij een nieuwe website-voorbestelling een generieke melding,
+ook wanneer de opvolgapp gesloten is. Tikken opent Orders voor de juiste bakronde.
+Een inzending met meerdere doosjes geeft één melding per toestel; opnieuw verzenden
+van dezelfde inzending geeft geen extra melding. Handmatig ingevoerde orders geven
+geen melding. Klantnamen, producten en bedragen staan nooit in de pushmelding.
+
+De bestaande Cloudflare D1-binding volstaat. De API maakt de tabellen en een
+blijvend VAPID-sleutelpaar automatisch aan; er is geen extra dienst, npm-pakket,
+Cloudflare-binding of handmatig in te voeren secret nodig. Dezelfde tabellen staan
+ook in `migrations/0006_push.sql` voor expliciete provisioning. De privésleutel en
+toestelabonnementen blijven in D1, uitsluitend achter de bestaande beheerautorisatie.
+Een vervanging van `WISHLIST_ADMIN_KEY` stopt meldingen naar oude aanmeldingen;
+eigen toestellen melden zich opnieuw aan wanneer de app met de nieuwe sleutel opent.
+Alleen bekende HTTPS-pushdiensten zijn toegestaan, redirects worden geweigerd en
+verlopen abonnementen (404/410) worden verwijderd. Maximaal 30 toestelabonnementen.
+
+Push wordt na het opslaan met Pages `waitUntil` verstuurd en heeft een time-out.
+Een storing bij de pushdienst verandert niets aan de opgeslagen voorbestelling.
+Er is geen duurzame verzendwachtrij met automatische herpogingen: meldingen zijn
+een hulpmiddel, de Orders-tab blijft het volledige overzicht. Toestelinstellingen,
+internetverbinding en batterijbesparing kunnen meldingen vertragen of blokkeren.
+Bij Xiaomi: test op beide gsm's en controleer zo nodig Chrome-meldingen en
+batterijbeperkingen. Op iPhone is installatie op het beginscherm en iOS 16.4+ nodig.
+
+De service worker heeft alleen `/opvolging` als scope en cachet geen gegevens.
+Appnaam en nieuwe iconen gebruiken Kiss My Cookie en het bestaande volledige logo.
+De manifest-ID blijft gelijk om de bestaande app-identiteit te behouden. Android
+kan naam en icoon pas later bijwerken; voeg de app zo nodig opnieuw toe via de
+persoonlijke link en schakel meldingen daarna opnieuw in.
+
+Controle: `node --test tests/*.test.mjs` bevat pushautorisatie, twee toestellen,
+onafhankelijke verificatie van VAPID en decryptie van RFC 8291-payloads, ontdubbeling,
+afmelden, verlopen abonnementen, sleutelvervanging en falende bezorging.
 
 ### Controle en lokaal testen
 
