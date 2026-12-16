@@ -13,9 +13,9 @@ const defaultRecipeBook=(()=>{
   add('tiramisu','Tiramisu botercrème','filling',695,'305 g boter;12 g melkpoeder;14 g water;170 g mascarpone;150 g witte suiker;9 g meringuepoeder;35 g tiramisu smaakpasta');
   add('banana','Banaan ganache met walnoot','filling',449,base+'100 g witte chocolade;50 g boter;30 g banaan smaakpasta','Getoaste gehakte walnoten: hoeveelheid ontbreekt op foto; apart aanvullen.');
   add('caramel-milk','Melkchocoladeganache met karamel','filling',449,base+'100 g melkchocolade;50 g boter;30 g karamel smaakpasta');
-  add('coconut','Sweet coconut','filling',0,'350 g kokosschilfers;1 blik gecondenseerde melk;250 ml kokosroom','Blikinhoud en eindgewicht onbekend. Weeg de opbrengst vóór definitieve planning.');
+  add('coconut','Sweet coconut','filling',997,'350 g kokosschilfers;397 g gecondenseerde melk;250 ml kokosroom','Nestlé-blik: 305 ml = 397 g. Voorlopig geschatte opbrengst 997 g; 250 ml kokosroom is hiervoor als circa 250 g ingeschat. Vervang dit door het gewogen eindgewicht na het bereiden.');
   add('salted','Salted caramel','filling',470,'200 g witte suiker;60 g water;85 g boter;125 g volle room;1 tl vanille','Zout naar smaak; verdamping maakt de opbrengst onzeker.');
-  add('pecan','Pecan caramel','filling',230,'110 g donkerbruine suiker;10 g glucose;10 g boter;10 g vanille;90 g volle room','Zout en pecannoten ontbreken als hoeveelheid op foto. Controleer of 10 g vanille klopt.');
+  add('pecan','Pecan caramel','filling',270,'110 g donkerbruine suiker;10 g glucose;10 g boter;10 g vanille;90 g volle room;40 g pecannoten','Circa 40 g gehakte pecannoten per basisrecept, inbegrepen in deze bereiding. Zout naar smaak. Controleer of 10 g vanille klopt.');
   add('brownies','Brownie · 28 × 37 cm (karton)','sweet',20,'340 g boter;410 g fondantchocolade;410 g witte suiker;135 g donkerbruine suiker;196 g eigeel;291 g eiwit;220 g bloem;3 el cacao;2 tl instant espresso;2 tl vanille;1.5 tl zout','Opbrengst 20 porties is een schatting bij circa 7 × 7 cm. Foto: 30 minuten op 175 °C, halverwege draaien. Au bain-marie chocolade en boter; suikers erbij; laten afkoelen; eieren in twee keer toevoegen; droge ingrediënten mengen.');
   add('pecan-bars','Pecan pie bars · 28 × 37 cm (karton)','sweet',20,'420 g bloem;100 g poedersuiker;380 g boter;0.5 tl zout;290 g witte suiker;56 g donkerbruine suiker;490 g glucose;110 g boter;5 stuk eieren;500 g pecannoten;1 tl vanille;0.75 tl zout','Bodem: eerste vier ingrediënten, 20 min op 180 °C. Vulling: overige ingrediënten mengen behalve noten; gehakte noten op bodem, vulling erop. Foto: 50–55 min; handgeschreven met vulling 180 °C, circa 70 min. Baktijd controleren.');
   add('brownies-small','Brownie · 23 × 33 cm','sweet',12,'250 g boter;300 g fondantchocolade;300 g witte suiker;100 g donkerbruine suiker;140 g eigeel;220 g eiwit;160 g bloem;2 el cacao;2 tl instant espresso;2 tl vanille;1 tl zout','Opbrengst 12 is een schatting. 30 min op 175 °C.');
@@ -40,7 +40,7 @@ function validRecipeWorkspace(value){
   const recipes=Object.entries(value.recipes || {}),plans=Object.entries(value.plans || {});
   return recipes.length<=100 && plans.length<=500 && recipes.every(([id,r])=>
     Object.hasOwn(defaultRecipeBook,id) && record(r) && typeof r.name==='string' && r.name.length<=100 &&
-    ['shell','filling','sweet'].includes(r.kind) && range(r.yield,0,100000) && typeof r.notes==='string' && r.notes.length<=4000 &&
+    r.kind===defaultRecipeBook[id].kind && range(r.yield,0,100000) && (r.kind!=='shell' || r.yield===70) && typeof r.notes==='string' && r.notes.length<=4000 &&
     Array.isArray(r.ingredients) && r.ingredients.length>0 && r.ingredients.length<=100 && r.ingredients.every(i=>record(i) &&
       typeof i.name==='string' && i.name.trim().length>0 && i.name.length<=100 && ['g','ml','tl','el','stuk','blik'].includes(i.unit) && range(i.quantity,0.001,100000))) &&
     plans.every(([id,p])=>id.length<=100 && record(p) && range(p.buffer,0,100) && range(p.filling,1,100) && range(p.loss,0,100) &&
@@ -207,7 +207,18 @@ export async function onRequest({request,env,waitUntil}) {
       await db.prepare('CREATE TABLE IF NOT EXISTS recipe_workspace (id TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL)').run();
       if(request.method === 'GET') {
         const row=await db.prepare("SELECT payload,revision FROM recipe_workspace WHERE id='book'").first();
-        return json({defaults:defaultRecipeBook,value:row ? JSON.parse(row.payload) : {},revision:row?.revision || 0});
+        const value=row ? JSON.parse(row.payload) : {};
+        for(const [id,recipe] of Object.entries(value.recipes || {})){
+          if(defaultRecipeBook[id]?.kind==='shell')recipe.yield=70;
+          if(id==='coconut'){
+            const milk=recipe.ingredients.find(i=>i.name==='gecondenseerde melk' && i.unit==='blik' && i.quantity===1);
+            if(milk){milk.unit='g';milk.quantity=397;if(recipe.yield===0)recipe.yield=997;}
+            if(recipe.notes==='Blikinhoud en eindgewicht onbekend. Weeg de opbrengst vóór definitieve planning.')recipe.notes=defaultRecipeBook.coconut.notes;
+          }
+          if(id==='pecan' && !recipe.ingredients.some(i=>i.name.toLowerCase().includes('pecan'))){recipe.ingredients.push({name:'pecannoten',quantity:40,unit:'g'});if(recipe.yield===230)recipe.yield=270;}
+          if(id==='pecan' && recipe.notes==='Zout en pecannoten ontbreken als hoeveelheid op foto. Controleer of 10 g vanille klopt.')recipe.notes=defaultRecipeBook.pecan.notes;
+        }
+        return json({defaults:defaultRecipeBook,value,revision:row?.revision || 0});
       }
       if(request.method !== 'PUT')return json({error:'method'},405);
       let body;try{body=await bodyOf(request,120000);}catch{return json({error:'body'},400);}

@@ -420,17 +420,43 @@ Vulling wordt voor de geplande complete macarons berekend; overtollige shells ui
 het afronden worden niet als extra complete macarons gerekend. Gedeelde vullingen
 worden samengeteld vóór het schalen. Identieke ingrediënten met dezelfde eenheid
 worden opgeteld; er wordt niet gegokt op conversies tussen g, ml, lepels en blikken.
-De ingrediëntenlijst kan als tekstbestand worden gedownload.
+De ingrediëntenlijst kan als verzorgde A4-PDF worden gedownload.
 
 De meeste vullingsopbrengsten zijn voorlopig de som van de gewichten vóór
 verdamping. Weeg de bereiding en pas de opbrengst aan voor een nauwkeuriger plan.
-Voor kokos is geen eindgewicht bekend: die bereiding krijgt een expliciete melding
-en haar ingrediënten worden pas geschaald zodra de opbrengst is ingevuld. Ook
-walnoten, pecannoten, koffie, lange vingers, zout en afwerking zonder hoeveelheid
-blijven zichtbaar als nog aan te vullen; de lijst is dus nog niet definitief.
-Chunky Monkey volgt de melkchocoladekern van de receptfoto; de afwijkende
-fondantkern op de website wordt in het plan vermeld.
+Kokos gebruikt het Nestlé-blik van 305 ml = 397 g; de opbrengst is voorlopig
+geschat op 997 g (350 g kokos + 397 g melk + 250 ml kokosroom, geschat als 250 g).
+De gewogen opbrengst kan die schatting later vervangen. Walnoten, koffie en lange
+vingers zonder opgegeven hoeveelheid blijven zichtbaar als nog aan te vullen.
+Chunky Monkey volgt de correcte fondantkern op de website; de receptfoto was
+onjuist. De pecankaramel bevat circa 40 g gehakte pecannoten per basisrecept.
+Gekaramelliseerde suiker voor de afwerking is voorzien.
 
 Controle: `node --test tests/*.test.mjs`. De recepttests verifiëren buffer,
 shellconversie, gedeelde vullingen, ingrediëntenaggregatie, onbekende opbrengsten,
 Surprise/Milka, autorisatie, opslag en revisieconflicten.
+
+
+### PDF-receptfiches
+
+Bij elke bereiding kun je een PDF met omgerekende afweeghoeveelheden downloaden.
+**Alle bereidingen als PDF** geeft de planning, alle fiches en de boodschappenlijst
+in één compacte bundel. Meerdere bereidingen delen een pagina; de shellbasis
+staat één keer met het aantal aparte batches per smaak. De boodschappenlijst
+staat compact in twee kolommen. Voor de foto-aantallen omvat de bundel zes
+pagina’s inclusief één pagina boodschappenlijst. In het receptenboek staat
+daarnaast **Basisrecept als PDF**.
+PDF's gebruiken het eigen logo, DM Sans, DM Serif en de crème-, chocolade- en
+blauwtinten van Kiss My Cookie. De export gebeurt in de browser met lokaal
+meegeleverde jsPDF 4.2.1 (MIT, licentie in site/vendor); recepten gaan niet naar
+een externe PDF-dienst.
+
+Elke shellfiche blijft exact één recept van 70 shells. Het benodigde aantal
+mixerbeurten/spuitzakken staat erbij; verschillende smaken blijven gescheiden,
+ook bij dezelfde basis. De boodschappenlijst telt wel alle herhalingen op.
+Sweets worden per bakvorm vermeld, met het aantal herhalingen. Vullingen tonen
+de totale afweeghoeveelheden voor de gedeelde bereiding, inclusief spuitverlies.
+Omgerekende vullingen ronden naar boven af op 0,1; basisrecepten per shellbatch
+of bakvorm behouden hun exacte hoeveelheden. De boodschappenlijst telt de
+werkelijke afweegbedragen op. Onbekende opbrengsten krijgen expliciet een
+basisfiche die nog niet voor de ronde is omgerekend.

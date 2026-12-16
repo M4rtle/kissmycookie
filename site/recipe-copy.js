@@ -25,6 +25,11 @@ const rows=[
 ['{quantity} g nodig · opbrengst nog invullen','{quantity} g needed · enter yield','{quantity} g nécessaires · rendement à compléter'],
 ['{quantity} {unit} nodig · {factor} × recept','{quantity} {unit} needed · {factor} × recipe','{quantity} {unit} nécessaires · {factor} × recette'],
 ['shells','shells','coques'],['porties','portions','portions'],[' ({count} beschikbaar)',' ({count} available)',' ({count} disponibles)']
+,
+['Vaste batch: 70 shells = 35 complete macarons. Eén batch per mixerbeurt en spuitzak.','Fixed batch: 70 shells = 35 complete macarons. One batch per mixer run and piping bag.','Lot fixe : 70 coques = 35 macarons complets. Un lot par passage au batteur et poche.'],
+['{count} aparte batches van 70 shells. Hoeveelheden op de fiche zijn per batch.','{count} separate batches of 70 shells. The sheet gives amounts per batch.','{count} lots séparés de 70 coques. La fiche donne les quantités par lot.'],
+['Basisrecept als PDF','Base recipe as PDF','Recette de base en PDF'],['Alle bereidingen als PDF','All preparations as PDF','Toutes les préparations en PDF'],['Bereiding als PDF','Preparation as PDF','Préparation en PDF'],['Ingrediëntenlijst als PDF','Ingredient list as PDF','Liste d’ingrédients en PDF'],
+['Controleer eerst de ingevulde hoeveelheden.','Check the entered quantities first.','Vérifiez d’abord les quantités saisies.'],['PDF wordt gemaakt…','Creating PDF…','Création du PDF…'],['PDF is klaar.','PDF is ready.','Le PDF est prêt.'],['PDF maken is niet gelukt. Probeer opnieuw.','PDF creation failed. Please try again.','La création du PDF a échoué. Réessayez.'],
 ];
 rows.forEach((row,i)=>{KMCTranslations.copy['recipe'+i]=row;KMCTranslations.dynamic[row[0]]=row.slice(1);});
 for(const id of ['nav-recipes','nav-production']){const span=document.querySelector('#'+id+' span:last-child');span.dataset.i18n= id==='nav-recipes'?'recipe5':'recipe6';}

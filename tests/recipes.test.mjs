@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../site/recipe-data.js';
+import '../site/recipe-pdf.js';
 import {localDatabase,handler} from './d1-local.mjs';
 const {products,calculate}=globalThis.KMCRecipes;
 const initialDb=localDatabase(),initialHandler=await handler();
@@ -13,17 +14,17 @@ test('70 shells yield 35 complete macarons; buffer and generous filling are sepa
  assert.equal(r.batches.find(b=>b.id==='chocolate-shell').factor,2);
  assert.ok(Math.abs(r.batches.find(b=>b.id==='dark').quantity-811.8)<0.001);
 });
-test('shared milk ganache is combined once across three flavours',()=>{
+test('shared milk ganache is combined; Chunky Monkey has a dark centre',()=>{
  const r=calculate(recipes,{'macaron:pecan-pie':10,'macaron:bounty':10,'macaron:chunky-monkey':10},{buffer:0,filling:20,loss:0});
- const milk=r.batches.filter(b=>b.id==='milk');assert.equal(milk.length,1);assert.equal(milk[0].quantity,340);assert.equal(milk[0].products.length,3);
- assert.ok(r.warnings.some(w=>w.includes('opbrengst onbekend')));
+ const milk=r.batches.filter(b=>b.id==='milk');assert.equal(milk.length,1);assert.equal(milk[0].quantity,280);assert.equal(milk[0].products.length,2);assert.equal(r.batches.find(b=>b.id==='dark').quantity,60);
+ assert.ok(r.warnings.some(w=>w.includes('geschat')));
 });
 test('Milka maps to Surprise; whole trays round up and sugar/cream duplicate rows aggregate',()=>{
  assert.deepEqual(products['macaron:surprise'].parts,[['caramel-milk',.7],['spread',.3]]);
  const r=calculate(recipes,{'sweet:brownies':40,'sweet:pecan-pie':20},settings);
  assert.equal(r.batches.find(b=>b.id==='brownies').factor,3);assert.equal(r.batches.find(b=>b.id==='pecan-bars').factor,2);
  const milk=calculate(recipes,{'macaron:bounty':10},{buffer:0,filling:20,loss:0});
- assert.ok(Math.abs(milk.ingredients.find(i=>i.name==='volle room').quantity-205*140/449)<1e-8);
+ assert.equal(milk.ingredients.find(i=>i.name==='volle room').quantity,64);
 });
 test('unknown product is explicit and edited measured filling yield changes scaling',()=>{
  const changed={...recipes,milk:{...recipes.milk,yield:400}};
@@ -48,4 +49,42 @@ test('recipe workspace is private, durable across reads and guards concurrent ed
  assert.equal((await call('PUT',{revision:2,value:{recipes:{milk:recipes.milk},plans:{}}})).status,200);
  const publicSource=await import('node:fs/promises').then(fs=>fs.readFile(new URL('../site/recipe-data.js',import.meta.url),'utf8'));
  assert.ok(!publicSource.includes('140 g volle room'));db.close();
+});
+
+test('shell batches stay separate by flavour and PDF cards never scale a mixer batch above 70',()=>{
+ const r=calculate(recipes,{'macaron:creme-brulee':36,'macaron:pecan-pie':36},{buffer:0,filling:18,loss:10});
+ const shells=r.batches.filter(b=>b.id==='shell');assert.equal(shells.length,2);assert.ok(shells.every(b=>b.factor===2&&b.output===140));
+ const cards=KMCRecipePDF.cards(recipes,r).filter(c=>c.kind==='shell');
+ assert.ok(cards.every(c=>c.repeat===2&&c.output===70&&c.ingredients.find(i=>i.name==='eiwit').quantity===160));
+ assert.equal(r.ingredients.find(i=>i.name==='eiwit').quantity,640);
+});
+test('pecan caramel includes 40 g chopped pecans and resolved attention points disappear',()=>{
+ assert.equal(recipes.pecan.ingredients.find(i=>i.name==='pecannoten').quantity,40);
+ assert.equal(recipes.pecan.yield,270);assert.match(recipes.pecan.notes,/gehakte/);
+ const r=calculate(recipes,{'macaron:creme-brulee':35,'macaron:pecan-pie':35,'macaron:chunky-monkey':35},settings);
+ assert.ok(!r.warnings.some(w=>w.includes('afwerking apart voorzien')||w.includes('Pecannoten toevoegen')||w.includes('Planning volgt de receptfoto')));
+});
+test('PDF preparations contain weighed totals and unknown coconut is explicitly a base recipe',()=>{
+ const custom={...recipes,coconut:{...recipes.coconut,yield:0}};
+ const r=calculate(custom,{'macaron:bounty':35},settings),cards=KMCRecipePDF.cards(custom,r);
+ const milk=cards.find(c=>c.id==='milk');assert.equal(milk.repeat,1);assert.ok(milk.ingredients.find(i=>i.name==='melkchocolade').quantity>100);
+ assert.equal(cards.find(c=>c.id==='coconut').unknown,true);
+});
+
+test('Nestle 305 ml tin is weighed as 397 g; coconut now scales instead of omitting shopping ingredients',()=>{
+ assert.equal(recipes.coconut.ingredients.find(i=>i.name==='gecondenseerde melk').quantity,397);
+ assert.equal(recipes.coconut.yield,997);
+ const r=calculate(recipes,{'macaron:bounty':35},settings);
+ assert.ok(r.ingredients.some(i=>i.name==='gecondenseerde melk'&&i.unit==='g'&&i.quantity>0));
+ assert.ok(r.batches.find(b=>b.id==='coconut').factor>0);
+});
+
+test('compact bundle prints shared shell basis once, while retaining flavour batch counts',()=>{
+ const result=calculate(recipes,{'macaron:creme-brulee':70,'macaron:pecan-pie':70,'macaron:brownie':70},settings);
+ const original=KMCRecipePDF.cards(recipes,result),compact=KMCRecipePDF.consolidate(original);
+ const shell=compact.find(c=>c.id==='shell');assert.equal(shell.repeat,6);assert.equal(shell.output,70);
+ assert.equal(shell.ingredients.find(i=>i.name==='eiwit').quantity,160);
+ assert.deepEqual(shell.allocations,[{product:'macaron:creme-brulee',repeat:3},{product:'macaron:pecan-pie',repeat:3}]);
+ assert.equal(compact.filter(c=>c.kind==='shell').length,2);
+ assert.equal(original.filter(c=>c.kind==='shell').length,3);
 });

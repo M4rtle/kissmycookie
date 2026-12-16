@@ -28,7 +28,8 @@
     for(const [id,r] of Object.entries(book())){
       const details=el('details',undefined,'admin-disclosure'),summary=el('summary',r.name);details.append(summary);const content=el('div',undefined,'admin-panel');details.append(content);form.append(details);
       const edit=()=>value.recipes[id] ||= structuredClone(r);
-      content.append(field(r.kind==='shell'?'Opbrengst in shells':r.kind==='sweet'?'Porties per bakvorm':'Opbrengst in gram (0 = onbekend)',r.yield,0,100000,1,n=>{edit().yield=n;renderResult();}));
+      if(r.kind==='shell')content.append(el('p','Vaste batch: 70 shells = 35 complete macarons. Eén batch per mixerbeurt en spuitzak.'));
+      else content.append(field(r.kind==='sweet'?'Porties per bakvorm':'Opbrengst in gram (0 = onbekend)',r.yield,0,100000,1,n=>{edit().yield=n;renderResult();}));
       const ingredientRows=el('div',undefined,'recipe-ingredients');content.append(ingredientRows);
       function drawIngredients(){
         ingredientRows.replaceChildren();const ingredients=value.recipes[id]?.ingredients || r.ingredients;
@@ -46,6 +47,10 @@
         ingredientRows.append(button('Ingrediënt toevoegen',()=>{edit().ingredients.push({name:'Nieuw ingrediënt',quantity:1,unit:'g'});changed();drawIngredients();renderResult();}));
       }
       drawIngredients();
+      content.append(button('Basisrecept als PDF',()=>{
+        const recipe=book()[id],card={id,name:recipe.name,kind:recipe.kind,products:[],repeat:1,base:true,unknown:recipe.yield===0,required:0,output:recipe.kind==='shell'?70:recipe.yield,ingredients:recipe.ingredients,notes:recipe.notes};
+        downloadPdf({title:recipe.name,roundName:'Basisrecept',names:{},cards:[card]},'basisrecept-'+id+'.pdf');
+      }));
       const note=el('label');note.append(el('span','Bereiding en aandachtspunten'));const notes=el('textarea');notes.rows=3;notes.value=r.notes;notes.addEventListener('input',()=>{edit().notes=notes.value;changed();renderResult();});note.append(notes);content.append(note);
     }
     footer(root);
@@ -78,11 +83,26 @@
     const root=$('#production-result');if(!root||!data?.selected)return;root.replaceChildren();const r=result(),b=book();
     const counts=panel('Te maken stuks',root);for(const row of r.rows)counts.append(el('p',t('{name}: {target} gewenst + buffer = {count} stuks',{name:name(row.id),target:row.target,count:row.count})));
     const batches=panel('Bereidingen · gedeelde vullingen samengevoegd',root);
-    for(const batch of r.batches){const p=el('p');p.append(el('strong',b[batch.id].name+' · '),el('span',batch.factor===null?t('{quantity} g nodig · opbrengst nog invullen',{quantity:fmt(batch.quantity)}):t('{quantity} {unit} nodig · {factor} × recept',{quantity:fmt(batch.quantity),unit:t(b[batch.id].kind==='shell'?'shells':b[batch.id].kind==='sweet'?'porties':'g'),factor:fmt(batch.factor)})+(b[batch.id].kind!=='filling'?t(' ({count} beschikbaar)',{count:fmt(batch.output)}):'')),el('small',batch.products.map(name).join(', ')));batches.append(p);}
+    const cards=KMCRecipePDF.cards(b,r);
+    batches.append(button('Alle bereidingen als PDF',()=>downloadPdf(pdfPayload(r,cards,{overview:true,shopping:true}),'bakronde-recepten.pdf')));
+    r.batches.forEach((batch,index)=>{
+      const card=cards[index],row=el('div',undefined,'recipe-preparation');
+      row.append(el('strong',b[batch.id].name),el('p',b[batch.id].kind==='shell'?t('{count} aparte batches van 70 shells. Hoeveelheden op de fiche zijn per batch.',{count:batch.factor}):batch.factor===null?t('{quantity} g nodig · opbrengst nog invullen',{quantity:fmt(batch.quantity)}):t('{quantity} {unit} nodig · {factor} × recept',{quantity:fmt(batch.quantity),unit:t(b[batch.id].kind==='sweet'?'porties':'g'),factor:fmt(batch.factor)})+(b[batch.id].kind!=='filling'?t(' ({count} beschikbaar)',{count:fmt(batch.output)}):'')),el('small',batch.products.map(name).join(', ')));
+      row.append(button('Bereiding als PDF',()=>downloadPdf(pdfPayload(r,[card]),'bereiding-'+batch.id+(b[batch.id].kind==='shell'?'-'+batch.products[0].split(':')[1]:'')+'.pdf')));batches.append(row);
+    });
     const list=panel(r.warnings.length?'Ingrediëntenlijst · controleer aandachtspunten':'Ingrediëntenlijst',root);
     const ul=el('ul');for(const i of r.ingredients)ul.append(el('li',`${fmt(Math.ceil(i.quantity*10)/10)} ${i.unit} ${i.name}`));list.append(ul);
     if(r.warnings.length){const warning=panel('Nog te controleren of aan te vullen',root);const ul=el('ul');for(const w of r.warnings)ul.append(el('li',w));warning.append(ul);}
-    list.append(button('Ingrediëntenlijst downloaden',()=>{const lines=['Ingrediëntenlijst · '+data.rounds.find(v=>v.id===data.selected)?.name,...r.ingredients.map(i=>`${fmt(Math.ceil(i.quantity*10)/10)} ${i.unit} ${i.name}`),'','Aandachtspunten',...r.warnings];const a=el('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='ingredientenlijst.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}));
+    list.append(button('Ingrediëntenlijst als PDF',()=>downloadPdf(pdfPayload(r,[],{shopping:true}),'ingredientenlijst.pdf')));
+  }
+  function pdfPayload(result,cards,options={}){
+    return {title:'Bakronde - '+(data.rounds.find(v=>v.id===data.selected)?.name || ''),roundName:data.rounds.find(v=>v.id===data.selected)?.name || '',names:Object.fromEntries(KMCWishlistProducts),settings:getPlan(),result,cards,...options};
+  }
+  async function downloadPdf(payload,filename){
+    const forms=[...document.querySelectorAll('#tab-recipes form,#tab-production form')];
+    if(forms.some(form=>!form.checkValidity())){status('Controleer eerst de ingevulde hoeveelheden.');return;}
+    status('PDF wordt gemaakt…');
+    try{await KMCRecipePDF.download(payload,filename);status(dirty?'Niet opgeslagen. Bewaar je recepten en planning.':'PDF is klaar.');}catch(error){status(error.message || 'PDF maken is niet gelukt. Probeer opnieuw.');}
   }
   window.KMCProduction={async update(next){data=next;if(!loaded){if(loading)return;loading=true;try{const saved=await KMCRecipeRequest('recipes');defaults=saved.defaults;value={recipes:{},plans:{},...saved.value};revision=saved.revision;loaded=true;}catch(e){$('#tab-recipes').textContent=e.message;$('#tab-production').textContent=e.message;return;}finally{loading=false;}}
     if(shownRound!==data.selected){shownRound=data.selected;renderBook();renderPlan();}else if(!dirty){renderPlan();}
