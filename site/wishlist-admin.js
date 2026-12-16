@@ -6,7 +6,7 @@
   let key, data, busy = false, updated, selectedRound, dirtyMode = null;
   let draft = new Set(), stockDraft = new Map(), stockSnapshot = '';
   let shareSignature = '';
-  const tabs = ['bake','stock','orders','analytics','settings'];
+  const tabs = ['bake','stock','orders','recipes','production','analytics','settings'];
   let activeTab = new URLSearchParams(location.search).get('view') || 'bake';
   if (!tabs.includes(activeTab)) activeTab='bake';
   selectedRound = new URLSearchParams(location.search).get('round') || undefined;
@@ -21,7 +21,7 @@
   const message = (value,tone='info') => { q('#admin-status').textContent = t(value);q('#admin-status').dataset.tone=tone; };
   function setTab(tab,focus=false,analytics=true) {
     activeTab=tab;
-    const headings={bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Dashboard','Zo vinden bezoekers hun weg naar je atelier.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
+    const headings={recipes:['Receptenboek','Je basisrecepten en gedeelde vullingen.'],production:['Productieplanning','Van gewenste stuks naar bereidingen en ingrediënten.'],bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Dashboard','Zo vinden bezoekers hun weg naar je atelier.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
     for (const id of tabs) q('#tab-'+id).hidden=id!==tab;
     q('#tab-planning').hidden=tab!=='bake';
@@ -82,6 +82,7 @@
   async function api(path,options = {}) {
     const response = await fetch('/api/wishlist/' + path,{...options,cache:'no-store',headers:{'Authorization':'Bearer ' + key,...options.headers}});
     if (response.status === 401) throw new Error('Deze toegangslink is ongeldig of vervangen. Open je geldige persoonlijke link.');
+    if (response.status === 409 && path==='recipes') throw new Error('De recepten of planning zijn op een ander toestel gewijzigd. Bewaar je invoer en herlaad de pagina.');
     if (response.status === 409) throw new Error('De bakronde of voorraad is intussen gewijzigd. Annuleer je wijzigingen en probeer opnieuw.');
     if (response.status === 400) {
       const error=await response.json();
@@ -92,6 +93,8 @@
     if (!response.ok) throw new Error('Het overzicht is even niet beschikbaar. Probeer opnieuw.');
     return response.json();
   }
+  window.KMCRecipeData = () => data;
+  window.KMCRecipeRequest = (path,options) => api(path,options);
   window.KMCAdminAnalyticsRequest = days => api('analytics?days='+encodeURIComponent(days));
   window.KMCAdminPushRequest = (path,options) => api(path,options);
   navigator.serviceWorker?.addEventListener('message',event=>{
@@ -202,6 +205,7 @@
     if (!stockDraft.size) {const note=document.createElement('p');note.textContent=t('Publiceer eerst de productselectie om voorraad in te voeren.');q('#stock-results').append(note);}
     stockSummary();q('#admin-content').hidden=false;lock();
     renderOrders();
+    window.KMCProduction?.update(data);
     applyFilters();setTab(activeTab,false,false);
   }
   function fillDrafts() {

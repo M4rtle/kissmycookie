@@ -394,3 +394,43 @@ De volledige actuele browsercontrole is `node tests/admin-workspace-ui.mjs`
 controleert selectie, voorraad, orders aanmaken/wijzigen/annuleren, tellingen,
 zoekfilters, concepten, rondeplanning, herladen, drie talen en schermbreedtes
 320, 390 en 1440 px. De dashboardcontrole blijft `node tests/analytics-ui.mjs`.
+
+### Receptenboek en productieplanning (december 2026)
+
+Het beheer heeft tabbladen **Receptenboek** en **Productieplanning**. De recepten
+van de aangeleverde foto’s staan achter de bestaande beheerautorisatie; de
+openbare JavaScript-bestanden bevatten geen receptgewichten. Ingrediënten,
+opbrengst en bereidingsnotities kunnen worden aangepast. De API maakt de tabel
+`recipe_workspace` automatisch aan; een aparte migratie is niet nodig. Recepten
+en plannen worden samen op de server opgeslagen, met revisiecontrole tegen
+overschrijven door een ander toestel. Gebruik **Recepten en planning opslaan**.
+
+Elk plan hoort bij een bakronde. Openstaande actieve voorbestellingen vormen een
+minimum; stemmen zijn geen bestellingen. De foto-aantallen zijn optioneel over
+te nemen: 70 macarons van Crème Brûlée, Pecan, Chunky Monkey, Fondant en Bounty;
+35 van Tiramisu en Surprise (Milka), twee kartons brownie en één karton pecan pie.
+De brownie-opbrengst is geschat op 20 porties per grote vorm, pecan pie volgt de
+20 porties op de foto. De kleinere recepten zijn ook opgenomen in het boek.
+
+De aanpasbare startwaarden zijn 15% extra stuks, 18 g totale vulling per macaron
+en daarnaast 10% spuitverlies. Dubbele vullingen gebruiken een geschatte verhouding
+70% crème en 30% kern. Eén shellrecept geeft 70 shells = 35 complete macarons.
+Shells worden per smaak op hele recepten afgerond; sweets op hele bakvormen.
+Vulling wordt voor de geplande complete macarons berekend; overtollige shells uit
+het afronden worden niet als extra complete macarons gerekend. Gedeelde vullingen
+worden samengeteld vóór het schalen. Identieke ingrediënten met dezelfde eenheid
+worden opgeteld; er wordt niet gegokt op conversies tussen g, ml, lepels en blikken.
+De ingrediëntenlijst kan als tekstbestand worden gedownload.
+
+De meeste vullingsopbrengsten zijn voorlopig de som van de gewichten vóór
+verdamping. Weeg de bereiding en pas de opbrengst aan voor een nauwkeuriger plan.
+Voor kokos is geen eindgewicht bekend: die bereiding krijgt een expliciete melding
+en haar ingrediënten worden pas geschaald zodra de opbrengst is ingevuld. Ook
+walnoten, pecannoten, koffie, lange vingers, zout en afwerking zonder hoeveelheid
+blijven zichtbaar als nog aan te vullen; de lijst is dus nog niet definitief.
+Chunky Monkey volgt de melkchocoladekern van de receptfoto; de afwijkende
+fondantkern op de website wordt in het plan vermeld.
+
+Controle: `node --test tests/*.test.mjs`. De recepttests verifiëren buffer,
+shellconversie, gedeelde vullingen, ingrediëntenaggregatie, onbekende opbrengsten,
+Surprise/Milka, autorisatie, opslag en revisieconflicten.

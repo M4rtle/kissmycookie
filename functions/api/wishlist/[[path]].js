@@ -1,3 +1,29 @@
+// Recipe quantities are served only through the authenticated administration API.
+const defaultRecipeBook=(()=>{
+  const ingredient=(name,quantity,unit='g')=>({name,quantity,unit});
+  const parse=lines=>lines.split(';').map(line=>{const [quantity,unit,...name]=line.trim().split(' ');return ingredient(name.join(' '),Number(quantity),unit);});
+  const recipes={};
+  function add(id,name,kind,yieldAmount,lines,notes=''){recipes[id]={id,name,kind,yield:yieldAmount,ingredients:parse(lines),notes};}
+  add('shell','Macaron','shell',70,'160 g eiwit;150 g witte suiker;190 g amandelbloem;170 g poedersuiker','70 shells = 35 complete macarons. Kleurstof apart voorzien.');
+  add('chocolate-shell','Chocolate macaron','shell',70,'160 g eiwit;150 g witte suiker;180 g amandelbloem;10 g rauwe cacao;170 g poedersuiker');
+  const base='140 g volle room;50 g witte suiker;65 g volle room;14 g maizena;';
+  add('dark','Fondant ganache','filling',449,base+'100 g fondantchocolade;80 g boter');
+  add('milk','Melkchocoladeganache','filling',449,base+'100 g melkchocolade;80 g boter');
+  add('french','Franse botercrème','filling',715,'110 g witte suiker;30 g water;120 g eigeel;450 g boter;5 g vanille');
+  add('tiramisu','Tiramisu botercrème','filling',695,'305 g boter;12 g melkpoeder;14 g water;170 g mascarpone;150 g witte suiker;9 g meringuepoeder;35 g tiramisu smaakpasta');
+  add('banana','Banaan ganache met walnoot','filling',449,base+'100 g witte chocolade;50 g boter;30 g banaan smaakpasta','Getoaste gehakte walnoten: hoeveelheid ontbreekt op foto; apart aanvullen.');
+  add('caramel-milk','Melkchocoladeganache met karamel','filling',449,base+'100 g melkchocolade;50 g boter;30 g karamel smaakpasta');
+  add('coconut','Sweet coconut','filling',0,'350 g kokosschilfers;1 blik gecondenseerde melk;250 ml kokosroom','Blikinhoud en eindgewicht onbekend. Weeg de opbrengst vóór definitieve planning.');
+  add('salted','Salted caramel','filling',470,'200 g witte suiker;60 g water;85 g boter;125 g volle room;1 tl vanille','Zout naar smaak; verdamping maakt de opbrengst onzeker.');
+  add('pecan','Pecan caramel','filling',230,'110 g donkerbruine suiker;10 g glucose;10 g boter;10 g vanille;90 g volle room','Zout en pecannoten ontbreken als hoeveelheid op foto. Controleer of 10 g vanille klopt.');
+  add('brownies','Brownie · 28 × 37 cm (karton)','sweet',20,'340 g boter;410 g fondantchocolade;410 g witte suiker;135 g donkerbruine suiker;196 g eigeel;291 g eiwit;220 g bloem;3 el cacao;2 tl instant espresso;2 tl vanille;1.5 tl zout','Opbrengst 20 porties is een schatting bij circa 7 × 7 cm. Foto: 30 minuten op 175 °C, halverwege draaien. Au bain-marie chocolade en boter; suikers erbij; laten afkoelen; eieren in twee keer toevoegen; droge ingrediënten mengen.');
+  add('pecan-bars','Pecan pie bars · 28 × 37 cm (karton)','sweet',20,'420 g bloem;100 g poedersuiker;380 g boter;0.5 tl zout;290 g witte suiker;56 g donkerbruine suiker;490 g glucose;110 g boter;5 stuk eieren;500 g pecannoten;1 tl vanille;0.75 tl zout','Bodem: eerste vier ingrediënten, 20 min op 180 °C. Vulling: overige ingrediënten mengen behalve noten; gehakte noten op bodem, vulling erop. Foto: 50–55 min; handgeschreven met vulling 180 °C, circa 70 min. Baktijd controleren.');
+  add('brownies-small','Brownie · 23 × 33 cm','sweet',12,'250 g boter;300 g fondantchocolade;300 g witte suiker;100 g donkerbruine suiker;140 g eigeel;220 g eiwit;160 g bloem;2 el cacao;2 tl instant espresso;2 tl vanille;1 tl zout','Opbrengst 12 is een schatting. 30 min op 175 °C.');
+  add('pecan-bars-small','Pecan pie bars · 23 × 33 cm','sweet',12,'300 g bloem;70 g poedersuiker;270 g boter;0.25 tl zout;232 g witte suiker;45 g donkerbruine suiker;392 g glucose;88 g boter;4 stuk eieren;400 g pecannoten;1 tl vanille;0.5 tl zout','Bodem: eerste vier ingrediënten, 20 min. Vulling: overige ingrediënten; 60–70 min volgens tabel.');
+
+  add('spread','Speculoospasta','filling',1000,'1000 g speculoospasta','Kant-en-klare kern; benodigde massa, geen bereiding.');
+ return recipes;
+})();
 // Pages Functions: only /api/wishlist/* invokes the backend.
 const products = new Set([
   'macaron:surprise','macaron:speculaas','macaron:red-velvet','macaron:creme-brulee','macaron:hazelnoot',
@@ -6,6 +32,20 @@ const products = new Set([
   'macaron:citroen','macaron:pistache','macaron:dubai-pistache',
   'sweet:brownies','sweet:salted-brownie-cookie','sweet:pecan-pie','sweet:koekjes','sweet:cupcakes'
 ]);
+// Bound persisted recipes and per-round plans independently from orders and stock.
+function validRecipeWorkspace(value){
+  const record=v=>v && typeof v==='object' && !Array.isArray(v);
+  const range=(n,min,max)=>Number.isFinite(n) && n>=min && n<=max;
+  if(!record(value) || !record(value.recipes || {}) || !record(value.plans || {}))return false;
+  const recipes=Object.entries(value.recipes || {}),plans=Object.entries(value.plans || {});
+  return recipes.length<=100 && plans.length<=500 && recipes.every(([id,r])=>
+    Object.hasOwn(defaultRecipeBook,id) && record(r) && typeof r.name==='string' && r.name.length<=100 &&
+    ['shell','filling','sweet'].includes(r.kind) && range(r.yield,0,100000) && typeof r.notes==='string' && r.notes.length<=4000 &&
+    Array.isArray(r.ingredients) && r.ingredients.length>0 && r.ingredients.length<=100 && r.ingredients.every(i=>record(i) &&
+      typeof i.name==='string' && i.name.trim().length>0 && i.name.length<=100 && ['g','ml','tl','el','stuk','blik'].includes(i.unit) && range(i.quantity,0.001,100000))) &&
+    plans.every(([id,p])=>id.length<=100 && record(p) && range(p.buffer,0,100) && range(p.filling,1,100) && range(p.loss,0,100) &&
+      record(p.targets) && Object.entries(p.targets).length<=products.size && Object.entries(p.targets).every(([product,n])=>products.has(product) && Number.isSafeInteger(n) && range(n,0,100000)));
+}
 // Unit prices stay on the server and in the private admin API; visitors get only a total estimate.
 const unitPrices = Object.fromEntries([...products].filter(id=>id.startsWith('macaron:') || ['sweet:brownies','sweet:pecan-pie'].includes(id)).map(id=>[id,id.startsWith('macaron:')?200:400]));
 const headers = {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
@@ -157,12 +197,27 @@ export async function onRequest({request,env,waitUntil}) {
   if (!['GET','PUT','POST'].includes(request.method)) return json({error:'method'},405);
   const origin = request.headers.get('Origin');
   if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') return json({error:'origin'},403);
-  const admin = path.startsWith('/api/wishlist/push') || path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
+  const admin = path === '/api/wishlist/recipes' || path.startsWith('/api/wishlist/push') || path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
   if (admin && !await authorized(request,env)) return json({error:'unauthorized'},401);
   if (!env.WISHLIST_DB) return json({error:'unavailable'},503);
   const db = env.WISHLIST_DB;
   const today = belgianToday();
   try {
+    if (path === '/api/wishlist/recipes') {
+      await db.prepare('CREATE TABLE IF NOT EXISTS recipe_workspace (id TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL)').run();
+      if(request.method === 'GET') {
+        const row=await db.prepare("SELECT payload,revision FROM recipe_workspace WHERE id='book'").first();
+        return json({defaults:defaultRecipeBook,value:row ? JSON.parse(row.payload) : {},revision:row?.revision || 0});
+      }
+      if(request.method !== 'PUT')return json({error:'method'},405);
+      let body;try{body=await bodyOf(request,120000);}catch{return json({error:'body'},400);}
+      if(!validRevision(body?.revision) || !validRecipeWorkspace(body.value))return json({error:'body'},400);
+      const result=await db.prepare(`INSERT INTO recipe_workspace(id,payload,revision) SELECT 'book',?,1 WHERE ?=0 OR EXISTS(SELECT 1 FROM recipe_workspace WHERE id='book' AND revision=?)
+        ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,revision=recipe_workspace.revision+1 WHERE recipe_workspace.revision=?`)
+        .bind(JSON.stringify(body.value),body.revision,body.revision,body.revision).run();
+      if(!result.meta.changes)return json({error:'changed'},409);
+      return json({ok:true,revision:body.revision+1});
+    }
     if (path === '/api/wishlist/push' || path === '/api/wishlist/push/test') {
       await ensurePushSchema(db);
       const owner = hex(await hash(env.WISHLIST_ADMIN_KEY));
