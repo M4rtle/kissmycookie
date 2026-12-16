@@ -120,3 +120,61 @@ test('per-flavour tray choices persist and malformed overrides are rejected',asy
  }
  assert.equal((await call('PUT',{revision:1,value:{recipes:{},plans:{'first-round':{...plan,fullTrays:'true'}}}})).status,400);db.close();
 });
+
+test('bowl planning uses a 3 litre work zone in the 4.5 litre bowl and recipe-specific loads',()=>{
+ assert.equal(KMCRecipes.mixer.bowlLiters,4.5);assert.equal(KMCRecipes.mixer.workingLiters,3);
+ for(const id of ['shell','chocolate-shell','french','tiramisu','milk','dark','banana','caramel-milk','coconut','brownies','brownies-small','pecan-bars','pecan-bars-small']){
+  const plan=KMCRecipes.planMixing(recipes[id]);assert.equal(plan.split,false,id);
+  for(const part of plan.parts){assert.equal(part.status,'fits',id);assert.ok(part.estimatedLiters<=3,id);assert.ok(part.loadGrams<=part.limitGrams,id);}
+ }
+ assert.equal(KMCRecipes.planMixing(recipes.french).parts[0].limitGrams,1200);
+ assert.equal(KMCRecipes.planMixing(recipes.milk).parts[0].limitGrams,2200);
+ assert.ok(Math.abs(KMCRecipes.planMixing(recipes.coconut).parts[0].limitGrams-1200)<1e-6);
+});
+test('oversized shared ganache splits into equal weighed runs and shopping matches those exact runs',()=>{
+ const result=calculate(recipes,{'macaron:pecan-pie':70,'macaron:bounty':70},{...settings,fullTrays:true});
+ const batch=result.batches.find(b=>b.id==='milk'),part=batch.mixing.parts[0];assert.equal(part.runs,2);assert.ok(part.loadGrams<=2200);
+ const card=KMCRecipePDF.cards(recipes,result).find(c=>c.id==='milk');assert.equal(card.repeat,2);assert.ok(card.output*card.repeat+1e-7>=batch.quantity);
+ const totalWeighed=card.ingredients.reduce((sum,i)=>sum+i.quantity,0)*card.repeat;assert.ok(totalWeighed>=batch.quantity);
+ const expectedMilk=card.ingredients.find(i=>i.name==='melkchocolade').quantity*card.repeat;
+ assert.equal(result.ingredients.find(i=>i.name==='melkchocolade').quantity,expectedMilk);
+});
+test('airy cream splits earlier than ganache and base recipe PDFs use the same bowl assessment',()=>{
+ const airy=KMCRecipes.planMixing(recipes.french,2);assert.equal(airy.parts[0].runs,2);assert.ok(airy.parts[0].estimatedLiters<=3);
+ const edited={...recipes.french,ingredients:recipes.french.ingredients.map(i=>({...i,quantity:i.quantity*2}))};
+ const card=KMCRecipePDF.baseCard(edited);assert.equal(card.repeat,2);assert.equal(card.mixing.parts[0].runs,2);assert.ok(card.mixing.parts[0].loadGrams<=1200);
+ const edge=KMCRecipes.planMixing(recipes.french,1200/715);assert.ok(edge.parts[0].loadGrams<=1200);
+});
+test('pecan pie bottom and filling are checked separately and ingredient stages survive deletion',()=>{
+ const recipe=recipes['pecan-bars'],plan=KMCRecipes.planMixing(recipe);
+ assert.equal(plan.parts.length,2);assert.ok(plan.parts.reduce((sum,p)=>sum+p.loadGrams,0)>2200);assert.ok(plan.parts.every(p=>p.runs===1));
+ assert.equal(plan.parts[0].ingredients.length,4);assert.equal(plan.parts[1].ingredients.length,8);
+ const changed={...recipe,ingredients:recipe.ingredients.filter(i=>!(i.stage==='bodem'&&i.name==='zout'))};
+ const parts=KMCRecipes.planMixing(changed).parts;assert.equal(parts[0].ingredients.length,3);assert.equal(parts[1].ingredients.length,8);
+ const big={...recipe,ingredients:recipe.ingredients.map(i=>({...i,quantity:i.quantity*3}))};
+ const oversized=KMCRecipes.planMixing(big);assert.equal(oversized.parts[0].runs,2);assert.equal(oversized.parts[1].runs,3);
+});
+test('caramel and ready-made spread never claim mixer capacity and unknown units remain unresolved',()=>{
+ assert.equal(KMCRecipes.planMixing(recipes.salted,10).parts[0].method,'pan');assert.equal(KMCRecipes.planMixing(recipes.pecan).parts[0].status,'not-applicable');
+ assert.equal(KMCRecipes.planMixing(recipes.spread,10).parts[0].method,'ready');
+ const odd={...recipes.milk,ingredients:[...recipes.milk.ingredients,{name:'aardbei',quantity:1,unit:'stuk'}]};
+ const plan=KMCRecipes.planMixing(odd);assert.equal(plan.unknown,true);assert.equal(plan.parts[0].status,'unknown');assert.equal(plan.parts[0].estimatedLiters,null);
+});
+
+test('banana ganache includes the provisional 75 g walnuts in bowl load and shopping',()=>{
+ assert.equal(recipes.banana.ingredients.find(i=>i.name==='walnoten').quantity,75);assert.equal(recipes.banana.yield,524);
+ const mixing=KMCRecipes.planMixing(recipes.banana);assert.equal(mixing.missingExtras,false);assert.equal(mixing.parts[0].loadGrams,524);
+ const result=calculate(recipes,{'macaron:chunky-monkey':70},settings);assert.ok(result.ingredients.some(i=>i.name==='walnoten'&&i.quantity>0));
+});
+test('stored legacy banana recipes gain walnuts and pecan pie gains persistent recipe stages',async()=>{
+ const db=localDatabase(),fn=await handler(),key='a'.repeat(43);
+ const call=(method='GET',body)=>fn({env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key},request:new Request('https://cookie.test/api/wishlist/recipes',{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})});
+ const banana={...recipes.banana,yield:449,ingredients:recipes.banana.ingredients.filter(i=>i.name!=='walnoten'),notes:'Getoaste gehakte walnoten: hoeveelheid ontbreekt op foto; apart aanvullen.'};
+ const bars={...recipes['pecan-bars'],ingredients:recipes['pecan-bars'].ingredients.map(({stage,...i})=>i)};
+ assert.equal((await call('PUT',{revision:0,value:{recipes:{banana,'pecan-bars':bars},plans:{}}})).status,200);
+ const saved=(await(await call()).json()).value;
+ assert.equal(saved.recipes.banana.yield,524);assert.equal(saved.recipes.banana.ingredients.at(-1).quantity,75);
+ assert.equal(saved.recipes['pecan-bars'].ingredients[0].stage,'bodem');assert.equal(saved.recipes['pecan-bars'].ingredients[4].stage,'vulling');
+ const invalid={...bars,ingredients:bars.ingredients.map(i=>({...i,stage:'unknown'}))};
+ assert.equal((await call('PUT',{revision:1,value:{recipes:{'pecan-bars':invalid},plans:{}}})).status,400);db.close();
+});

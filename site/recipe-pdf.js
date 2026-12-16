@@ -2,16 +2,16 @@
   'use strict';
   const roundUp=n=>Math.ceil((n-1e-8)*10)/10;
   const format=n=>new Intl.NumberFormat('nl-BE',{maximumFractionDigits:3}).format(n);
-  function cards(book,result){
-    return result.batches.map(batch=>{
-      const recipe=book[batch.id],separate=recipe.kind==='shell'||recipe.kind==='sweet';
-      const factor=separate||batch.factor===null?1:batch.factor;
-      return {id:batch.id,name:recipe.name,kind:recipe.kind,products:batch.products,
-        repeat:separate?batch.factor:1,unknown:batch.factor===null,
-        required:roundUp(batch.quantity),output:recipe.kind==='shell'?70:separate?recipe.yield:roundUp(batch.output || 0),
-        ingredients:recipe.ingredients.map(i=>({...i,quantity:separate?i.quantity:roundUp(i.quantity*factor)})),notes:recipe.notes || ''};
-    });
+  function recipeCard(recipe,batch,base=false){
+    const separate=recipe.kind==='shell'||recipe.kind==='sweet',factor=separate||batch.factor===null?1:batch.factor;
+    const mixing=batch.mixing || KMCRecipes.planMixing(recipe,factor),single=mixing.parts.length===1?mixing.parts[0]:null;
+    return {id:batch.id,name:recipe.name,kind:recipe.kind,products:batch.products || [],base,
+      repeat:separate?batch.factor:single?.runs || 1,unknown:batch.factor===null || base&&recipe.yield===0,
+      required:roundUp(batch.quantity || 0),output:recipe.kind==='shell'?70:separate?recipe.yield:roundUp((batch.output || 0)/(single?.runs || 1)),
+      totalOutput:batch.output,mixing,sections:mixing.parts,ingredients:mixing.parts.flatMap(p=>p.ingredients),notes:recipe.notes || ''};
   }
+  function cards(book,result){return result.batches.map(batch=>recipeCard(book[batch.id],batch));}
+  function baseCard(recipe){return recipeCard(recipe,{id:recipe.id,factor:1,quantity:recipe.kind==='shell'?70:recipe.yield,output:recipe.kind==='shell'?70:recipe.yield},true);}
   let assetsPromise;
   async function assets(){
     return assetsPromise ||= Promise.all(['/assets/dm-sans-400-normal.ttf','/assets/dm-serif-display-400-normal.ttf','/assets/logo-2026-transparent.png'].map(async url=>{
@@ -51,15 +51,33 @@
       if(wrapped.length<=12)ensure(wrapped.length*lh+gap);
       for(const row of wrapped){ensure(lh+1);text(row,20,y,size,color);y+=lh;}y+=gap;
     }
-    function title(value,size=19){const wrapped=lines(value,170,size,'KMCSerif');for(const row of wrapped){ensure(size*0.42);text(row,20,y,size,colors.ink,'KMCSerif');y+=size*0.42;}y+=3;}
-    function rule(){pdf.setDrawColor(colors.line);pdf.line(20,y,190,y);y+=5;}
+    function title(value,size=19){const wrapped=lines(value,170,size,'KMCSerif');for(const row of wrapped){ensure(size*0.42);text(row,20,y,size,colors.ink,'KMCSerif');y+=size*0.42;}y+=2;}
+    function rule(){pdf.setDrawColor(colors.line);pdf.line(20,y,190,y);y+=3;}
     function description(card){
-      if(card.kind==='shell')return 'Hoeveelheden voor 1 batch van 70 shells (35 macarons). Elke mixerbeurt en spuitzak apart.';
-      if(card.kind==='sweet')return 'Hoeveelheden voor 1 bakvorm van '+card.output+' porties. Maak '+card.repeat+' '+(card.repeat===1?'bakvorm':'bakvormen')+'.';
-      if(card.base)return 'Basisrecept voor één bereiding.';
-      if(card.unknown)return 'Basisrecept: nog niet omgerekend. '+format(card.required)+' g nodig; vul eerst de gewogen opbrengst in.';
-      return 'Volledige bereiding: circa '+format(card.output)+' g, inclusief spuitverlies. Alles hieronder is al omgerekend.';
+      if(card.mixing?.missingExtras)return 'Voorlopig: walnotengewicht ontbreekt. Hoeveelheden en potcheck zijn nog niet volledig.';
+      if(card.kind==='shell')return 'Per mixerbeurt: 70 shells (35 macarons). Elke mixerbeurt en spuitzak apart.';
+      if(card.kind==='sweet'&&card.mixing?.split)return 'Per bakvorm: herhaal de vermelde mixerbeurten en voeg gelijke onderdelen samen. Maak '+card.repeat+' bakvorm(en).';
+      if(card.kind==='sweet')return 'Per bakvorm van '+card.output+' porties. Maak '+card.repeat+' '+(card.repeat===1?'bakvorm':'bakvormen')+'. Hoeveelheden per vermelde mixerbeurt.';
+      if(card.unknown&&!card.base)return 'Basisrecept nog niet omgerekend. '+format(card.required)+' g nodig; vul eerst de gewogen opbrengst in.';
+      const part=card.mixing?.parts[0];
+      if(part?.method==='ready')return 'Alleen afwegen: circa '+format(card.output)+' g. Geen mixer nodig.';
+      if(part?.method==='pan')return (card.base?'Basisrecept. ':'Panbereiding: circa '+format(card.output)+' g. ')+'Mixerpot niet van toepassing; panruimte apart beoordelen.';
+      if(part?.runs>1)return 'Maak '+part.runs+' gelijke mixerbeurten'+(card.base?' voor dit basisrecept':', inclusief spuitverlies')+'. Onderstaande hoeveelheden zijn per beurt.';
+      return card.base?'Basisrecept voor één mixerbeurt.':'Eén mixerbeurt: circa '+format(card.output)+' g, inclusief spuitverlies. Alles is al omgerekend.';
     }
+    function capacity(part){
+      if(part.method!=='mixer')return '';
+      if(part.status==='unknown')return 'Potcheck onvolledig: ingrediëntgewicht onbekend.';
+      if(part.status==='check')return 'Vaste shellbatch te groot voor de geschatte werkruimte; recept controleren.';
+      return '4,5 L pot · ca. '+format(Math.ceil(part.loadGrams))+' g / '+format(part.estimatedLiters)+' L per beurt · werklimiet '+format(Math.floor(part.limitGrams))+' g (schatting)';
+    }
+    function cardRows(card){
+      return card.sections?card.sections.flatMap(part=>[
+        ...(card.sections.length>1?[{section:part.name+' · '+part.runs+' mixerbeurt(en) per bakvorm'+(part.estimatedLiters!==null?' · ca. '+format(Math.ceil(part.loadGrams))+' g / '+format(part.estimatedLiters)+' L':' · potcheck onvolledig')}]:card.mixing?.missingExtras?[{capacity:'Potruimte nog niet te bevestigen: walnotengewicht ontbreekt.'}]:capacity(part)?[{capacity:capacity(part)}]:[]),
+        ...part.ingredients.map(i=>({...i,wrapped:lines(i.name,135,9)}))
+      ]):card.ingredients.map(i=>({...i,wrapped:lines(i.name,135,9)}));
+    }
+    function rowHeight(row){return row.section?6:row.capacity?lines(row.capacity,170,7).length*3.4+2:Math.max(5,row.wrapped.length*4+1);}
     function allocation(card){
       if(card.kind==='shell'&&card.allocations?.length)return card.allocations.map(a=>(payload.names[a.product] || a.product)+': '+a.repeat+' aparte '+(a.repeat===1?'batch':'batches')).join(' · ');
       const names=card.products.map(id=>payload.names[id] || id).join(' · ');
@@ -72,29 +90,31 @@
       paragraph(payload.result.rows.map(row=>(payload.names[row.id] || row.id)+': '+row.count).join(' · '),{size:8,gap:5});
     }
     function estimatedHeight(card){
-      const name=lines(card.name,170,17,'KMCSerif').length,alloc=allocation(card)?lines(allocation(card),170,8).length*3.8+2:0;
+      const name=lines(card.name,170,16,'KMCSerif').length,alloc=allocation(card)?lines(allocation(card),170,8).length*3.8+2:0;
       const desc=lines(description(card),162,8.5).length,notes=card.notes?lines(card.notes,170,8).length:0;
-      return 5+name*7+3+alloc+desc*4+7+card.ingredients.reduce((sum,i)=>sum+Math.max(5.5,lines(i.name,135,9).length*4+1),0)+(notes?notes*3.8+5:0)+8;
+      return 3+name*6.72+2+Math.max(0,alloc-1)+desc*4+6+cardRows(card).reduce((sum,row)=>sum+rowHeight(row),0)+(notes?notes*3.8+3:0)+5;
     }
     const pending=[...allCards];
     while(pending.length){
       let index=0;
       if(pages&&y+estimatedHeight(pending[0])>274){const fit=pending.findIndex(card=>card.kind===pending[0].kind&&y+estimatedHeight(card)<=274);if(fit>=0)index=fit;}
       const [card]=pending.splice(index,1);
-      const nameLines=lines(card.name,170,17,'KMCSerif'),allocationLines=lines(allocation(card),170,8),descriptionLines=lines(description(card),162,8.5);
+      const nameLines=lines(card.name,170,16,'KMCSerif'),allocationLines=lines(allocation(card),170,8),descriptionLines=lines(description(card),162,8.5);
       const notes=card.notes || '';
       const noteLines=notes?lines(notes,170,8):[];
-      const rows=card.ingredients.map(i=>({...i,wrapped:lines(i.name,135,9)}));
-      const height=5+nameLines.length*7+3+(allocation(card)?allocationLines.length*3.8+2:0)+descriptionLines.length*4+7+rows.reduce((sum,i)=>sum+Math.max(5.5,i.wrapped.length*4+1),0)+(noteLines.length?noteLines.length*3.8+5:0)+7;
+      const rows=cardRows(card);
+      const height=3+nameLines.length*6.72+2+(allocation(card)?allocationLines.length*3.8+1:0)+descriptionLines.length*4+6+rows.reduce((sum,row)=>sum+rowHeight(row),0)+(noteLines.length?noteLines.length*3.8+3:0)+5;
       if(!pages)page();ensure(Math.min(height,235));rule();
-      title(card.name,17);
-      if(allocation(card))paragraph(allocation(card),{size:8,color:colors.blue,gap:2});
-      const boxHeight=descriptionLines.length*4+5;ensure(boxHeight+3);pdf.setFillColor(colors.tint);pdf.roundedRect(20,y-2,170,boxHeight,1,1,'F');
-      text(descriptionLines,24,y+2,8.5,colors.ink,'KMC',{lineHeightFactor:1.35});y+=boxHeight+3;
+      title(card.name,16);
+      if(allocation(card))paragraph(allocation(card),{size:8,color:colors.blue,gap:1});
+      const boxHeight=descriptionLines.length*4+4;ensure(boxHeight+3);pdf.setFillColor(colors.tint);pdf.roundedRect(20,y-2,170,boxHeight,1,1,'F');
+      text(descriptionLines,24,y+2,8.5,colors.ink,'KMC',{lineHeightFactor:1.35});y+=boxHeight+2;
       for(const ingredient of rows){
-        const rh=Math.max(5.5,ingredient.wrapped.length*4+1);ensure(rh+1);text(ingredient.wrapped,20,y+2,9);text(format(ingredient.quantity)+' '+ingredient.unit,190,y+2,9,colors.ink,'KMC',{align:'right'});y+=rh;
+        if(ingredient.section){ensure(12);text(ingredient.section,20,y+2,8,colors.blue);y+=6;continue;}
+        if(ingredient.capacity){paragraph(ingredient.capacity,{size:7,gap:2});continue;}
+        const rh=Math.max(5,ingredient.wrapped.length*4+1);ensure(rh+1);text(ingredient.wrapped,20,y+2,9);text(format(ingredient.quantity)+' '+ingredient.unit,190,y+2,9,colors.ink,'KMC',{align:'right'});y+=rh;
       }
-      if(notes){y+=3;paragraph(notes,{size:8,gap:2});}y+=6;
+      if(notes){y+=2;paragraph(notes,{size:8,gap:1});}y+=4;
     }
     if(payload.shopping){
       section='Boodschappenlijst';page();title('Boodschappenlijst');paragraph(payload.roundName,{size:10,color:colors.ink});
@@ -123,5 +143,5 @@
     const [bodyFont,titleFont,logo]=await assets();
     const pdf=build(payload,{jsPDF:globalThis.jspdf.jsPDF,bodyFont,titleFont,logo});await pdf.save(filename,{returnPromise:true});
   }
-  globalThis.KMCRecipePDF={cards,consolidate,build,download};
+  globalThis.KMCRecipePDF={cards,baseCard,consolidate,build,download};
 })();

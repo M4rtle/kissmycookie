@@ -11,7 +11,7 @@ const defaultRecipeBook=(()=>{
   add('milk','Melkchocoladeganache','filling',449,base+'100 g melkchocolade;80 g boter');
   add('french','Franse botercrème','filling',715,'110 g witte suiker;30 g water;120 g eigeel;450 g boter;5 g vanille');
   add('tiramisu','Tiramisu botercrème','filling',695,'305 g boter;12 g melkpoeder;14 g water;170 g mascarpone;150 g witte suiker;9 g meringuepoeder;35 g tiramisu smaakpasta');
-  add('banana','Banaan ganache met walnoot','filling',449,base+'100 g witte chocolade;50 g boter;30 g banaan smaakpasta','Getoaste gehakte walnoten: hoeveelheid ontbreekt op foto; apart aanvullen.');
+  add('banana','Banaan ganache met walnoot','filling',524,base+'100 g witte chocolade;50 g boter;30 g banaan smaakpasta;75 g walnoten','Circa 75 g getoaste, gehakte walnoten per basisrecept (voorlopige inschatting).');
   add('caramel-milk','Melkchocoladeganache met karamel','filling',449,base+'100 g melkchocolade;50 g boter;30 g karamel smaakpasta');
   add('coconut','Sweet coconut','filling',997,'350 g kokosschilfers;397 g gecondenseerde melk;250 ml kokosroom','Nestlé-blik: 305 ml = 397 g. Voorlopig geschatte opbrengst 997 g; 250 ml kokosroom is hiervoor als circa 250 g ingeschat. Vervang dit door het gewogen eindgewicht na het bereiden.');
   add('salted','Salted caramel','filling',470,'200 g witte suiker;60 g water;85 g boter;125 g volle room;1 tl vanille','Zout naar smaak; verdamping maakt de opbrengst onzeker.');
@@ -22,6 +22,7 @@ const defaultRecipeBook=(()=>{
   add('pecan-bars-small','Pecan pie bars · 23 × 33 cm','sweet',12,'300 g bloem;70 g poedersuiker;270 g boter;0.25 tl zout;232 g witte suiker;45 g donkerbruine suiker;392 g glucose;88 g boter;4 stuk eieren;400 g pecannoten;1 tl vanille;0.5 tl zout','Bodem: eerste vier ingrediënten, 20 min. Vulling: overige ingrediënten; 60–70 min volgens tabel.');
 
   add('spread','Speculoospasta','filling',1000,'1000 g speculoospasta','Kant-en-klare kern; benodigde massa, geen bereiding.');
+ for(const id of ['pecan-bars','pecan-bars-small'])recipes[id].ingredients.forEach((ingredient,index)=>{ingredient.stage=index<4?'bodem':'vulling';});
  return recipes;
 })();
 // Pages Functions: only /api/wishlist/* invokes the backend.
@@ -42,7 +43,7 @@ function validRecipeWorkspace(value){
     Object.hasOwn(defaultRecipeBook,id) && record(r) && typeof r.name==='string' && r.name.length<=100 &&
     r.kind===defaultRecipeBook[id].kind && range(r.yield,0,100000) && (r.kind!=='shell' || r.yield===70) && typeof r.notes==='string' && r.notes.length<=4000 &&
     Array.isArray(r.ingredients) && r.ingredients.length>0 && r.ingredients.length<=100 && r.ingredients.every(i=>record(i) &&
-      typeof i.name==='string' && i.name.trim().length>0 && i.name.length<=100 && ['g','ml','tl','el','stuk','blik'].includes(i.unit) && range(i.quantity,0.001,100000))) &&
+      typeof i.name==='string' && i.name.trim().length>0 && i.name.length<=100 && ['g','ml','tl','el','stuk','blik'].includes(i.unit) && range(i.quantity,0.001,100000) && (i.stage===undefined || ['bodem','vulling'].includes(i.stage)))) &&
     plans.every(([id,p])=>id.length<=100 && record(p) && range(p.buffer,0,100) && range(p.filling,1,100) && range(p.loss,0,100) && (p.fullTrays===undefined || typeof p.fullTrays==='boolean') &&
       (p.trayOverrides===undefined || record(p.trayOverrides) && Object.keys(p.trayOverrides).length<=products.size && Object.entries(p.trayOverrides).every(([product,enabled])=>products.has(product) && product.startsWith('macaron:') && typeof enabled==='boolean')) &&
       record(p.targets) && Object.entries(p.targets).length<=products.size && Object.entries(p.targets).every(([product,n])=>products.has(product) && Number.isSafeInteger(n) && range(n,0,100000)));
@@ -211,6 +212,11 @@ export async function onRequest({request,env,waitUntil}) {
         const value=row ? JSON.parse(row.payload) : {};
         for(const [id,recipe] of Object.entries(value.recipes || {})){
           if(defaultRecipeBook[id]?.kind==='shell')recipe.yield=70;
+          if(['pecan-bars','pecan-bars-small'].includes(id))recipe.ingredients.forEach((ingredient,index)=>{ingredient.stage ||= index<4?'bodem':'vulling';});
+          if(id==='banana'){
+            if(!recipe.ingredients.some(i=>/walnoot|walnoten/i.test(i.name))){recipe.ingredients.push({name:'walnoten',quantity:75,unit:'g'});if(recipe.yield===449)recipe.yield=524;}
+            if(recipe.notes==='Getoaste gehakte walnoten: hoeveelheid ontbreekt op foto; apart aanvullen.')recipe.notes=defaultRecipeBook.banana.notes;
+          }
           if(id==='coconut'){
             const milk=recipe.ingredients.find(i=>i.name==='gecondenseerde melk' && i.unit==='blik' && i.quantity===1);
             if(milk){milk.unit='g';milk.quantity=397;if(recipe.yield===0)recipe.yield=997;}

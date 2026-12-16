@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {products,calculate}=KMCRecipes;
+  const {products,calculate,planMixing}=KMCRecipes;
   let defaults={};
   let value={recipes:{},plans:{}},revision=0,data,loaded=false,loading=false,dirty=false,saving=false,shownRound,selectedDocument='bundle',selectedBaseRecipe='shell';
   let expandedSections=new Set();
@@ -30,15 +30,17 @@
     for(const [id,recipe] of Object.entries(book())){const option=el('option',recipe.name);option.value=id;baseSelect.append(option);}
     baseSelect.value=selectedBaseRecipe;baseSelect.addEventListener('change',()=>{selectedBaseRecipe=baseSelect.value;});baseLabel.append(baseSelect);
     exportRow.append(baseLabel,button('PDF downloaden',()=>{
-      const id=baseSelect.value,recipe=book()[id],card={id,name:recipe.name,kind:recipe.kind,products:[],repeat:1,base:true,unknown:recipe.yield===0,required:0,output:recipe.kind==='shell'?70:recipe.yield,ingredients:recipe.ingredients,notes:recipe.notes};
+      const id=baseSelect.value,recipe=book()[id],card=KMCRecipePDF.baseCard(recipe);
       downloadPdf({title:recipe.name,roundName:'Basisrecept',names:{},cards:[card]},'basisrecept-'+id+'.pdf');
     }));exportPanel.append(exportRow);
+    mixerInfo(root);
     const form=el('form');form.addEventListener('submit',e=>e.preventDefault());root.append(form);
     for(const [id,r] of Object.entries(book())){
       const details=el('details',undefined,'admin-disclosure'),summary=el('summary',r.name);details.append(summary);const content=el('div',undefined,'admin-panel');details.append(content);form.append(details);
       const edit=()=>value.recipes[id] ||= structuredClone(r);
       if(r.kind==='shell')content.append(el('p','Vaste batch: 70 shells = 35 complete macarons. Eén batch per mixerbeurt en spuitzak.'));
       else content.append(field(r.kind==='sweet'?'Porties per bakvorm':'Opbrengst in gram (0 = onbekend)',r.yield,0,100000,1,n=>{edit().yield=n;renderResult();}));
+      const capacityCheck=el('div',undefined,'recipe-mixer-check');capacityCheck.dataset.recipeMixer=id;content.append(capacityCheck);
       const ingredientRows=el('div',undefined,'recipe-ingredients');content.append(ingredientRows);
       function drawIngredients(){
         ingredientRows.replaceChildren();const ingredients=value.recipes[id]?.ingredients || r.ingredients;
@@ -51,15 +53,41 @@
           for(const u of ['g','ml','tl','el','stuk','blik']){const option=el('option',u);option.value=u;unit.append(option);}unit.value=ingredient.unit;unitLabel.append(unit);
           unit.addEventListener('change',()=>{edit().ingredients[index].unit=unit.value;changed();renderResult();});
           const remove=button('Verwijderen',()=>{edit().ingredients.splice(index,1);changed();drawIngredients();renderResult();});remove.className='admin-secondary';remove.disabled=ingredients.length===1;
-          row.append(label,quantity,unitLabel,remove);ingredientRows.append(row);
+          row.append(label,quantity,unitLabel);
+          if(['pecan-bars','pecan-bars-small'].includes(id)){
+            row.classList.add('has-stage');const stageLabel=el('label');stageLabel.append(el('span','Deel recept'));const stage=el('select');
+            for(const [value,name] of [['bodem','Bodem'],['vulling','Vulling']]){const option=el('option',name);option.value=value;stage.append(option);}stage.value=ingredient.stage || (index<4?'bodem':'vulling');
+            stage.addEventListener('change',()=>{edit().ingredients[index].stage=stage.value;changed();renderResult();});stageLabel.append(stage);row.append(stageLabel);
+          }
+          row.append(remove);ingredientRows.append(row);
         });
-        ingredientRows.append(button('Ingrediënt toevoegen',()=>{edit().ingredients.push({name:'Nieuw ingrediënt',quantity:1,unit:'g'});changed();drawIngredients();renderResult();}));
+        ingredientRows.append(button('Ingrediënt toevoegen',()=>{const ingredient={name:'Nieuw ingrediënt',quantity:1,unit:'g'};if(['pecan-bars','pecan-bars-small'].includes(id))ingredient.stage='vulling';edit().ingredients.push(ingredient);changed();drawIngredients();renderResult();}));
       }
       drawIngredients();
       const note=el('label');note.append(el('span','Bereiding en aandachtspunten'));const notes=el('textarea');notes.rows=3;notes.value=r.notes;notes.addEventListener('input',()=>{edit().notes=notes.value;changed();renderResult();});note.append(notes);content.append(note);
     }
-    footer(root);
+    footer(root);refreshMixerChecks();
   }
+  function mixerInfo(root){
+    const details=el('details',undefined,'recipe-mixer-info');details.append(el('summary','Mixerpot 4,5 L: werkruimte en schattingen'));
+    details.append(el('p','We houden circa 3 L werkruimte aan en laten 1,5 L vrij. Luchtige crème: circa 1.200 g per beurt. Compactere mengsels: maximaal 2.200 g, of minder als het geschatte volume eerder 3 L bereikt. Volumes, eiergewichten en lepelmaten zijn schattingen; dit zijn geen fabriekslimieten voor jullie exacte model.'));
+    const link=el('a','KitchenAid-capaciteitstabel');link.href=KMCRecipes.mixer.source;link.target='_blank';link.rel='noopener noreferrer';details.append(link);root.append(details);
+  }
+  function mixingCheck(mixing,node){
+    node.replaceChildren();if(!mixing)return;
+    for(const part of mixing.parts){
+      let text;
+      if(part.method==='pan')text=t('Panbereiding: mixerpot niet van toepassing. Beoordeel de panruimte apart.');
+      else if(part.method==='ready')text=t('Alleen afwegen: geen mixer nodig.');
+      else if(mixing.missingExtras)text=t('Potcheck voorlopig: walnotengewicht ontbreekt. De vermelde hoeveelheid bevat alleen de bekende ingrediënten.');
+      else if(part.status==='unknown')text=t('Potcheck onvolledig: ingrediëntgewicht onbekend.');
+      else if(part.status==='check')text=t('Controleer dit aangepaste shellrecept: de vaste batch overschrijdt de geschatte werkruimte.');
+      else text=t('{count} mixerbeurt(en) van ca. {grams} g / {liters} L per beurt. Werklimiet: {limit} g.',{count:part.runs,grams:fmt(Math.ceil(part.loadGrams)),liters:fmt(part.estimatedLiters),limit:fmt(Math.floor(part.limitGrams))});
+      if(mixing.parts.length>1)text=t(part.name)+': '+text;node.append(el('p',text));
+    }
+
+  }
+  function refreshMixerChecks(){const recipes=book();for(const node of document.querySelectorAll('[data-recipe-mixer]')){const recipe=recipes[node.dataset.recipeMixer];if(recipe)mixingCheck(planMixing(recipe,1),node);}}
   function getPlan(){
     const plans=value.plans ||= {};
     return plans[data.selected] ||= {buffer:15,filling:18,loss:10,targets:{},fullTrays:false};
@@ -102,6 +130,7 @@
   function disclosure(title,root,id){const details=el('details',undefined,'admin-disclosure');details.dataset.section=id;details.open=expandedSections.has(id);details.append(el('summary',title));const content=el('div',undefined,'admin-panel');details.append(content);root.append(details);return content;}
   function batchKey(batch){return batch.id+'|'+batch.products.join(',');}
   function renderResult(){
+    refreshMixerChecks();
     const root=$('#production-result');if(!root||!data?.selected)return;expandedSections=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.section));root.replaceChildren();const r=result(),b=book(),cards=KMCRecipePDF.cards(b,r);
     const counts=panel('Productieoverzicht',root),wrap=el('div',undefined,'recipe-table-scroll'),table=el('table',undefined,'recipe-plan-table');
     const caption=el('caption','Aantal afgewerkte stuks per product');caption.className='sr-only';table.append(caption);
@@ -122,7 +151,12 @@
     });download.disabled=!r.rows.length;exportRow.append(label,download);documents.append(exportRow);
     documents.append(el('p','Eén downloadknop voor de volledige bundel, boodschappenlijst of een losse bereiding.'));
     const batches=disclosure(t('Bereidingen ({count})',{count:r.batches.length}),root,'preparations');
-    r.batches.forEach(batch=>{const row=el('div',undefined,'recipe-preparation');row.append(el('strong',b[batch.id].name),el('p',b[batch.id].kind==='shell'?t('{count} aparte batches van 70 shells. Hoeveelheden op de fiche zijn per batch.',{count:batch.factor}):batch.factor===null?t('{quantity} g nodig · opbrengst nog invullen',{quantity:fmt(batch.quantity)}):t('{quantity} {unit} nodig · {factor} × recept',{quantity:fmt(batch.quantity),unit:t(b[batch.id].kind==='sweet'?'porties':'g'),factor:fmt(batch.factor)})+(b[batch.id].kind!=='filling'?t(' ({count} beschikbaar)',{count:fmt(batch.output)}):'')),el('small',batch.products.map(name).join(', ')));batches.append(row);});
+    r.batches.forEach(batch=>{
+      const row=el('div',undefined,'recipe-preparation');
+      const summary=b[batch.id].kind==='shell'?t('{count} aparte batches van 70 shells. Hoeveelheden op de fiche zijn per batch.',{count:batch.factor}):b[batch.id].kind==='sweet'?t('{count} bakvormen · {portions} porties in totaal',{count:batch.factor,portions:batch.output}):t('{quantity} g nodig in totaal',{quantity:fmt(batch.quantity)});
+      row.append(el('strong',b[batch.id].name),el('p',summary),el('small',batch.products.map(name).join(', ')));
+      const capacity=el('div',undefined,'recipe-mixer-check');mixingCheck(batch.mixing || planMixing(b[batch.id]),capacity);if(b[batch.id].kind==='sweet')capacity.prepend(el('strong','Per bakvorm'));else if(b[batch.id].kind==='shell')capacity.prepend(el('strong','Per batch van 70 shells'));else if(batch.factor===null)capacity.prepend(el('strong','Potcheck voor het basisrecept'));row.append(capacity);batches.append(row);
+    });
     const list=disclosure(t('Ingrediëntenlijst ({count})',{count:r.ingredients.length}),root,'ingredients'),ul=el('ul',undefined,'recipe-shopping');for(const i of r.ingredients)ul.append(el('li',fmt(Math.ceil(i.quantity*10)/10)+' '+i.unit+' '+i.name));list.append(ul);
     if(r.warnings.length){const warning=disclosure(t('Aandachtspunten ({count})',{count:r.warnings.length}),root,'attention'),ul=el('ul');for(const w of r.warnings)ul.append(el('li',w));warning.append(ul);}
   }

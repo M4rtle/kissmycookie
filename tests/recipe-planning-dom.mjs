@@ -40,5 +40,14 @@ let section=w.document.querySelector('details[data-section="preparations"]');sec
 buttons(production(),'Recepten en planning opslaan')[0].click();await pause();const saved=await w.KMCRecipeRequest('recipes');assert.equal(saved.value.plans['first-round'].trayOverrides['macaron:bounty'],false);assert.equal(saved.value.plans['first-round'].fullTrays,true);
 // Base recipes use the same single-control approach.
 change(w.document.querySelector('#base-recipe-document'),'milk');buttons(w.document.querySelector('#tab-recipes'),'PDF downloaden')[0].click();await pause();assert.equal(downloads.at(-1).payload.cards[0].base,true);assert.equal(downloads.at(-1).filename,'basisrecept-milk.pdf');
+// Every base recipe has a live bowl assessment and staged recipes can be edited without losing stage assignment.
+assert.ok(w.document.querySelectorAll('[data-recipe-mixer]').length>=14);
+const milkRecipe=w.document.querySelector('[data-recipe-mixer="milk"]').closest('.admin-panel');
+const milkAmount=milkRecipe.querySelector('.recipe-ingredient-row input[type="number"]');change(milkAmount,'3000');
+assert.match(w.document.querySelector('[data-recipe-mixer="milk"]').textContent,/2 mixerbeurt/);
+const stageRecipe=w.document.querySelector('[data-recipe-mixer="pecan-bars"]').closest('.admin-panel');
+assert.equal(stageRecipe.querySelectorAll('.has-stage').length,12);
+change(w.document.querySelector('#base-recipe-document'),'milk');buttons(w.document.querySelector('#tab-recipes'),'PDF downloaden')[0].click();await pause();
+assert.ok(downloads.at(-1).payload.cards[0].mixing.parts[0].loadGrams<=2200);assert.equal(downloads.at(-1).payload.cards[0].repeat,2);
 console.log('PASS: independent flavour upgrades, bulk choices with exceptions, shared fillings, one PDF control per tab, every document option, expanded sections and server persistence');
 db.close();dom.window.close();

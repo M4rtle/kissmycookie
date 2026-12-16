@@ -431,8 +431,9 @@ De meeste vullingsopbrengsten zijn voorlopig de som van de gewichten vóór
 verdamping. Weeg de bereiding en pas de opbrengst aan voor een nauwkeuriger plan.
 Kokos gebruikt het Nestlé-blik van 305 ml = 397 g; de opbrengst is voorlopig
 geschat op 997 g (350 g kokos + 397 g melk + 250 ml kokosroom, geschat als 250 g).
-De gewogen opbrengst kan die schatting later vervangen. Walnoten, koffie en lange
-vingers zonder opgegeven hoeveelheid blijven zichtbaar als nog aan te vullen.
+De gewogen opbrengst kan die schatting later vervangen. Walnoten zijn voorlopig op circa 75 g per basisrecept banaanganache gezet.
+Koffie en lange vingers zonder opgegeven hoeveelheid blijven zichtbaar als nog
+aan te vullen.
 Chunky Monkey volgt de correcte fondantkern op de website; de receptfoto was
 onjuist. De pecankaramel bevat circa 40 g gehakte pecannoten per basisrecept.
 Gekaramelliseerde suiker voor de afwerking is voorzien.
@@ -486,3 +487,46 @@ De rekentests omvatten nu ook gemengde plateaukeuzes, gedeelde vullingen en
 opslagvalidatie. De DOM-controle staat in `tests/recipe-planning-dom.mjs` en gebruikt
 `jsdom` op het Node-modulezoekpad. Ze controleert keuzes per smaak, bulkkeuzes met
 uitzonderingen, alle PDF-opties, het aantal downloadknoppen en opslaan.
+
+
+### Mixerpot van 4,5 liter
+
+Alle basisrecepten en productiehoeveelheden krijgen een potcheck. Voor de
+opgegeven pot van 4,5 L wordt circa 3 L werkruimte aangehouden, met 1,5 L vrij
+voor toevoegen, mengen en luchtinslag. Dit zijn conservatieve werkinstellingen
+voor de planning, geen gemeten of gegarandeerde fabriekslimieten voor het exacte
+apparaat. De foto identificeert de modelfamilie, niet het precieze typenummer.
+
+De huisgrens is maximaal 2.200 g per mixerbeurt en maximaal 3 L geschat volume.
+Geschatte werkdichtheden: 0,4 kg/L voor luchtige botercrème en kokos; 0,8 voor
+ganache; 0,85 voor brownie-/pecanbeslag; 0,75 voor de pecanbodem. Daardoor geldt
+voor luchtige crème en kokos circa 1.200 g per beurt. De pecanbodem blijft ook
+onder 700 g bloem per beurt. Deze aannames kunnen later worden verfijnd na wegen
+en een echte proefbereiding. KitchenAid onderscheidt zelf maxima per soort
+mengsel en model; zie de [capaciteitstabel](https://www.kitchenaid.co.uk/faq/minimum-and-maximum-ingredients-for-the-mixer).
+
+Potgewicht wordt berekend uit de ingrediënten, ook wanneer een gewogen
+receptopbrengst lager ligt door verdamping. Alleen voor deze schatting worden
+ml als circa 1 g/ml, een heel ei als circa 50 g en bekende lepelmaten als geschat
+gewicht behandeld. Deze omzettingen veranderen de ingrediënteenheden op de
+boodschappenlijst niet. Onbekende gewichten krijgen een onvolledige potcheck.
+
+Te grote bereidingen worden in gelijke mixerbeurten verdeeld. De fiche vermeldt
+het aantal herhalingen en de al omgerekende hoeveelheden per beurt. Naar boven
+afgeronde afweeghoeveelheden worden opnieuw aan de werklimiet getoetst en de
+boodschappenlijst telt precies deze hoeveelheden maal de herhalingen op. Shells
+blijven steeds één vaste batch van 70; een ongewoon aangepast shellrecept dat
+te groot wordt krijgt een melding in plaats van een grotere mixerbeurt.
+
+Brownies blijven per bakvorm. Pecan pie controleert bodem en vulling afzonderlijk;
+deelrecepten zijn bij elk ingrediënt vastgelegd, zodat verwijderen of toevoegen
+de indeling niet stilzwijgend verschuift. In de editor kun je Bodem of Vulling
+kiezen. Karamel is een panbereiding waarvoor de mixerpot niet van toepassing is;
+een voldoende grote pan moet apart worden beoordeeld. Speculoospasta wordt
+alleen afgewogen.
+
+De banaanganache bevat voorlopig circa 75 g getoaste, gehakte walnoten, zoals
+opgegeven. De geschatte basisopbrengst is daarom van 449 naar 524 g aangepast;
+reeds ingevulde afwijkende opbrengsten blijven behouden. De compacte bundel
+blijft meerdere bereidingen per pagina gebruiken; herhalingen leveren geen
+extra kopieën van een recept op.
