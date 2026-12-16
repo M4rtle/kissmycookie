@@ -68,7 +68,7 @@
     const allCards=payload.overview?consolidate(payload.cards || []):payload.cards || [];
     if(payload.overview){
       page();title('Bakfiches');paragraph(payload.roundName,{size:10,color:colors.ink});
-      paragraph(payload.settings.buffer+'% extra stuks · '+payload.settings.filling+' g vulling per macaron · '+payload.settings.loss+'% spuitverlies',{size:8,color:colors.blue,gap:2});
+      paragraph(payload.settings.buffer+'% extra stuks · '+payload.settings.filling+' g vulling per macaron · '+payload.settings.loss+'% spuitverlies'+(payload.result.rows.some(row=>row.fullTray)?' · plateaus per smaak afgerond':''),{size:8,color:colors.blue,gap:2});
       paragraph(payload.result.rows.map(row=>(payload.names[row.id] || row.id)+': '+row.count).join(' · '),{size:8,gap:5});
     }
     function estimatedHeight(card){

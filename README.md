@@ -416,8 +416,13 @@ De aanpasbare startwaarden zijn 15% extra stuks, 18 g totale vulling per macaron
 en daarnaast 10% spuitverlies. Dubbele vullingen gebruiken een geschatte verhouding
 70% crème en 30% kern. Eén shellrecept geeft 70 shells = 35 complete macarons.
 Shells worden per smaak op hele recepten afgerond; sweets op hele bakvormen.
-Vulling wordt voor de geplande complete macarons berekend; overtollige shells uit
-het afronden worden niet als extra complete macarons gerekend. Gedeelde vullingen
+Standaard wordt vulling voor de benodigde macarons inclusief buffer berekend.
+Per smaak kun je **Volledige plateaus** aanvinken: het aantal na buffer wordt
+opgerond op 35 complete macarons per plateau en alle bijbehorende vulling groeit
+mee. De mixerbeurten en spuitzakken blijven afzonderlijk per 70 shells. Met
+**Voor alle smaken** stel je alle smaken tegelijk in; daarna blijven afwijkende
+keuzes per smaak mogelijk. Bestaande plannen behouden hun eerdere aantallen
+totdat je expliciet opwaardeert. Gedeelde vullingen
 worden samengeteld vóór het schalen. Identieke ingrediënten met dezelfde eenheid
 worden opgeteld; er wordt niet gegokt op conversies tussen g, ml, lepels en blikken.
 De ingrediëntenlijst kan als verzorgde A4-PDF worden gedownload.
@@ -460,3 +465,24 @@ Omgerekende vullingen ronden naar boven af op 0,1; basisrecepten per shellbatch
 of bakvorm behouden hun exacte hoeveelheden. De boodschappenlijst telt de
 werkelijke afweegbedragen op. Onbekende opbrengsten krijgen expliciet een
 basisfiche die nog niet voor de ronde is omgerekend.
+
+### Overzicht en opwaarderen per smaak
+
+Bij iedere bekende macaronsmaak staat een eigen keuze **Volledige plateaus**.
+Voorbeeld: 70 gewenste stuks + 15% buffer = 81; met opwaarderen worden dit 105
+complete macarons op drie plateaus van 35. De hoeveelheid crème en kern wordt
+voor alle 105 stuks berekend, inclusief spuitverlies. De keuzes per smaak worden
+in de bakronde bewaard. Gedeelde vullingen tellen de afzonderlijk gekozen
+aantallen op. Sweets blijven op hun bestaande bakvormberekening.
+
+De productiepagina toont een tabel met buffer, af te werken stuks en plateaus.
+Bereidingen, ingrediënten en aandachtspunten zijn uitklapbaar. Onder
+**Documenten** kies je de compacte bundel, boodschappenlijst of één bereiding;
+er is één PDF-downloadknop per tabblad. In het receptenboek selecteer je op
+dezelfde manier een basisrecept. De keuzelijst en geopende secties blijven staan
+als je aantallen aanpast.
+
+De rekentests omvatten nu ook gemengde plateaukeuzes, gedeelde vullingen en
+opslagvalidatie. De DOM-controle staat in `tests/recipe-planning-dom.mjs` en gebruikt
+`jsdom` op het Node-modulezoekpad. Ze controleert keuzes per smaak, bulkkeuzes met
+uitzonderingen, alle PDF-opties, het aantal downloadknoppen en opslaan.

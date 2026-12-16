@@ -30,6 +30,20 @@ const rows=[
 ['{count} aparte batches van 70 shells. Hoeveelheden op de fiche zijn per batch.','{count} separate batches of 70 shells. The sheet gives amounts per batch.','{count} lots séparés de 70 coques. La fiche donne les quantités par lot.'],
 ['Basisrecept als PDF','Base recipe as PDF','Recette de base en PDF'],['Alle bereidingen als PDF','All preparations as PDF','Toutes les préparations en PDF'],['Bereiding als PDF','Preparation as PDF','Préparation en PDF'],['Ingrediëntenlijst als PDF','Ingredient list as PDF','Liste d’ingrédients en PDF'],
 ['Controleer eerst de ingevulde hoeveelheden.','Check the entered quantities first.','Vérifiez d’abord les quantités saisies.'],['PDF wordt gemaakt…','Creating PDF…','Création du PDF…'],['PDF is klaar.','PDF is ready.','Le PDF est prêt.'],['PDF maken is niet gelukt. Probeer opnieuw.','PDF creation failed. Please try again.','La création du PDF a échoué. Réessayez.'],
+,
+['Documenten','Documents','Documents'],['Basisrecept','Base recipe','Recette de base'],
+['Voor alle smaken','For all flavours','Pour tous les parfums'],['Snel instellen…','Quick setting…','Réglage rapide…'],
+['Benodigde stuks met buffer','Required units with buffer','Pièces nécessaires avec marge'],['Volledige plateaus afwerken','Finish full trays','Garnir des plateaux entiers'],['Volledige plateaus','Full trays','Plateaux entiers'],
+['Volledige plateaus voor {name}','Full trays for {name}','Plateaux entiers pour {name}'],
+['Een plateau is 70 shells = 35 complete macarons. Bij volledige plateaus groeit alle vulling mee, inclusief spuitverlies. De mixerbeurt en spuitzak blijven per 70 shells.','One tray is 70 shells = 35 complete macarons. Full trays increase all fillings accordingly, including piping loss. Mixer runs and piping bags stay at 70 shells each.','Un plateau contient 70 coques = 35 macarons complets. Les garnitures augmentent pour remplir les plateaux, pertes au pochage comprises. Le batteur et les poches restent limités à 70 coques.'],
+['Vul je aantallen in en kies per smaak of je alle plateaus wilt afwerken. Voorbestellingen zijn het minimum.','Enter your quantities and choose whether to finish full trays for each flavour. Preorders are the minimum.','Saisissez vos quantités et choisissez par parfum si vous garnissez les plateaux entiers. Les précommandes sont le minimum.'],
+['Starten met de aantallen van de receptfoto','Start with the recipe photo quantities','Commencer avec les quantités de la photo'],
+['Productieoverzicht','Production overview','Vue de la production'],['Aantal afgewerkte stuks per product','Finished units per product','Pièces finies par produit'],
+['Met buffer','With buffer','Avec marge'],['Afwerken','To finish','À garnir'],['Plateaus shells','Shell trays','Plateaux de coques'],['+{count} door opwaarderen','+{count} from rounding up','+{count} par arrondi'],
+['Vul aantallen in om je productie te berekenen.','Enter quantities to calculate production.','Saisissez des quantités pour calculer la production.'],
+['Kies je PDF','Choose your PDF','Choisissez votre PDF'],['Compacte bundel met alle bereidingen','Compact bundle with all preparations','Dossier compact de toutes les préparations'],['Alleen boodschappenlijst','Shopping list only','Liste de courses uniquement'],['Eén bereiding','One preparation','Une préparation'],
+['Eén downloadknop voor de volledige bundel, boodschappenlijst of een losse bereiding.','One download button for the full bundle, shopping list or a single preparation.','Un seul bouton pour télécharger le dossier complet, la liste de courses ou une préparation.'],
+['Bereidingen ({count})','Preparations ({count})','Préparations ({count})'],['Ingrediëntenlijst ({count})','Ingredients ({count})','Ingrédients ({count})'],['Aandachtspunten ({count})','Notes ({count})','Remarques ({count})'],
 ];
 rows.forEach((row,i)=>{KMCTranslations.copy['recipe'+i]=row;KMCTranslations.dynamic[row[0]]=row.slice(1);});
 for(const id of ['nav-recipes','nav-production']){const span=document.querySelector('#'+id+' span:last-child');span.dataset.i18n= id==='nav-recipes'?'recipe5':'recipe6';}

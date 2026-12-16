@@ -15,7 +15,10 @@
     function need(id,quantity,product,separate=false){const key=separate?id+'|'+product:id;const n=needs[key] ||= {id,quantity:0,products:[]};n.quantity+=quantity;if(!n.products.includes(product))n.products.push(product);}
     for(const [id,target] of Object.entries(targets)){
       if(!Number.isFinite(target)||target<=0)continue;
-      const p=products[id],count=Math.ceil(target*(1+settings.buffer/100));rows.push({id,target,count});
+      const p=products[id],buffered=Math.ceil(target*(1+settings.buffer/100));
+      const fullTray=Boolean(p?.shell && (settings.trayOverrides?.[id] ?? settings.fullTrays));
+      const count=fullTray ? Math.ceil(buffered/35)*35 : buffered;
+      rows.push({id,target,buffered,count,fullTray,upgraded:count-buffered,plateaus:p?.shell?Math.ceil(count/35):null});
       if(!p){warnings.push(id+': nog geen recept gekoppeld.');continue;}
       if(p.recipe)need(p.recipe,count,id);
       else{need(p.shell,count*2,id,true);for(const [part,share] of p.parts)need(part,count*settings.filling*share*(1+settings.loss/100),id);}

@@ -88,3 +88,35 @@ test('compact bundle prints shared shell basis once, while retaining flavour bat
  assert.equal(compact.filter(c=>c.kind==='shell').length,2);
  assert.equal(original.filter(c=>c.kind==='shell').length,3);
 });
+
+test('full trays finish every available shell pair with generous filling after buffer',()=>{
+ const r=calculate(recipes,{'macaron:brownie':70},{...settings,fullTrays:true});
+ const row=r.rows[0];assert.equal(row.buffered,81);assert.equal(row.count,105);assert.equal(row.upgraded,24);assert.equal(row.plateaus,3);
+ const shell=r.batches.find(b=>b.id==='chocolate-shell');assert.equal(shell.output/2,row.count);
+ assert.ok(Math.abs(r.batches.find(b=>b.id==='dark').quantity-105*18*1.1)<1e-8);
+ const card=KMCRecipePDF.cards(recipes,r).find(c=>c.kind==='shell');assert.equal(card.repeat,3);assert.equal(card.output,70);assert.equal(card.ingredients[0].quantity,160);
+});
+test('rounding is independent per flavour and shared fillings combine the chosen finished counts',()=>{
+ const r=calculate(recipes,{'macaron:pecan-pie':70,'macaron:bounty':70},{...settings,fullTrays:false,trayOverrides:{'macaron:pecan-pie':true}});
+ assert.equal(r.rows.find(row=>row.id==='macaron:pecan-pie').count,105);assert.equal(r.rows.find(row=>row.id==='macaron:bounty').count,81);
+ assert.ok(Math.abs(r.batches.find(b=>b.id==='milk').quantity-(105+81)*18*.7*1.1)<1e-8);
+ assert.ok(Math.abs(r.batches.find(b=>b.id==='pecan').quantity-105*18*.3*1.1)<1e-8);
+ const opposite=calculate(recipes,{'macaron:pecan-pie':70,'macaron:bounty':70},{...settings,fullTrays:true,trayOverrides:{'macaron:bounty':false}});
+ assert.deepEqual(opposite.rows.map(row=>row.count),[105,81]);
+});
+test('tray rounding keeps exact tray multiples, zero targets, and sweets unchanged',()=>{
+ const r=calculate(recipes,{'macaron:brownie':35,'macaron:tiramisu':0,'sweet:brownies':21},{...settings,buffer:0,fullTrays:true});
+ assert.equal(r.rows.find(row=>row.id==='macaron:brownie').count,35);assert.ok(!r.rows.some(row=>row.id==='macaron:tiramisu'));
+ assert.equal(r.rows.find(row=>row.id==='sweet:brownies').count,21);assert.equal(r.batches.find(b=>b.id==='brownies').factor,2);
+});
+test('per-flavour tray choices persist and malformed overrides are rejected',async()=>{
+ const db=localDatabase(),fn=await handler(),key='a'.repeat(43);
+ const call=(method='GET',body)=>fn({env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key},request:new Request('https://cookie.test/api/wishlist/recipes',{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})});
+ const plan={...settings,fullTrays:true,trayOverrides:{'macaron:bounty':false,'macaron:pecan-pie':true},targets:{'macaron:bounty':70,'macaron:pecan-pie':70}};
+ const value={recipes:{},plans:{'first-round':plan}};
+ assert.equal((await call('PUT',{revision:0,value})).status,200);assert.deepEqual((await(await call()).json()).value,value);
+ for(const overrides of [[],{'macaron:bounty':'yes'},{'sweet:brownies':true},{unknown:true}]){
+  assert.equal((await call('PUT',{revision:1,value:{recipes:{},plans:{'first-round':{...plan,trayOverrides:overrides}}}})).status,400);
+ }
+ assert.equal((await call('PUT',{revision:1,value:{recipes:{},plans:{'first-round':{...plan,fullTrays:'true'}}}})).status,400);db.close();
+});

@@ -43,7 +43,8 @@ function validRecipeWorkspace(value){
     r.kind===defaultRecipeBook[id].kind && range(r.yield,0,100000) && (r.kind!=='shell' || r.yield===70) && typeof r.notes==='string' && r.notes.length<=4000 &&
     Array.isArray(r.ingredients) && r.ingredients.length>0 && r.ingredients.length<=100 && r.ingredients.every(i=>record(i) &&
       typeof i.name==='string' && i.name.trim().length>0 && i.name.length<=100 && ['g','ml','tl','el','stuk','blik'].includes(i.unit) && range(i.quantity,0.001,100000))) &&
-    plans.every(([id,p])=>id.length<=100 && record(p) && range(p.buffer,0,100) && range(p.filling,1,100) && range(p.loss,0,100) &&
+    plans.every(([id,p])=>id.length<=100 && record(p) && range(p.buffer,0,100) && range(p.filling,1,100) && range(p.loss,0,100) && (p.fullTrays===undefined || typeof p.fullTrays==='boolean') &&
+      (p.trayOverrides===undefined || record(p.trayOverrides) && Object.keys(p.trayOverrides).length<=products.size && Object.entries(p.trayOverrides).every(([product,enabled])=>products.has(product) && product.startsWith('macaron:') && typeof enabled==='boolean')) &&
       record(p.targets) && Object.entries(p.targets).length<=products.size && Object.entries(p.targets).every(([product,n])=>products.has(product) && Number.isSafeInteger(n) && range(n,0,100000)));
 }
 // Unit prices stay on the server and in the private admin API; visitors get only a total estimate.
