@@ -1,5 +1,9 @@
 (() => {
   'use strict';
+  // Internal display name, also used by order labels and production planning.
+  // Keep the shared public catalog and stored product ID unchanged.
+  window.KMCWishlistProducts = window.KMCWishlistProducts.map(([id,name]) =>
+    [id,id==='macaron:surprise'?"The 'Milka'":name]);
   const q = selector => document.querySelector(selector), t = (value,params) => I18n.t(value,params);
   const storageKey = 'kissmycookie.wishlist.admin';
   const statusNames = {planned:'Gepland',baking:'Aan het bakken',stock:'Bakken klaar / voorraadverkoop',closed:'Afgesloten',ended:'Bakperiode afgelopen'};
