@@ -10,6 +10,13 @@
     const header=append('header','','label-header');
     const details=append('div','','label-details',header);
     const customer=append('h1',order.customer,'',details);
+    if(!internal){
+      const quantity=items.reduce((sum,item)=>sum+item.quantity,0);
+      const macarons=items.length>0 && items.every(item=>item.product?.startsWith('macaron:'));
+      const language=(payload.language || 'nl').split('-')[0];
+      const unit=macarons ? (quantity===1?'macaron':'macarons') : ({nl:quantity===1?'stuk':'stuks',en:quantity===1?'item':'items',fr:quantity===1?'pièce':'pièces'}[language] || (quantity===1?'stuk':'stuks'));
+      append('p',quantity+' '+unit,'quantity',details);
+    }
     if(payload.customerOrderLabel)append('p',payload.customerOrderLabel,'order-position',details);if(payload.boxLabel)append('p',payload.boxLabel,'box',details);
     if(!internal){const logo=document.createElement('img');logo.src='/assets/logo-2026-transparent.webp';logo.alt='Kiss My Cookie';header.append(logo);}
     const fitCustomer=()=>{customer.style.fontSize='';let size=parseFloat(getComputedStyle(customer).fontSize);while(customer.scrollWidth>customer.clientWidth && size>1){size-=0.5;customer.style.fontSize=size+'px';}};
