@@ -286,9 +286,9 @@
       return group.map(order=>({order,index:active.indexOf(order)+1,count:active.length}));
     });
   }
-  function customerOrderLabel(order){
+  function customerOrderLabel(order,hideSingle=false){
     const entry=groupedCustomerOrders(data.orders || []).find(entry=>entry.order.id===order.id);
-    return entry?.index ? t('{n} van {count} bestellingen',{n:entry.index,count:entry.count}) : '';
+    return entry?.index && (!hideSingle || entry.count>1) ? t('{n} van {count} bestellingen',{n:entry.index,count:entry.count}) : '';
   }
   function renderOrders(){
     const host=q('#order-lines');host.replaceChildren();
@@ -401,7 +401,7 @@
   });
   function printOrder(order,internal){
     const token=crypto.randomUUID();
-    try{sessionStorage.setItem('kmc-label-'+token,JSON.stringify({order,internal,customerOrderLabel:customerOrderLabel(order),priceLabel:t('Prijsinschatting'),boxLabel:order.box?t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'',language:I18n.language,items:order.items.map(i=>({...i,name:productName(i.product)}))}));window.open('/order-label.html#'+token,'_blank');}
+    try{sessionStorage.setItem('kmc-label-'+token,JSON.stringify({order,internal,customerOrderLabel:customerOrderLabel(order,true),priceLabel:t('Prijsinschatting'),boxLabel:order.box?t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'',language:I18n.language,items:order.items.map(i=>({...i,name:productName(i.product)}))}));window.open('/order-label.html#'+token,'_blank');}
     catch{message('Het label kon niet worden geopend. Sta browseropslag en pop-ups toe.');}
   }
   function exportOrder(order){
