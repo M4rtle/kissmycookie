@@ -33,16 +33,16 @@ try{
   await page.locator('#admin-content').waitFor({state:'visible'});
 
   await page.locator('#nav-orders').click();
-  assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4').allTextContents(),['Joke Tanghe','Sam Test']);
-  assert.deepEqual(await page.locator('[data-stage=ready] .order-customer-group>h4').allTextContents(),['Joke Tanghe']);
+  assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4>.order-customer-name').allTextContents(),['Joke Tanghe','Sam Test']);
+  assert.deepEqual(await page.locator('[data-stage=ready] .order-customer-group>h4>.order-customer-name').allTextContents(),['Joke Tanghe']);
   assert.equal(await page.locator('[data-stage=pending] .count-badge').textContent(),'2');
   assert.equal(await page.locator('[data-stage=ready] .count-badge').textContent(),'1');
   assert.equal(await page.locator('[data-stage=cancelled] .count-badge').textContent(),'1');
   assert.equal(await page.locator('.order-customer-total').count(),2);
   for(const stage of ['pending','ready']){
     const total=page.locator(`[data-stage=${stage}] .order-customer-total`);
-    assert.match(await total.textContent(),/Totaal voor deze klant.*10,00/);
-    assert.match(await total.textContent(),/2 bestellingen in deze bakronde/);
+    assert.match(await total.textContent(),/Totaal.*10,00/);
+    assert.equal(await total.locator('span').count(),0);
   }
   assert.equal(await page.locator('[data-stage=cancelled] .order-customer-total').count(),0);
   await mkdir('research',{recursive:true});
@@ -111,17 +111,19 @@ try{
   const variantsOrders=variants.map((customer,i)=>({...orders[0],id:crypto.randomUUID(),customer,status:'active',kind:'preorder',number:String(i+1)}));
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
   await page.reload();await page.locator('[data-stage=pending] .order-card').first().waitFor();
-  assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4').allTextContents(),['Joke Tanghe','Zoë Van Den Berg',"Anne-Marie O'Neill",'Élise D’Haene']);
+  assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4>.order-customer-name').allTextContents(),['Joke Tanghe','Zoë Van Den Berg',"Anne-Marie O'Neill",'Élise D’Haene']);
   assert.equal(await page.locator('[data-stage=pending] .order-customer-group').first().locator('.order-card').count(),2);
   assert.match(await page.locator('.order-customer-total').textContent(),/10,00/);
   variantsOrders[2].pricingPending=true;
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
   await page.reload();await page.locator('.order-customer-total').waitFor();
-  assert.match(await page.locator('.order-customer-total').textContent(),/5,00.*Onvolledig totaal/);
+  assert.match(await page.locator('.order-customer-total').textContent(),/5,00\*/);
+  assert.match(await page.locator('.order-customer-total').getAttribute('title'),/Onvolledig totaal/);
   variantsOrders[2].pricingPending=false;variantsOrders[2].priceEstimate=true;
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
   await page.reload();await page.locator('.order-customer-total').waitFor();
-  assert.match(await page.locator('.order-customer-total').textContent(),/10,00.*Inclusief prijsinschattingen/);
+  assert.match(await page.locator('.order-customer-total').textContent(),/10,00/);
+  assert.match(await page.locator('.order-customer-total').getAttribute('title'),/Inclusief prijsinschattingen/);
   await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
   assert.equal(await page.locator('#order-customer').inputValue(),'Joke Tanghe');
   assert.deepEqual(errors,[]);

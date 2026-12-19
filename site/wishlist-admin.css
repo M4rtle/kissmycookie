@@ -84,8 +84,8 @@
 .order-stage[data-stage=cancelled] .count-badge{background:#eef0f4;color:var(--admin-muted)}
 .order-stage-help,.order-stage-empty{font-size:12px;line-height:1.6;color:var(--admin-muted);margin:8px 0 0}
 .order-stage-empty{padding:24px 12px;text-align:center;border:1px dashed #dce2e8;border-radius:8px;margin-top:20px;background:#ffffff90}
-.order-stage .order-customer-group>h4{font-size:15px;overflow-wrap:anywhere;margin:0 0 12px}
-.order-customer-total{display:grid;gap:4px;margin:0 0 14px;padding:10px 12px;background:#f3f5fa;border-radius:6px;overflow-wrap:anywhere}.order-customer-total strong{font-size:14px;color:var(--admin-ink)}.order-customer-total span{font-size:12px;color:#66758a}
+.order-stage .order-customer-group>h4{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;font-size:15px;overflow-wrap:anywhere;margin:0 0 12px}.order-customer-name{min-width:0}
+.order-customer-total{flex-shrink:0;white-space:nowrap;font-size:14px;font-weight:600;color:var(--admin-ink);font-variant-numeric:tabular-nums}
 .order-stage .customer-orders{margin-left:0;padding-left:12px;border-left-color:#e4d7ba}
 .order-stage[data-stage=ready] .customer-orders{border-left-color:#c8dfd1}
 .order-stage .order-card-header{gap:12px}

@@ -362,16 +362,18 @@
       const groupKey=stage+':'+customer;
       if(!customerGroups.has(groupKey)){
         const group=document.createElement('section');group.className='order-customer-group';
-        const heading=document.createElement('h4');heading.textContent=order.customer.trim().replace(/\s+/g,' ');
+        const heading=document.createElement('h4');
+        const customerName=document.createElement('span');customerName.className='order-customer-name';customerName.textContent=order.customer.trim().replace(/\s+/g,' ');heading.append(customerName);
         const orders=document.createElement('div');orders.className='customer-orders';
         group.append(heading);
         const total=customerTotals.get(customer);
         if(stage!=='cancelled' && total?.count>1){
-          const summary=document.createElement('p');summary.className='order-customer-total';
-          const amount=document.createElement('strong');amount.textContent=t('Totaal voor deze klant')+': '+money(total.cents);summary.append(amount);
-          const scope=document.createElement('span');scope.textContent=t('{count} bestellingen in deze bakronde',{count:total.count});summary.append(scope);
-          if(total.pending || total.estimate){const note=document.createElement('span');note.textContent=t(total.pending?'Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.':'Inclusief prijsinschattingen.');summary.append(note);}
-          group.append(summary);
+          const amount=document.createElement('span');amount.className='order-customer-total';
+          amount.textContent=t('Totaal')+' '+money(total.cents)+(total.pending?'*':'');
+          const description=[t('Totaal voor deze klant')+': '+money(total.cents)];
+          if(total.pending)description.push(t('Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.'));
+          if(total.estimate)description.push(t('Inclusief prijsinschattingen.'));
+          amount.title=description.join(' ');amount.setAttribute('aria-label',amount.title);heading.append(amount);
         }
         group.append(orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
       }
