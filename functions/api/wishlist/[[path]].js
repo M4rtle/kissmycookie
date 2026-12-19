@@ -399,7 +399,7 @@ export async function onRequest({request,env,waitUntil}) {
     if (path === '/api/wishlist/orders' && request.method === 'PUT') {
       let body; try { body = await bodyOf(request,8192); } catch { return json({error:'body'},400); }
       if (typeof body?.round !== 'string' || !validRevision(body.revision) || !validRevision(body.roundRevision) ||
-          typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/.test(body.id) || !['save','cancel'].includes(body.action)) return json({error:'body'},400);
+          typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/.test(body.id) || !['save','cancel','complete'].includes(body.action)) return json({error:'body'},400);
       const round = await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
       if (!round || round.status === 'closed') return json({error:'round_changed'},409);
       const orders = JSON.parse(round.orders_json), old = orders.find(o=>o.id===body.id);
@@ -408,7 +408,9 @@ export async function onRequest({request,env,waitUntil}) {
       // Safe retry after a lost response: the same order cannot deduct stock twice.
       if (body.action === 'save' && old && !old.priceEstimate && body.revision < round.stock_revision && JSON.stringify(old.items)===JSON.stringify(body.items) && old.customer===body.customer && (old.kind || 'stock')===kind && old.status==='active') return json({ok:true});
       if (body.action==='cancel' && old?.status==='cancelled') return json({ok:true});
+      if (body.action==='complete' && old?.status==='active' && old.kind==='stock' && old.completedAt) return json({ok:true});
       if (round.stock_revision!==body.revision || round.revision!==body.roundRevision || old?.status==='cancelled') return json({error:'stock_changed'},409);
+      if (body.action==='complete' && (!old || old.status!=='active' || old.kind!=='preorder')) return json({error:'body'},400);
       if (body.action==='cancel' && !old) return json({error:'body'},400);
       if (body.action==='save' && (typeof body.customer!=='string' || !body.customer.trim() || body.customer.trim().length>100 ||
           !Array.isArray(body.items) || !body.items.length || body.items.length>products.size || new Set(body.items.map(i=>i?.product)).size!==body.items.length ||
@@ -420,7 +422,7 @@ export async function onRequest({request,env,waitUntil}) {
         if(s.quantity===0) s.available=true;
         s.quantity+=item.quantity;
       }
-      if(body.action==='save' && kind==='stock') for(const item of body.items) {
+      if(body.action==='complete' || body.action==='save' && kind==='stock') for(const item of body.action==='complete'?old.items:body.items) {
         const s=stock.find(s=>s.product===item.product);
         if(!s || s.quantity===null) return json({error:'unknown_stock'},400);
         if(!s.available || s.quantity<item.quantity) return json({error:'insufficient_stock'},400);
@@ -428,9 +430,11 @@ export async function onRequest({request,env,waitUntil}) {
       }
       const now=new Date().toISOString();
       if(body.action==='cancel') {old.status='cancelled';old.updatedAt=now;}
+      else if(body.action==='complete') {old.kind='stock';old.completedAt=now;old.updatedAt=now;}
       else {
         const order={id:body.id,number:old?.number || today.replaceAll('-','')+'-'+body.id.slice(0,8).toUpperCase(),customer:body.customer.trim(),
           items:body.items.map(({product,quantity,unitCents})=>({product,quantity,unitCents})),kind,status:'active',createdAt:old?.createdAt || now,updatedAt:now};
+        if(old?.completedAt && kind==='stock') order.completedAt=old.completedAt;
         if(old?.source==='website') Object.assign(order,{source:'website',submission:old.submission,pricingPending:false},old.group?{group:old.group,box:old.box}:{});
         if(old) orders[orders.indexOf(old)]=order; else orders.push(order);
       }

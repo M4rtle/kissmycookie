@@ -141,8 +141,9 @@ Nieuwe orders starten als **Voorbestelling**: klant, artikelen, aantallen en pri
 kunnen al vóór het bakken worden vastgelegd, zonder voorraad te wijzigen.
 Het overzicht **Openstaande voorbestellingen** telt de benodigde stuks per product
 in de gekozen bakronde. Geannuleerde orders tellen niet mee.
-Zet een klaargemaakte voorbestelling via **Aanpassen** om naar **Uit voorraad** en
-sla op om de getelde voorraad af te trekken. Bij onvoldoende voorraad blijft de
+Klik bij een klaargemaakte voorbestelling op **Order klaar** en bevestig om de
+getelde voorraad één keer af te trekken. De order toont daarna **Order klaar** en
+valt onder **Uit voorraad**. Bij onvoldoende voorraad blijft de
 voorbestelling behouden. Voorbestellingen kunnen ook worden aangepast of geannuleerd
 zonder voorraadmutatie. Labels en CSV zijn voor beide types beschikbaar.
 Bestaande orders blijven voorraadorders; er is geen nieuwe databasemigratie nodig.

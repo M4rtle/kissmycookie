@@ -331,6 +331,7 @@
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
       const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.box?' · '+t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(number);
       const position=customerOrderLabel(order);if(position){const badge=document.createElement('p');badge.className='order-position';badge.textContent=position;name.append(badge);}
+      if(order.completedAt && order.status==='active'){const ready=document.createElement('p');ready.className='order-ready';ready.textContent=t('Order klaar');name.append(ready);}
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
       const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
       const actions=document.createElement('div');actions.className='admin-selection-actions';
@@ -339,6 +340,7 @@
         add('Klantlabel',()=>printOrder(order,false));if(!order.pricingPending){add('Intern label',()=>printOrder(order,true));add('CSV voor Brother',()=>exportOrder(order));}
         if(current()?.status!=='closed'){
           add('Aanpassen',()=>{orderId=order.id;orderItems=order.items.map(i=>({...i}));q('#order-customer').value=order.customer;q('#order-kind').value=order.kind || 'stock';markOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
+          if(order.kind==='preorder')add('Order klaar',()=>{if(confirm(t('Voorbestelling klaarzetten? De aantallen gaan van de voorraad af.')))save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'complete'},'Order klaar. De voorraad is bijgewerkt.');});
           add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
         }
       }

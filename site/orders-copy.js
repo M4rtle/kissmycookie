@@ -1,5 +1,8 @@
 (() => {
   const rows=[
+    ['Order klaar','Order ready','Commande prête'],
+    ['Voorbestelling klaarzetten? De aantallen gaan van de voorraad af.','Mark the preorder as ready? The quantities will be deducted from stock.','Marquer la précommande comme prête ? Les quantités seront déduites du stock.'],
+    ['Order klaar. De voorraad is bijgewerkt.','Order ready. Stock has been updated.','Commande prête. Le stock a été mis à jour.'],
     ['{n} van {count} bestellingen','{n} of {count} orders','{n} sur {count} commandes'],
     ['Via website','Via website','Via le site'],['Doosje {n} van {count}','Box {n} of {count}','Boîte {n} sur {count}'],['Prijs nog aan te vullen','Price to be completed','Prix à compléter'],['Prijsinschatting','Estimated price','Prix estimé'],
     ['Inclusief prijsinschattingen, exclusief orders zonder volledige prijs','Includes estimates, excludes orders without a complete price','Estimations comprises, commandes sans prix complet exclues'],
@@ -8,7 +11,7 @@
     ['Voorbestellingen wijzigen de voorraad niet.','Preorders do not change stock.','Les précommandes ne modifient pas le stock.'],
     ['Geen openstaande voorbestellingen.','No pending preorders.','Aucune précommande en attente.'],
     ['Voorbestelling annuleren?','Cancel the preorder?','Annuler la précommande ?'],
-    ['Te voorzien per product. Zet een voorbestelling via Aanpassen om naar Uit voorraad zodra ze klaar is. Pas dan wordt voorraad afgetrokken.','Required per product. Once ready, edit a preorder and choose From stock. Stock is only deducted then.','À prévoir par produit. Une fois prête, modifiez la précommande et choisissez Sur stock. Le stock est alors déduit.'],
+    ['Te voorzien per product. Klik op Order klaar zodra een voorbestelling gemaakt is. De aantallen gaan dan van de voorraad af.','Required per product. Click Order ready once a preorder has been made. The quantities are then deducted from stock.','À prévoir par produit. Cliquez sur Commande prête une fois la précommande préparée. Les quantités sont alors déduites du stock.'],
     ['Bakronde','Baking round','Fournée'],['Wijzigingen annuleren','Discard changes','Annuler les modifications'],
     ['Voorraad','Stock','Stock'],['Orders','Orders','Commandes'],['Order ingeven','Enter order','Saisir une commande'],
     ['Opslaan vermindert de voorraad. Vul eerst getelde, beschikbare voorraad in.','Saving deducts stock. Enter counted, available stock first.','L’enregistrement déduit le stock. Saisissez d’abord le stock compté et disponible.'],

@@ -90,3 +90,41 @@ test('preorders validate input, revisions, authentication and closed rounds',asy
   await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
   assert.equal((await call('orders','PUT',{...preorder,id:crypto.randomUUID(),revision:1})).status,409);db.close();
 });
+
+test('marking a preorder ready deducts persisted quantities once and preserves pricing and customer metadata',async()=>{
+  const {db,call,admin,body}=await fixture();
+  await call('orders','PUT',{...body,kind:'preorder'});
+  const orders=(await admin()).orders;
+  Object.assign(orders[0],{source:'website',submission:'original',group:'group',box:{index:1,count:2},priceEstimate:true,pricingPending:true});
+  await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
+  const ready={round:body.round,id:body.id,revision:1,roundRevision:0,action:'complete',items:[{...body.items[0],quantity:1}],customer:'Ignored'};
+  assert.equal((await call('orders','PUT',ready,{})).status,401);
+  assert.equal((await call('orders','PUT',{...ready,revision:99})).status,409);
+  assert.equal((await call('orders','PUT',ready)).status,200);
+  assert.equal((await call('orders','PUT',ready)).status,200);
+  let data=await admin();
+  assert.equal(data.stock.items[0].quantity,6);assert.equal(data.stock.revision,2);
+  const completed=data.orders[0];assert.equal(completed.kind,'stock');assert.ok(completed.completedAt);
+  for(const [key,value] of Object.entries(orders[0]))if(!['kind','updatedAt'].includes(key))assert.deepEqual(completed[key],value);
+  assert.equal((await call('orders','PUT',{...ready,action:'cancel',revision:2})).status,200);
+  assert.equal((await call('orders','PUT',{...ready,revision:3})).status,409);
+  data=await admin();assert.equal(data.stock.items[0].quantity,10);db.close();
+});
+
+test('ready action leaves preorders and stock untouched on missing or insufficient stock and concurrent completion',async()=>{
+  const {db,call,admin,body}=await fixture();
+  await call('orders','PUT',{...body,kind:'preorder',items:[{...body.items[0],quantity:10}]});
+  const ready={round:body.round,id:body.id,revision:1,roundRevision:0,action:'complete'};
+  assert.equal((await call('orders','PUT',{...ready,id:crypto.randomUUID()})).status,400);
+  for(const stock of [[],[{product:body.items[0].product,quantity:null,available:true}],[{product:body.items[0].product,quantity:9,available:true}]]){
+    await db.prepare("UPDATE wishlist_rounds SET stock_json=? WHERE id='first-round'").bind(JSON.stringify(stock)).run();
+    assert.equal((await call('orders','PUT',ready)).status,400);
+    const data=await admin();assert.deepEqual(data.stock.items,stock);assert.equal(data.stock.revision,1);assert.equal(data.orders[0].kind,'preorder');assert.equal(data.orders[0].completedAt,undefined);
+  }
+  await db.prepare("UPDATE wishlist_rounds SET stock_json=? WHERE id='first-round'").bind(JSON.stringify([{product:body.items[0].product,quantity:10,available:true}])).run();
+  const results=await Promise.all([call('orders','PUT',ready),call('orders','PUT',ready)]);
+  assert.ok(results.some(r=>r.status===200));assert.ok(results.every(r=>[200,409].includes(r.status)));
+  const data=await admin();assert.equal(data.stock.items[0].quantity,0);assert.equal(data.stock.items[0].available,false);assert.equal(data.stock.revision,2);
+  await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
+  assert.equal((await call('orders','PUT',ready)).status,409);db.close();
+});
