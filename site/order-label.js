@@ -23,11 +23,17 @@
     fitCustomer();
     if(internal){if(order.priceEstimate)append('p',payload.priceLabel || 'Prijsinschatting');append('p',new Intl.NumberFormat(payload.language,{style:'currency',currency:'EUR'}).format(items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100),'total');}
     else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
-    document.querySelector('#print').addEventListener('click',async()=>{
-      await Promise.all([...host.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+    const sizePage=()=>{
       fitCustomer();
-      const length=Math.max(30,Math.ceil(host.getBoundingClientRect().height*25.4/96)+1);
+      const length=Math.max(25,Math.ceil(host.getBoundingClientRect().height*25.4/96*10)/10);
       document.styleSheets[0].cssRules[0].style.setProperty('size','62mm '+length+'mm');
+    };
+    const imagesReady=Promise.all([...host.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+    imagesReady.then(sizePage);
+    window.addEventListener('beforeprint',sizePage);
+    document.querySelector('#print').addEventListener('click',async()=>{
+      await imagesReady;
+      sizePage();
       window.print();
     });
   }catch{host.textContent='Open het label opnieuw vanuit de order. / Reopen the label from the order.';document.querySelector('#print').disabled=true;}
