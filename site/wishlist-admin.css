@@ -91,4 +91,5 @@
 .order-stage .order-card-header{gap:12px}
 .order-card .order-ready{display:inline-block;padding:4px 8px;border-radius:5px;background:#e2f2e8;color:#286447;font-size:11px;font-weight:600}
 .order-card .admin-selection-actions button[data-action=complete]{background:#286447;border-color:#286447;color:#fff;font-weight:600;order:-1;flex-basis:100%}
+.order-card .admin-selection-actions button[data-action=complete]:is(:hover,:focus-visible):not(:disabled){background:#1e5038;border-color:#1e5038;color:#fff}
 @media(max-width:1100px){#order-list{grid-template-columns:1fr}.order-stage{padding:16px}}
