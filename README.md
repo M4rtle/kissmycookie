@@ -152,6 +152,10 @@ Het orderoverzicht groepeert klanten apart onder **Nog te verwerken** (voorbeste
 en **Klaar** (voorraadorders). Beide blokken hebben een teller en een lege toestand.
 Geannuleerde bestellingen staan apart onderaan. Zoeken en filteren werken over alle
 blokken; de nummering per klant blijft over de actieve bestellingen heen behouden.
+Klantnamen worden in het beheer, de labels en de CSV uniform weergegeven met
+beginhoofdletters en enkele spaties, ook voor bestaande orders. Accenten,
+koppeltekens en apostroffen blijven behouden; de oorspronkelijke website-invoer
+blijft opgeslagen voor het herkennen van herhaalde inzendingen.
 
 Bezoekers kunnen onder **Voorbestellen** op de website hun naam en aantallen
 doorgeven, uitsluitend voor de gepubliceerde selectie van een geplande of lopende

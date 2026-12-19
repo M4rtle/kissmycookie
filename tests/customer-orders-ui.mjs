@@ -34,6 +34,7 @@ try{
 
   await page.locator('#nav-orders').click();
   assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4').allTextContents(),['Joke Tanghe','Sam Test']);
+  assert.deepEqual(await page.locator('[data-stage=ready] .order-customer-group>h4').allTextContents(),['Joke Tanghe']);
   assert.equal(await page.locator('[data-stage=pending] .count-badge').textContent(),'2');
   assert.equal(await page.locator('[data-stage=ready] .count-badge').textContent(),'1');
   assert.equal(await page.locator('[data-stage=cancelled] .count-badge').textContent(),'1');
@@ -64,6 +65,7 @@ try{
       await card.locator('button').nth(buttonIndex).click();
       const popup=await popupPromise;await popup.locator('#label .order-position').waitFor();
       assert.equal(await popup.locator('#label .order-position').textContent(),label);
+      assert.equal(await popup.locator('#label h1').textContent(),'Joke Tanghe');
       assert.match(await popup.locator('#label .box').textContent(),/1.*2/);
       assert.equal(await popup.locator('#label .total').count(),buttonIndex);
       await popup.close();
@@ -72,7 +74,8 @@ try{
   const downloadPromise=page.waitForEvent('download');
   await page.locator('[data-stage=ready] .order-card').first().locator('button').nth(2).click();
   const download=await downloadPromise;
-  assert.match(await readFile(await download.path(),'utf8'),/2 sur 2 commandes/);
+  const csv=await readFile(await download.path(),'utf8');
+  assert.match(csv,/2 sur 2 commandes/);assert.match(csv,/Joke Tanghe/);assert.ok(!csv.includes('TANGHE'));
   await page.setViewportSize({width:320,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await mkdir('research',{recursive:true});
@@ -95,6 +98,14 @@ try{
   assert.equal(await page.locator('.order-card:visible').count(),0);
   await page.locator('#order-search').fill('');
   await page.screenshot({path:'research/orders-overview-ready-mobile.png',fullPage:true});
+  const variants=['  élISE   d’HAENE  ',"ANNE-MARIE O'NEILL",' jo\u200bke  TANGHE ','zoe\u0308 VAN DEN BERG','ＪＯＫＥ　ＴＡＮＧＨＥ'];
+  const variantsOrders=variants.map((customer,i)=>({...orders[0],id:crypto.randomUUID(),customer,status:'active',kind:'preorder',number:String(i+1)}));
+  await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
+  await page.reload();await page.locator('[data-stage=pending] .order-card').first().waitFor();
+  assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4').allTextContents(),['Joke Tanghe','Zoë Van Den Berg',"Anne-Marie O'Neill",'Élise D’Haene']);
+  assert.equal(await page.locator('[data-stage=pending] .order-customer-group').first().locator('.order-card').count(),2);
+  await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
+  assert.equal(await page.locator('#order-customer').inputValue(),'Joke Tanghe');
   assert.deepEqual(errors,[]);
   console.log('Customer grouping, active numbering, search/status filters, both labels in NL/EN/FR, box numbering and mobile layout verified.');
 }finally{await browser.close();db.close();}

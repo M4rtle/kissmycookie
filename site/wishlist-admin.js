@@ -227,7 +227,7 @@
     if(busy || dirtyMode)return;
     if(!data)message('Je werkruimte laden…');
     lock(true);
-    try {const first=!data,next=await api('admin'+(round?'?round='+encodeURIComponent(round):''));if(next.selected!==data?.selected)resetOrder();data=next;selectedRound=data.selected;updated=new Date();fillDrafts();render();message('');if(first && activeTab==='analytics')document.dispatchEvent(new Event('kmc:analytics-open'));}
+    try {const first=!data,next=await api('admin'+(round?'?round='+encodeURIComponent(round):''));if(next.selected!==data?.selected)resetOrder();next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;updated=new Date();fillDrafts();render();message('');if(first && activeTab==='analytics')document.dispatchEvent(new Event('kmc:analytics-open'));}
     catch(error){message(error.message,'error');}
     finally{lock(false);}
   }
@@ -268,6 +268,10 @@
   const productName = id => t(KMCWishlistProducts.find(p=>p[0]===id)?.[1] || id)+' ('+(id.startsWith('macaron:')?'Macaron':t('Cookies & sweets'))+')';
   function resetOrder(){orderId=crypto.randomUUID();orderItems=[];q('#order-form').reset();q('#order-editor-title').textContent=t('Nieuwe order');}
   function markOrder(){dirtyMode='order';lock();}
+  function customerName(value){
+    return value.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').trim().replace(/\s+/g,' ')
+      .toLocaleLowerCase('nl-BE').replace(/(^|[\s\p{Pd}'’])(\p{L})/gu,(_,separator,letter)=>separator+letter.toLocaleUpperCase('nl-BE'));
+  }
   const customerKey = name => normalized(name.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'')).trim().replace(/\s+/g,' ');
   function groupedCustomerOrders(orders){
     const groups=new Map();
