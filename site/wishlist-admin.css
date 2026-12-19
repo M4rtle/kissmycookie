@@ -70,3 +70,24 @@
 
 .order-customer-group{padding:20px 0;border-bottom:1px solid var(--admin-line)}.order-customer-group:last-child{border-bottom:0}.order-customer-group>h3{font-size:16px;overflow-wrap:anywhere;margin:0 0 12px}.customer-orders{margin-left:14px;padding-left:16px;border-left:2px solid #dce5fc}.customer-orders .order-card{padding:16px 0}.customer-orders .order-card:first-child{padding-top:0}.customer-orders .order-card:last-child{padding-bottom:0}
 @media(max-width:360px){.customer-orders{margin-left:5px;padding-left:10px}}
+
+#order-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.order-stage{min-width:0;border:1px solid #e6decb;border-top:3px solid #b8842e;border-radius:12px;padding:20px;background:#fffcf5}
+.order-stage[data-stage=ready]{border-color:#d6e8df;border-top-color:#398361;background:#f7fcf9}
+.order-stage[data-stage=cancelled]{grid-column:1/-1;border-color:var(--admin-line);border-top-width:1px;background:#fafbfc}
+.order-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.order-stage-heading h3{margin:0;font-size:17px;font-weight:600;color:#805b21}
+.order-stage[data-stage=ready] .order-stage-heading h3{color:#286447}
+.order-stage[data-stage=cancelled] .order-stage-heading h3{color:var(--admin-muted)}
+.order-stage .count-badge{background:#f5ead3;color:#805b21;min-width:28px;text-align:center}
+.order-stage[data-stage=ready] .count-badge{background:#e2f2e8;color:#286447}
+.order-stage[data-stage=cancelled] .count-badge{background:#eef0f4;color:var(--admin-muted)}
+.order-stage-help,.order-stage-empty{font-size:12px;line-height:1.6;color:var(--admin-muted);margin:8px 0 0}
+.order-stage-empty{padding:24px 12px;text-align:center;border:1px dashed #dce2e8;border-radius:8px;margin-top:20px;background:#ffffff90}
+.order-stage .order-customer-group>h4{font-size:15px;overflow-wrap:anywhere;margin:0 0 12px}
+.order-stage .customer-orders{margin-left:0;padding-left:12px;border-left-color:#e4d7ba}
+.order-stage[data-stage=ready] .customer-orders{border-left-color:#c8dfd1}
+.order-stage .order-card-header{gap:12px}
+.order-card .order-ready{display:inline-block;padding:4px 8px;border-radius:5px;background:#e2f2e8;color:#286447;font-size:11px;font-weight:600}
+.order-card .admin-selection-actions button[data-action=complete]{background:#286447;border-color:#286447;color:#fff;font-weight:600;order:-1;flex-basis:100%}
+@media(max-width:1100px){#order-list{grid-template-columns:1fr}.order-stage{padding:16px}}

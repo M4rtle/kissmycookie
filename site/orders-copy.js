@@ -1,5 +1,12 @@
 (() => {
   const rows=[
+    ['Nog te verwerken','To process','À préparer'],['Klaar','Ready','Prêtes'],
+    ['Deze bestellingen moeten nog gemaakt worden.','These orders still need to be made.','Ces commandes doivent encore être préparées.'],
+    ['Gemaakt en van de voorraad afgetrokken.','Made and deducted from stock.','Préparées et déduites du stock.'],
+    ['Deze bestellingen tellen niet meer mee.','These orders are no longer included.','Ces commandes ne sont plus comptabilisées.'],
+    ['Geen bestellingen meer te verwerken.','No orders left to process.','Aucune commande à préparer.'],
+    ['Er staan nog geen bestellingen klaar.','No orders are ready yet.','Aucune commande prête pour le moment.'],
+    ['Geen geannuleerde bestellingen.','No cancelled orders.','Aucune commande annulée.'],
     ['Order klaar','Order ready','Commande prête'],
     ['Voorbestelling klaarzetten? De aantallen gaan van de voorraad af.','Mark the preorder as ready? The quantities will be deducted from stock.','Marquer la précommande comme prête ? Les quantités seront déduites du stock.'],
     ['Order klaar. De voorraad is bijgewerkt.','Order ready. Stock has been updated.','Commande prête. Le stock a été mis à jour.'],

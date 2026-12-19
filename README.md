@@ -148,6 +148,11 @@ voorbestelling behouden. Voorbestellingen kunnen ook worden aangepast of geannul
 zonder voorraadmutatie. Labels en CSV zijn voor beide types beschikbaar.
 Bestaande orders blijven voorraadorders; er is geen nieuwe databasemigratie nodig.
 
+Het orderoverzicht groepeert klanten apart onder **Nog te verwerken** (voorbestellingen)
+en **Klaar** (voorraadorders). Beide blokken hebben een teller en een lege toestand.
+Geannuleerde bestellingen staan apart onderaan. Zoeken en filteren werken over alle
+blokken; de nummering per klant blijft over de actieve bestellingen heen behouden.
+
 Bezoekers kunnen onder **Voorbestellen** op de website hun naam en aantallen
 doorgeven, uitsluitend voor de gepubliceerde selectie van een geplande of lopende
 bakronde. Gedeelde bakrondelinks houden hun eigen ronde aan. Zonder gepubliceerde

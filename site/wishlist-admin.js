@@ -47,7 +47,15 @@
         row.hidden=!(matches && normalized((row.dataset.customer || '')+' '+row.textContent).includes(search));if(!row.hidden)visible++;
       }
       q('#'+prefix+'-empty').hidden=!rows.length || visible>0;
-      if(prefix==='order')for(const group of document.querySelectorAll('.order-customer-group'))group.hidden=![...group.querySelectorAll('.order-card')].some(card=>!card.hidden);
+      if(prefix==='order'){
+        for(const group of document.querySelectorAll('.order-customer-group'))group.hidden=![...group.querySelectorAll('.order-card')].some(card=>!card.hidden);
+        for(const stage of document.querySelectorAll('.order-stage')){
+          const count=[...stage.querySelectorAll('.order-card')].filter(card=>!card.hidden).length;
+          stage.querySelector('.count-badge').textContent=count;
+          stage.querySelector('.order-stage-empty').hidden=count>0;
+          stage.hidden=(filter!=='all' || stage.dataset.stage==='cancelled') && count===0;
+        }
+      }
     }
   }
   function productIdentity(id,name) {
@@ -316,17 +324,33 @@
     }
     if(!host.children.length){const p=document.createElement('p');p.className='admin-empty';p.textContent=t('Geen beschikbare producten. Werk eerst je voorraad bij.');host.append(p);}
     updateTotal();const list=q('#order-list');list.replaceChildren();
-    if(!data.orders?.length){const p=document.createElement('p');p.className='admin-empty';p.textContent=t('Nog geen orders.');list.append(p);}
+    const stages=new Map();
+    for(const [state,title,description,empty] of [
+      ['pending','Nog te verwerken','Deze bestellingen moeten nog gemaakt worden.','Geen bestellingen meer te verwerken.'],
+      ['ready','Klaar','Gemaakt en van de voorraad afgetrokken.','Er staan nog geen bestellingen klaar.'],
+      ['cancelled','Geannuleerd','Deze bestellingen tellen niet meer mee.','Geen geannuleerde bestellingen.']
+    ]){
+      const section=document.createElement('section');section.className='order-stage';section.dataset.stage=state;
+      const heading=document.createElement('div');heading.className='order-stage-heading';
+      const titleElement=document.createElement('h3');titleElement.id='orders-'+state;titleElement.textContent=t(title);section.setAttribute('aria-labelledby',titleElement.id);
+      const count=document.createElement('span');count.className='count-badge';heading.append(titleElement,count);
+      const help=document.createElement('p');help.className='order-stage-help';help.textContent=t(description);
+      const contents=document.createElement('div');contents.className='order-stage-list';
+      const placeholder=document.createElement('p');placeholder.className='order-stage-empty';placeholder.textContent=t(empty);
+      section.append(heading,help,contents,placeholder);list.append(section);stages.set(state,contents);
+    }
     const customerGroups=new Map();
     for(const {order} of groupedCustomerOrders(data.orders || [])){
       const customer=customerKey(order.customer);
-      if(!customerGroups.has(customer)){
+      const stage=order.status==='cancelled'?'cancelled':order.kind==='preorder'?'pending':'ready';
+      const groupKey=stage+':'+customer;
+      if(!customerGroups.has(groupKey)){
         const group=document.createElement('section');group.className='order-customer-group';
-        const heading=document.createElement('h3');heading.textContent=order.customer.trim().replace(/\s+/g,' ');
+        const heading=document.createElement('h4');heading.textContent=order.customer.trim().replace(/\s+/g,' ');
         const orders=document.createElement('div');orders.className='customer-orders';
-        group.append(heading,orders);list.append(group);customerGroups.set(customer,orders);
+        group.append(heading,orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
       }
-      const group=customerGroups.get(customer);
+      const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer+' '+group.previousElementSibling.textContent;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
       const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.box?' · '+t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(number);
@@ -335,7 +359,7 @@
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
       const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
       const actions=document.createElement('div');actions.className='admin-selection-actions';
-      const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t(label);if(label==='Order annuleren')b.dataset.action='cancel';b.disabled=busy || Boolean(dirtyMode);b.addEventListener('click',fn);actions.append(b);};
+      const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t(label);if(label==='Order annuleren')b.dataset.action='cancel';if(label==='Order klaar')b.dataset.action='complete';b.disabled=busy || Boolean(dirtyMode);b.addEventListener('click',fn);actions.append(b);};
       if(order.status==='active'){
         add('Klantlabel',()=>printOrder(order,false));if(!order.pricingPending){add('Intern label',()=>printOrder(order,true));add('CSV voor Brother',()=>exportOrder(order));}
         if(current()?.status!=='closed'){
