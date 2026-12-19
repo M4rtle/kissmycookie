@@ -38,6 +38,13 @@ try{
   assert.equal(await page.locator('[data-stage=pending] .count-badge').textContent(),'2');
   assert.equal(await page.locator('[data-stage=ready] .count-badge').textContent(),'1');
   assert.equal(await page.locator('[data-stage=cancelled] .count-badge').textContent(),'1');
+  assert.equal(await page.locator('.order-customer-total').count(),2);
+  for(const stage of ['pending','ready']){
+    const total=page.locator(`[data-stage=${stage}] .order-customer-total`);
+    assert.match(await total.textContent(),/Totaal voor deze klant.*10,00/);
+    assert.match(await total.textContent(),/2 bestellingen in deze bakronde/);
+  }
+  assert.equal(await page.locator('[data-stage=cancelled] .order-customer-total').count(),0);
   await mkdir('research',{recursive:true});
   await page.screenshot({path:'research/orders-overview-desktop.png',fullPage:true});
   assert.equal(await page.locator('.order-card h3').count(),0);
@@ -49,6 +56,7 @@ try{
   assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 van 2 bestellingen','1 van 1 bestellingen','2 van 2 bestellingen']);
   await page.locator('#order-search').fill('3');
   assert.deepEqual(await page.locator('.order-card:visible .order-position').allTextContents(),['2 van 2 bestellingen']);
+  assert.match(await page.locator('.order-customer-total:visible').textContent(),/10,00/);
   await page.locator('#order-search').fill('');
   await page.selectOption('#order-filter','cancelled');
   assert.equal(await page.locator('.order-customer-group:visible').count(),1);
@@ -84,6 +92,7 @@ try{
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
   await page.reload();await page.locator('.order-position').first().waitFor();
   assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 sur 1 commandes','1 sur 1 commandes']);
+  assert.equal(await page.locator('.order-customer-total').count(),0);
   await db.prepare("UPDATE wishlist_rounds SET stock_json=? WHERE id='first-round'").bind(JSON.stringify([{product:'macaron:speculaas',quantity:10,available:true}])).run();
   await page.locator('[data-language=nl]').click();
   page.once('dialog',dialog=>dialog.accept());
@@ -104,6 +113,15 @@ try{
   await page.reload();await page.locator('[data-stage=pending] .order-card').first().waitFor();
   assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4').allTextContents(),['Joke Tanghe','Zoë Van Den Berg',"Anne-Marie O'Neill",'Élise D’Haene']);
   assert.equal(await page.locator('[data-stage=pending] .order-customer-group').first().locator('.order-card').count(),2);
+  assert.match(await page.locator('.order-customer-total').textContent(),/10,00/);
+  variantsOrders[2].pricingPending=true;
+  await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
+  await page.reload();await page.locator('.order-customer-total').waitFor();
+  assert.match(await page.locator('.order-customer-total').textContent(),/5,00.*Onvolledig totaal/);
+  variantsOrders[2].pricingPending=false;variantsOrders[2].priceEstimate=true;
+  await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
+  await page.reload();await page.locator('.order-customer-total').waitFor();
+  assert.match(await page.locator('.order-customer-total').textContent(),/10,00.*Inclusief prijsinschattingen/);
   await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
   assert.equal(await page.locator('#order-customer').inputValue(),'Joke Tanghe');
   assert.deepEqual(errors,[]);

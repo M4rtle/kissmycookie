@@ -1,5 +1,9 @@
 (() => {
   const rows=[
+    ['Totaal voor deze klant','Total for this customer','Total pour ce client'],
+    ['{count} bestellingen in deze bakronde','{count} orders in this baking round','{count} commandes dans cette fournée'],
+    ['Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.','Incomplete total: orders without a complete price are excluded.','Total incomplet : les commandes sans prix complet sont exclues.'],
+    ['Inclusief prijsinschattingen.','Includes estimated prices.','Estimations de prix comprises.'],
     ['Nog te verwerken','To process','À préparer'],['Klaar','Ready','Prêtes'],
     ['Deze bestellingen moeten nog gemaakt worden.','These orders still need to be made.','Ces commandes doivent encore être préparées.'],
     ['Gemaakt en van de voorraad afgetrokken.','Made and deducted from stock.','Préparées et déduites du stock.'],

@@ -347,6 +347,14 @@
       const placeholder=document.createElement('p');placeholder.className='order-stage-empty';placeholder.textContent=t(empty);
       section.append(heading,help,contents,placeholder);list.append(section);stages.set(state,contents);
     }
+    const customerTotals=new Map();
+    for(const order of active){
+      const customer=customerKey(order.customer);
+      if(!customerTotals.has(customer))customerTotals.set(customer,{count:0,cents:0,pending:false,estimate:false});
+      const total=customerTotals.get(customer);total.count++;
+      if(order.pricingPending)total.pending=true;
+      else {total.cents+=order.items.reduce((sum,item)=>sum+item.quantity*item.unitCents,0);total.estimate ||= Boolean(order.priceEstimate);}
+    }
     const customerGroups=new Map();
     for(const {order} of groupedCustomerOrders(data.orders || [])){
       const customer=customerKey(order.customer);
@@ -356,10 +364,19 @@
         const group=document.createElement('section');group.className='order-customer-group';
         const heading=document.createElement('h4');heading.textContent=order.customer.trim().replace(/\s+/g,' ');
         const orders=document.createElement('div');orders.className='customer-orders';
-        group.append(heading,orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
+        group.append(heading);
+        const total=customerTotals.get(customer);
+        if(stage!=='cancelled' && total?.count>1){
+          const summary=document.createElement('p');summary.className='order-customer-total';
+          const amount=document.createElement('strong');amount.textContent=t('Totaal voor deze klant')+': '+money(total.cents);summary.append(amount);
+          const scope=document.createElement('span');scope.textContent=t('{count} bestellingen in deze bakronde',{count:total.count});summary.append(scope);
+          if(total.pending || total.estimate){const note=document.createElement('span');note.textContent=t(total.pending?'Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.':'Inclusief prijsinschattingen.');summary.append(note);}
+          group.append(summary);
+        }
+        group.append(orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
       }
       const group=customerGroups.get(groupKey);
-      const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer+' '+group.previousElementSibling.textContent;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
+      const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
       const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.box?' · '+t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(number);
       const position=customerOrderLabel(order);if(position){const badge=document.createElement('p');badge.className='order-position';badge.textContent=position;name.append(badge);}
