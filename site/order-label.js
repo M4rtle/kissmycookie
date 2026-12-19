@@ -25,7 +25,8 @@
     else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
     const sizePage=()=>{
       fitCustomer();
-      const length=Math.max(25,Math.ceil(host.getBoundingClientRect().height*25.4/96*10)/10);
+      // Keep the feed length greater than the roll width to prevent automatic landscape printing.
+      const length=Math.max(63,Math.ceil(host.getBoundingClientRect().height*25.4/96*10)/10);
       document.styleSheets[0].cssRules[0].style.setProperty('size','62mm '+length+'mm');
     };
     const imagesReady=Promise.all([...host.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
