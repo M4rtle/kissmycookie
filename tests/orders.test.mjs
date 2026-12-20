@@ -128,3 +128,36 @@ test('ready action leaves preorders and stock untouched on missing or insufficie
   await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
   assert.equal((await call('orders','PUT',ready)).status,409);db.close();
 });
+
+
+test('batch print status is private, atomic, versioned and does not change stock',async()=>{
+  const {db,call,admin,body}=await fixture();
+  await call('orders','PUT',{...body,kind:'preorder'});
+  let data=await admin();
+  const labels=[{id:body.id,updatedAt:data.orders[0].updatedAt}];
+  const mark={round:body.round,labels};
+  assert.equal((await call('orders','POST',mark,{})).status,401);
+  assert.equal((await call('orders','POST',mark,{...auth,Origin:'https://evil.test'})).status,403);
+  for(const invalid of [[],[...labels,...labels],[null],[{}]])assert.equal((await call('orders','POST',{...mark,labels:invalid})).status,400);
+  assert.equal((await call('orders','POST',{...mark,labels:[...labels,{id:crypto.randomUUID()}]})).status,409);
+  assert.equal((await admin()).orders[0].customerLabelPrintedAt,undefined);
+  assert.equal((await call('orders','POST',mark)).status,200);
+  data=await admin();const printedAt=data.orders[0].customerLabelPrintedAt;
+  assert.ok(printedAt);assert.equal(data.stock.items[0].quantity,10);
+  assert.equal((await call('orders','POST',mark)).status,200,'safe retry and reprint');
+  data=await admin();
+  assert.equal((await call('orders','PUT',{...body,kind:'preorder',revision:data.stock.revision})).status,200);
+  data=await admin();assert.ok(data.orders[0].customerLabelPrintedAt,'unchanged label keeps status');
+  assert.equal((await call('orders','PUT',{...body,kind:'preorder',customer:'Andere Klant',revision:data.stock.revision})).status,200);
+  data=await admin();assert.equal(data.orders[0].customerLabelPrintedAt,undefined,'edited label needs printing');
+  assert.equal((await call('orders','POST',mark)).status,409,'old preview cannot mark updated order');
+  const latest={round:body.round,labels:[{id:body.id,updatedAt:data.orders[0].updatedAt}]};
+  await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
+  assert.equal((await call('orders','POST',latest)).status,200,'closed rounds still allow printing');
+  const publicData=JSON.stringify(await (await call('selection')).json());
+  assert.ok(!publicData.includes('customerLabelPrintedAt'));assert.ok(!publicData.includes('Andere Klant'));
+  await db.prepare("UPDATE wishlist_rounds SET status='planned' WHERE id='first-round'").run();
+  data=await admin();await call('orders','PUT',{...body,action:'cancel',revision:data.stock.revision});
+  assert.equal((await call('orders','POST',latest)).status,409,'cancelled labels cannot be marked');
+  assert.equal((await admin()).stock.items[0].quantity,10);db.close();
+});

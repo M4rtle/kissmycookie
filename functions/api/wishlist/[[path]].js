@@ -396,6 +396,22 @@ export async function onRequest({request,env,waitUntil}) {
       const visitors = await db.prepare('SELECT COUNT(DISTINCT visitor_hash) AS count FROM wishlist_votes WHERE round_id=?').bind(selected || '').first();
       return json({rounds:roundRows.results.map(({stock_json,orders_json,...r})=>({...r,state:roundState(r,today)})),selected,counts:counts.results,visitors:visitors.count,selection:await selectionFor(selected),orders:JSON.parse(chosen?.orders_json || '[]'),unitPrices,stock:{items:chosen ? JSON.parse(chosen.stock_json) : [],revision:chosen?.stock_revision || 0}});
     }
+    if (path === '/api/wishlist/orders' && request.method === 'POST') {
+      let body; try { body = await bodyOf(request,262144); } catch { return json({error:'body'},400); }
+      if (typeof body?.round!=='string' || !Array.isArray(body.labels) || !body.labels.length || body.labels.length>500 ||
+          body.labels.some(label=>typeof label?.id!=='string') || new Set(body.labels.map(label=>label.id)).size!==body.labels.length) return json({error:'body'},400);
+      const round=await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
+      if(!round)return json({error:'round_changed'},409);
+      const orders=JSON.parse(round.orders_json),now=new Date().toISOString();
+      for(const label of body.labels){
+        const order=orders.find(order=>order.id===label.id);
+        if(!order || order.status!=='active' || (order.updatedAt || null)!==(label.updatedAt || null))return json({error:'order_changed'},409);
+        order.customerLabelPrintedAt=now;
+      }
+      const result=await db.prepare('UPDATE wishlist_rounds SET orders_json=?,stock_revision=stock_revision+1 WHERE id=? AND stock_revision=? AND revision=?')
+        .bind(JSON.stringify(orders),body.round,round.stock_revision,round.revision).run();
+      return result.meta.changes ? json({ok:true,printedAt:now}) : json({error:'stock_changed'},409);
+    }
     if (path === '/api/wishlist/orders' && request.method === 'PUT') {
       let body; try { body = await bodyOf(request,8192); } catch { return json({error:'body'},400); }
       if (typeof body?.round !== 'string' || !validRevision(body.revision) || !validRevision(body.roundRevision) ||
@@ -434,6 +450,7 @@ export async function onRequest({request,env,waitUntil}) {
       else {
         const order={id:body.id,number:old?.number || today.replaceAll('-','')+'-'+body.id.slice(0,8).toUpperCase(),customer:body.customer.trim(),
           items:body.items.map(({product,quantity,unitCents})=>({product,quantity,unitCents})),kind,status:'active',createdAt:old?.createdAt || now,updatedAt:now};
+        if(old?.customerLabelPrintedAt && old.customer===order.customer && JSON.stringify(old.items)===JSON.stringify(order.items))order.customerLabelPrintedAt=old.customerLabelPrintedAt;
         if(old?.completedAt && kind==='stock') order.completedAt=old.completedAt;
         if(old?.source==='website') Object.assign(order,{source:'website',submission:old.submission,pricingPending:false},old.group?{group:old.group,box:old.box}:{});
         if(old) orders[orders.indexOf(old)]=order; else orders.push(order);

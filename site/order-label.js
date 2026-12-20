@@ -1,41 +1,67 @@
 (() => {
-  const host=document.querySelector('#label');
+  const container=document.querySelector('#label');
   try {
     const token=location.hash.slice(1),key='kmc-label-'+token;
     const payload=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key);history.replaceState(null,'',location.pathname);
-    if(!payload?.order)throw new Error();
+    const labels=payload?.labels || (payload?.order?[payload]:[]);if(!labels.length)throw new Error();
     document.documentElement.lang=payload.language;
-    const {order,internal,items}=payload;
-    const append=(tag,text,cls,parent=host)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
-    const header=append('header','','label-header');
-    const details=append('div','','label-details',header);
-    const customer=append('h1',order.customer,'',details);
-    if(!internal){
-      const quantity=items.reduce((sum,item)=>sum+item.quantity,0);
-      const macarons=items.length>0 && items.every(item=>item.product?.startsWith('macaron:'));
-      const language=(payload.language || 'nl').split('-')[0];
-      const unit=macarons ? (quantity===1?'macaron':'macarons') : ({nl:quantity===1?'stuk':'stuks',en:quantity===1?'item':'items',fr:quantity===1?'pièce':'pièces'}[language] || (quantity===1?'stuk':'stuks'));
-      append('p',quantity+' '+unit,'quantity',details);
-    }
-    if(payload.customerOrderLabel)append('p',payload.customerOrderLabel,'order-position',details);if(payload.boxLabel)append('p',payload.boxLabel,'box',details);
-    if(!internal){const logo=document.createElement('img');logo.src='/assets/logo-2026-transparent.webp';logo.alt='Kiss My Cookie';header.append(logo);}
-    const fitCustomer=()=>{customer.style.fontSize='';let size=parseFloat(getComputedStyle(customer).fontSize);while(customer.scrollWidth>customer.clientWidth && size>1){size-=0.5;customer.style.fontSize=size+'px';}};
-    fitCustomer();
-    if(internal){if(order.priceEstimate)append('p',payload.priceLabel || 'Prijsinschatting');append('p',new Intl.NumberFormat(payload.language,{style:'currency',currency:'EUR'}).format(items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100),'total');}
-    else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
-    const sizePage=()=>{
+    const language=payload.language || 'nl';
+    const copy={nl:['Afdrukken / opslaan als PDF','Labels zijn afgedrukt','Afdrukstatus opgeslagen. Je kunt dit venster sluiten.','Opslaan mislukt. Houd het orderoverzicht open, sla eventuele wijzigingen op en probeer opnieuw.','Bevestig pas nadat alle labels werkelijk zijn afgedrukt.','Brother QL · 62 mm · 100% · geen kop- of voettekst. Schakel automatisch afsnijden na elke pagina in. Alle labels vormen één afdrukopdracht.'],en:['Print / save as PDF','Labels have been printed','Print status saved. You can close this window.','Saving failed. Keep the order overview open, save any changes and try again.','Confirm only after all labels have actually been printed.','Brother QL · 62 mm · 100% · no headers or footers. Enable automatic cutting after every page. All labels form one print job.'],fr:['Imprimer / enregistrer en PDF','Les étiquettes sont imprimées','Statut enregistré. Vous pouvez fermer cette fenêtre.','Échec. Gardez la liste des commandes ouverte, enregistrez les modifications et réessayez.','Confirmez uniquement après impression de toutes les étiquettes.','Brother QL · 62 mm · 100 % · sans en-tête ni pied de page. Activez la coupe automatique après chaque page. Toutes les étiquettes forment un seul travail d’impression.']}[language.split('-')[0]];
+    document.querySelector('#print').textContent=copy[0];document.querySelector('#confirm-print').textContent=copy[1];document.querySelector('#print-help').textContent=copy[5];
+    document.querySelector('#confirm-help').textContent=copy[4];
+    document.querySelector('#confirm-print').hidden=labels.some(label=>label.internal);
+    document.querySelector('#confirm-help').hidden=labels.some(label=>label.internal);
+    const fitters=[];
+    for(const label of labels){
+      const {order,internal,items}=label;
+      const host=document.createElement('article');host.className='label';container.append(host);
+      const append=(tag,text,cls,parent=host)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
+      const header=append('header','','label-header');
+      const details=append('div','','label-details',header);
+      const customer=append('h1',order.customer,'',details);
+      if(!internal){
+        const quantity=items.reduce((sum,item)=>sum+item.quantity,0);
+        const macarons=items.length>0 && items.every(item=>item.product?.startsWith('macaron:'));
+        const language=(payload.language || 'nl').split('-')[0];
+        const unit=macarons ? (quantity===1?'macaron':'macarons') : ({nl:quantity===1?'stuk':'stuks',en:quantity===1?'item':'items',fr:quantity===1?'pièce':'pièces'}[language] || (quantity===1?'stuk':'stuks'));
+        append('p',quantity+' '+unit,'quantity',details);
+      }
+      if(label.customerOrderLabel)append('p',label.customerOrderLabel,'order-position',details);if(label.boxLabel)append('p',label.boxLabel,'box',details);
+      if(!internal){const logo=document.createElement('img');logo.src='/assets/logo-2026-transparent.webp';logo.alt='Kiss My Cookie';header.append(logo);}
+      const fitCustomer=()=>{customer.style.fontSize='';let size=parseFloat(getComputedStyle(customer).fontSize);while(customer.scrollWidth>customer.clientWidth && size>1){size-=0.5;customer.style.fontSize=size+'px';}};
       fitCustomer();
+      if(internal){if(order.priceEstimate)append('p',label.priceLabel || 'Prijsinschatting');append('p',new Intl.NumberFormat(payload.language,{style:'currency',currency:'EUR'}).format(items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100),'total');}
+      else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
+      fitters.push(fitCustomer);
+    }
+    const sizePage=()=>{
+      fitters.forEach(fit=>fit());
       // Keep the feed length greater than the roll width to prevent automatic landscape printing.
-      const length=Math.max(63,Math.ceil(host.getBoundingClientRect().height*25.4/96*10)/10);
+      const length=Math.max(63,Math.ceil(Math.max(...[...container.querySelectorAll('.label')].map(label=>label.getBoundingClientRect().height))*25.4/96*10)/10);
       document.styleSheets[0].cssRules[0].style.setProperty('size','62mm '+length+'mm');
+      document.documentElement.style.setProperty('--label-length',length+'mm');
     };
-    const imagesReady=Promise.all([...host.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+    const imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
     imagesReady.then(sizePage);
     window.addEventListener('beforeprint',sizePage);
     document.querySelector('#print').addEventListener('click',async()=>{
       await imagesReady;
       sizePage();
       window.print();
+      document.querySelector('#confirm-print').disabled=false;
     });
-  }catch{host.textContent='Open het label opnieuw vanuit de order. / Reopen the label from the order.';document.querySelector('#print').disabled=true;}
+    let replyTimeout;
+    document.querySelector('#confirm-print').addEventListener('click',()=>{
+      const button=document.querySelector('#confirm-print');
+      if(!window.opener || window.opener.closed){document.querySelector('#print-status').textContent=copy[3];return;}
+      button.disabled=true;document.querySelector('#print-status').textContent='';
+      window.opener.postMessage({type:'kmc:labels-printed',token},location.origin);
+      replyTimeout=setTimeout(()=>{button.disabled=false;document.querySelector('#print-status').textContent=copy[3];},15000);
+    });
+    window.addEventListener('message',event=>{
+      if(event.origin!==location.origin || event.source!==window.opener || event.data?.type!=='kmc:labels-saved' || event.data.token!==token)return;
+      clearTimeout(replyTimeout);document.querySelector('#confirm-print').disabled=Boolean(event.data.ok);
+      document.querySelector('#print-status').textContent=copy[event.data.ok?2:3];
+    });
+  }catch{container.textContent='Open het label opnieuw vanuit de order. / Reopen the label from the order.';document.querySelector('#print').disabled=true;}
 })();

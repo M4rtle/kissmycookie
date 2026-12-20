@@ -1,5 +1,14 @@
 (() => {
   const rows=[
+    ["Klantlabel selecteren","Select customer label","Sélectionner l’étiquette client"],
+    ["Klantlabel afgedrukt","Customer label printed","Étiquette client imprimée"],
+    ["Klantlabel nog niet afgedrukt","Customer label not yet printed","Étiquette client pas encore imprimée"],
+    ["Klantlabel opnieuw afdrukken","Reprint customer label","Réimprimer l’étiquette client"],
+    ["Alle zichtbare labels selecteren","Select all visible labels","Sélectionner toutes les étiquettes visibles"],
+    ["Geselecteerde klantlabels afdrukken","Print selected customer labels","Imprimer les étiquettes client sélectionnées"],
+    ["Alle zichtbare klantlabels afdrukken","Print all visible customer labels","Imprimer toutes les étiquettes client visibles"],
+    ["{n} van {count} labels geselecteerd","{n} of {count} labels selected","{n} sur {count} étiquettes sélectionnées"],
+    ["Eén afdrukopdracht, één pagina per label. Brother QL: automatisch afsnijden na elke pagina inschakelen.","One page per label, one print job. Brother QL: enable automatic cutting after every page.","Une page par étiquette, un seul travail d’impression. Brother QL : activez la coupe automatique après chaque page."],
     ['Totaal voor deze klant','Total for this customer','Total pour ce client'],
     ['{count} bestellingen in deze bakronde','{count} orders in this baking round','{count} commandes dans cette fournée'],
     ['Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.','Incomplete total: orders without a complete price are excluded.','Total incomplet : les commandes sans prix complet sont exclues.'],

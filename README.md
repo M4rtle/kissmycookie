@@ -148,6 +148,24 @@ npx wrangler d1 execute kissmycookie-wishlist --remote --file=migrations/0003_ro
 
 ### Orders en labels (uitbreiding november 2026)
 
+In **Orders** kun je klantlabels aanvinken of alle zichtbare labels samen afdrukken.
+Zoekopdracht en filter bepalen welke labels zichtbaar zijn; geannuleerde orders
+worden overgeslagen. De labels openen samen in één venster en gaan met één
+afdrukactie als één opdracht naar de printer. Elk label krijgt een eigen pagina
+van 62 mm breed. Schakel in de Brother QL-driver **automatisch afsnijden na elke
+pagina** in (schaal 100%, geen kop- of voettekst).
+
+Bevestig na de volledige afdruk één keer **Labels zijn afgedrukt** in het
+labelvenster, terwijl het orderoverzicht open blijft. De browser kan de fysieke
+afdruk en het snijmechanisme niet controleren. De status wordt bij de orders
+opgeslagen en blijft zichtbaar op andere toestellen. Opnieuw afdrukken blijft
+mogelijk. Een gewijzigde klantnaam of gewijzigde artikelen wissen de oude
+afdrukindicatie. Een verouderd labelvenster kan een gewijzigde order niet als
+afgedrukt markeren. Er is geen nieuwe databasemigratie nodig.
+
+Controle: `node --test tests/orders.test.mjs tests/public-preorders.test.mjs` en
+`node tests/batch-labels-ui.mjs` (Playwright beschikbaar via `NODE_PATH`).
+
 De opvolgapp heeft afzonderlijke tabbladen **Bakronde**, **Voorraad** en **Orders**.
 De rondekeuze geldt voor alle tabbladen. Orders bevatten een klantnaam, automatisch
 ordernummer en artikelen met aantallen en stukprijzen in euro. De totaalprijs wordt
