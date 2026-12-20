@@ -44,26 +44,28 @@ try{
   const simulate=async target=>target.evaluate(()=>{
     document.body.classList.add('bpac-extension-installed');
     window.nativeCalls=[];window.nativeLabels=[];window.nativeLayouts=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;window.nativeShrink=false;
-    let fields={},lastMethod,bodyHeight=50,fontPoint=100;
+    const start={0:[113,198],1:[320,150],2:[560,140],4:[113,340]};let fields={},boxes={},lastMethod,fontPoint=100;window.nativeBoxes=[];window.nativeStuck=false;
     document.addEventListener('bpac_send',event=>{
       const command=event.detail;lastMethod=command.method;window.nativeCalls.push(command);
       if(window.nativeNoReply)return;
       const reply={connect:true,ret:true};
       if(command.method===window.nativeFailure)reply.ret=false;
       if(command.method==='IDocument::PrintOut' && window.nativeFailAt===window.nativeLabels.length+1)reply.ret=false;
-      if(command.method==='IDocument::Open'){fields={};bodyHeight=50;fontPoint=100;}
-      if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2,separator:3}[command.name]);
+      if(command.method==='IDocument::Open'){fields={};boxes=Object.fromEntries(Object.entries(start).map(([p,[y,height]])=>[p,{y,height}]));fontPoint=100;}
+      if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2,separator:3,logo:4}[command.name]);
       if(command.method==='IDocument::GetObject' && command.name==='separator')reply.ret=false;
-      if(command.method==='IObject::GetWidth')reply.width=540;
-      if(command.method==='IObject::SetHeight')bodyHeight=command.height;
-      if(command.method==='IObject::GetHeight')reply.height=bodyHeight;
+      if(command.method==='IObject::GetWidth')reply.width=1531;
+      if(command.method==='IObject::SetY' && !window.nativeStuck)boxes[command.p].y=command.Y;
+      if(command.method==='IObject::GetY')reply.Y=boxes[command.p].y;
+      if(command.method==='IObject::SetHeight')boxes[command.p].height=command.height;
+      if(command.method==='IObject::GetHeight')reply.height=boxes[command.p].height;
       if(command.method==='IObject::GetFontMaxPoint')reply.point=fontPoint;
       if(command.method==='IObject::SetFontMaxPoint')fontPoint=command.point;
       if(command.method==='IObject::SetText'){fields[command.p]=command.text;if(command.p===2 && window.nativeShrink)fontPoint=10;}
       if(command.method==='IObject::GetText')reply.text=fields[command.p];
       if(command.method==='IDocument::GetImageData')reply.image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
       if(command.method==='IDocument::GetLength')reply.length=200+(fields[2]||'').split('\r\n').length*40;
-      if(command.method==='IDocument::PrintOut' && reply.ret){window.nativeLabels.push({...fields});window.nativeLayouts.push(bodyHeight);}
+      if(command.method==='IDocument::PrintOut' && reply.ret){window.nativeLabels.push({...fields});window.nativeLayouts.push(boxes[2].height);window.nativeBoxes.push(structuredClone(boxes));}
       const respond=()=>{
         document.dispatchEvent(new CustomEvent(command.method,{detail:reply}));
         if(command.method==='IDocument::Close')setTimeout(()=>document.dispatchEvent(new CustomEvent(lastMethod,{detail:{connect:false,method:lastMethod}})),0);
@@ -89,13 +91,19 @@ try{
   assert.deepEqual(printed.labels.map(label=>label[1]),['5 macarons + 4 sweets','5 macarons','4 sweets']);
   assert.ok(!printed.labels[2][2].includes('Macaron'));
   assert.ok(!printed.labels.some(label=>label[2].includes('€')));
-  assert.ok(printed.labels.every(label=>/^\u2014{10,}\r\n/.test(label[2])),'every label prints the separator above its items');
+  assert.ok(printed.labels.every(label=>/\r\n\u2014{10,}$/.test(label[2])),'every label prints the separator below its items');
+  for(const [index,box] of (await popup.evaluate(()=>window.nativeBoxes)).entries()){
+    const textEnd=box[2].y+printed.labels[index][2].split('\r\n').length*100*1.15;
+    assert.equal(box[2].y,113,'items start at the top margin');
+    assert.ok(box[0].y>=textEnd && box[4].y>=textEnd && box[0].y<textEnd+80,'name and logo follow directly below the items');
+    assert.equal(box[1].y-box[0].y,207,'name and totals keep their distance');
+  }
   assert.match(printed.labels[0][2],/Macarons\r\n\u2002\u2002/);assert.match(printed.labels[0][2],/Sweets\r\n\u2002\u2002/);
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::Open').length,6,'every preflight and printed label uses a fresh template');
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::PrintOut').length,3);
   assert.equal(printed.calls.filter(call=>call.method==='IObject::GetText').length,18,'all named fields are read back before print submission');
-  assert.ok(printed.calls.filter(call=>call.method==='IDocument::GetObject').every(call=>['customer','quantity','body'].includes(call.name)),'a drawing is not required as a mutable text field');
+  assert.ok(printed.calls.filter(call=>call.method==='IDocument::GetObject').every(call=>['customer','quantity','body','logo'].includes(call.name)),'the drawn separator is never required');
   const heights=await popup.evaluate(()=>window.nativeLayouts);
   assert.ok(heights[0]>heights[1] && heights[0]>heights[2] && heights.every(height=>height>50),'the text box grows for each label while preserving readable font size: '+JSON.stringify(heights));
   assert.ok(printed.calls.filter(call=>call.method==='IObject::SetFontMaxPoint').every(call=>call.point===100),'font values retain their native template unit instead of assuming CSS points');
@@ -116,6 +124,9 @@ try{
   popup=await open();await simulate(popup);await popup.evaluate(()=>{window.nativeShrink=true;});
   await popup.locator('#brother-print').click();await popup.getByText(/b-PAC verkleint de artikeltekst nog/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'font shrinkage fails preflight before sending paper');await popup.close();
+  popup=await open();await simulate(popup);await popup.evaluate(()=>{window.nativeStuck=true;});
+  await popup.locator('#brother-print').click();await popup.getByText(/kon niet op leesbare grootte/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'an object that cannot move never prints overlapping text');await popup.close();
   popup=await open();await simulate(popup);await popup.locator('#label-layout').selectOption('both');
   await popup.evaluate(()=>{window.nativeFailAt=2;});await popup.locator('#brother-print').click();await popup.getByText(/De afdrukopdracht is onderbroken/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),1,'a partially failed batch stops without retries');

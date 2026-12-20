@@ -48,6 +48,8 @@
           for(const item of group.items)append('li',item.quantity+' × '+item.name,'',ul);
         }
       }
+      // Customer labels list the items first; name, totals and logo close the label.
+      if(!internal){host.classList.add('items-first');host.append(header);}
       fitters.push(fitCustomer);
     }
     imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
@@ -79,13 +81,16 @@
     };
     renderLabels();
     layout.addEventListener('change',renderLabels);
-    window.KMCLabelPage={language,internal,getBrotherFields:()=>[...container.querySelectorAll('.label')].map(host=>({
-      customer:host.querySelector('h1').textContent,
-      quantity:host.querySelector('.quantity')?.textContent || '',
-      // The rule sits where the on-screen label draws the header's bottom border.
-      body:[...[...host.querySelectorAll('.order-position,.box')].map(node=>node.textContent),model.rule,
-        ...[...host.querySelectorAll('.price-label,.item-category,li,.total')].map(node=>(node.matches('li')?'\u2002\u2002':'')+node.textContent)].join('\r\n')
-    }))};
+    window.KMCLabelPage={language,internal,getBrotherFields:()=>[...container.querySelectorAll('.label')].map(host=>{
+      const itemsFirst=host.classList.contains('items-first');
+      const customer=host.querySelector('h1').textContent,quantity=host.querySelector('.quantity')?.textContent || '';
+      const positions=[...host.querySelectorAll('.order-position,.box')].map(node=>node.textContent);
+      const content=[...host.querySelectorAll('.price-label,.item-category,li,.total')].map(node=>(node.matches('li')?'\u2002\u2002':'')+node.textContent);
+      // The rule sits where the on-screen label draws the header's border.
+      return itemsFirst
+        ?{customer,quantity:[quantity,...positions].join('\r\n'),body:[...content,model.rule].join('\r\n'),itemsFirst}
+        :{customer,quantity,body:[...positions,model.rule,...content].join('\r\n'),itemsFirst};
+    })};
     window.addEventListener('beforeprint',sizePage);
     document.querySelector('#print').addEventListener('click',async()=>{
       await imagesReady;

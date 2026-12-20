@@ -99,10 +99,11 @@ try{
   assert.ok(Math.max(...sizes.map(size=>size.height))>Math.min(...sizes.map(size=>size.height))+50,'a short label in the same print job keeps its own shorter page length');
   await popup.emulateMedia({media:'print'});
   const margins=await popup.locator('.label').evaluateAll(labels=>labels.map(label=>{
-    const bounds=label.getBoundingClientRect(),header=label.querySelector('header').getBoundingClientRect(),last=label.querySelector('li:last-child').getBoundingClientRect();
-    return {top:header.top-bounds.top,bottom:bounds.bottom-last.bottom};
+    const bounds=label.getBoundingClientRect(),first=label.querySelector('.label-item-group li').getBoundingClientRect(),header=label.querySelector('header').getBoundingClientRect(),last=label.querySelector('.label-item-group:last-of-type li:last-child').getBoundingClientRect();
+    return {top:first.top-bounds.top,bottom:bounds.bottom-header.bottom,order:header.top-last.bottom};
   }));
   assert.ok(margins.every(margin=>Math.abs(margin.top-4*96/25.4)<1 && margin.bottom>=4*96/25.4-1 && margin.bottom<4*96/25.4+3),'print content has only the intended 4 mm top and bottom padding');
+  assert.ok(margins.every(margin=>margin.order>0),'items come before the name and logo');
   const repeatedPdf=await popup.pdf({preferCSSPageSize:true});
   assert.deepEqual(pageSizes(repeatedPdf),sizes,'reopening print does not grow the label lengths');
   await popup.close();

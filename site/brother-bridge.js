@@ -36,17 +36,42 @@
     if(!/^[A-Za-z]:\\[^\r\n]+\.lbx$/i.test(settings.template))throw error('template');
     if(!settings.printer.trim())throw error('printer');
   }
-  async function fill(settings,fields){
+  async function getObject(name){
+    const result=await request('IDocument::GetObject',{name}).catch(cause=>{if(cause.code==='operation'){cause.code='templateField';cause.field=name;}throw cause;});
+    const p=Number(result.p);
+    if(result.p===undefined || result.p===null || !Number.isInteger(p) || p<0)throw Object.assign(error('templateField'),{field:name});
+    return p;
+  }
+  async function number(method,p,key){
+    const value=Number((await request(method,{p}))[key]);
+    if(!Number.isFinite(value))throw error('templateLayout');
+    return value;
+  }
+  // The template has the name on top. Put the items there and move the name,
+  // totals and logo below them, keeping their distances. Units stay native.
+  async function putItemsFirst(handles,textHeight,gap){
+    const logo=await getObject('logo'),top=await number('IObject::GetY',handles.customer,'Y');
+    const moves=[[handles.body,top]];
+    for(const p of [handles.customer,handles.quantity,logo])moves.push([p,Math.ceil(await number('IObject::GetY',p,'Y')+textHeight+gap)]);
+    for(const [p,Y] of moves){
+      document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetY',p,Y}}));
+      if(Math.abs(await number('IObject::GetY',p,'Y')-Y)>2)throw error('templateLayout');
+    }
+  }
+  async function fill(settings,{itemsFirst=false,...fields}){
+    const handles={};let textHeight=0,gap=0;
     await request('IDocument::Open',{filePath:settings.template}).catch(cause=>{if(cause.code==='operation')cause.code='templateOpen';throw cause;});
     try{
       await request('IDocument::SetPrinter',{name:settings.printer,fit:false}).catch(cause=>{if(cause.code==='operation')cause.code='printer';throw cause;});
-      // Only mutable text fields need native handles. A drawing such as the
-      // separator is rendered by the template and must not block submission.
       for(const [name,text] of Object.entries(fields)){
-        const result=await request('IDocument::GetObject',{name}).catch(cause=>{if(cause.code==='operation'){cause.code='templateField';cause.field=name;}throw cause;});
-        const p=Number(result.p);
-        if(result.p===undefined || result.p===null || !Number.isInteger(p) || p<0)throw Object.assign(error('templateField'),{field:name});
+        const p=handles[name]=await getObject(name);
         let value=text;
+        const lines=text.split('\r\n').length;
+        if(name==='quantity' && lines>1){
+          const height=Math.ceil(await number('IObject::GetHeight',p,'height')*lines);
+          document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetHeight',p,height}}));
+          if(await number('IObject::GetHeight',p,'height')<height-2)throw error('templateLayout');
+        }
         if(name==='body'){
           const font=await request('IObject::GetFontMaxPoint',{p}),point=Number(font.point);
           if(!Number.isFinite(point) || point<=0)throw error('templateFont');
@@ -56,6 +81,7 @@
           if(!Number.isFinite(width) || width<=0)throw error('templateLayout');
           // Width and height use the same native units, so scale by their ratio
           // rather than assuming pixels, points or tenths of a millimetre.
+          textHeight=width*layout.textRatio;gap=width*.015;
           const height=Math.ceil(width*layout.heightRatio);
           document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetHeight',p,height}}));
           const resized=await request('IObject::GetHeight',{p});
@@ -75,6 +101,7 @@
         const normalized=value=>String(value ?? '').replace(/\r\n?/g,'\n');
         if(normalized(saved.text)!==normalized(value))throw Object.assign(error('templateWrite'),{field:name});
       }
+      if(itemsFirst)await putItemsFirst(handles,textHeight,gap);
       return await request('IDocument::GetLength');
     }catch(cause){if(!uncertain)await request('IDocument::Close').catch(()=>{});throw cause;}
   }

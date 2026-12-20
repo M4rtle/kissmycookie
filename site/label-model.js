@@ -33,7 +33,9 @@
       }
       lines.push(line);
     }
-    return {text:lines.join('\r\n'),lines:lines.length,heightRatio:((lines.length+.5)*(10*96/72)*1.3)/width};
+    return {text:lines.join('\r\n'),lines:lines.length,heightRatio:((lines.length+.5)*(10*96/72)*1.3)/width,
+      // Arial's own line pitch: where the text really ends, without the frame's slack.
+      textRatio:(lines.length*(10*96/72)*1.17)/width};
   }
   window.KMCLabelModel={counts,summary,showBox,groups,expand,bodyLayout,rule,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
 })();
