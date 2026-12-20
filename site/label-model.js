@@ -5,6 +5,11 @@
   const isMacaron=item=>item.product?.startsWith('macaron:');
   function counts(items){return items.reduce((result,item)=>{result[isMacaron(item)?'macarons':'sweets']+=item.quantity;return result;},{macarons:0,sweets:0});}
   function summary(items,lang){const copy=language(lang),n=counts(items);return ['macarons','sweets'].filter(key=>n[key]>0).map(key=>n[key]+' '+copy[n[key]===1?key.slice(0,-1):key]).join(' + ');}
+  function showBox(label){
+    if(!label.boxLabel)return false;
+    const position=label.customerOrderLabel?.match(/\d+/g);
+    return !position || position.length!==2 || Number(position[0])!==label.order.box?.index || Number(position[1])!==label.order.box?.count;
+  }
   function groups(items,lang){return ['macarons','sweets'].map(category=>({category,title:language(lang)[category==='macarons'?'Macarons':'Sweets'],items:items.filter(item=>isMacaron(item)===(category==='macarons')).map(item=>({...item,name:String(item.name || item.product).replace(/\s+\((?:Macaron|Cookies & sweets|Biscuits et douceurs)\)\s*$/i,'')}))})).filter(group=>group.items.length);}
   function expand(labels,layout){
     return labels.flatMap(label=>{
@@ -26,5 +31,5 @@
     }
     return {text:lines.join('\r\n'),lines:lines.length,heightRatio:((lines.length+.5)*(10*96/72)*1.3)/width};
   }
-  window.KMCLabelModel={counts,summary,groups,expand,bodyLayout,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
+  window.KMCLabelModel={counts,summary,showBox,groups,expand,bodyLayout,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
 })();

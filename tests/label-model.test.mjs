@@ -37,3 +37,8 @@ test('category headings replace repetitive suffixes while keeping meaningful nam
   assert.equal(result[0].title,'Macarons');assert.equal(result[0].items[0].name,'Pecan');
   assert.equal(result[1].title,'Sweets');assert.equal(result[1].items[0].name,'Brownie (vegan)');
 });
+test('identical customer and box numbering is shown only once',()=>{
+  for(const customerOrderLabel of ['1 van 3 bestellingen','1 of 3 orders','1 sur 3 commandes'])assert.equal(model.showBox({customerOrderLabel,boxLabel:'Doosje 1 van 3',order:{box:{index:1,count:3}}}),false);
+  assert.equal(model.showBox({customerOrderLabel:'2 van 4 bestellingen',boxLabel:'Doosje 1 van 3',order:{box:{index:1,count:3}}}),true);
+  assert.equal(model.showBox({boxLabel:'Doosje 1 van 3',order:{box:{index:1,count:3}}}),true);
+});
