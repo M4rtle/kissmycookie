@@ -48,6 +48,8 @@
         if(result.p===undefined || result.p===null || !Number.isInteger(p) || p<0)throw Object.assign(error('templateField'),{field:name});
         let value=text;
         if(name==='body'){
+          const font=await request('IObject::GetFontMaxPoint',{p}),point=Number(font.point);
+          if(!Number.isFinite(point) || point<=0)throw error('templateFont');
           const canvas=document.createElement('canvas'),context=canvas.getContext('2d');context.font='10pt Arial';
           const layout=window.KMCLabelModel.bodyLayout(text,line=>context.measureText(line).width);
           const size=await request('IObject::GetWidth',{p}),width=Number(size.width);
@@ -58,12 +60,17 @@
           document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetHeight',p,height}}));
           const resized=await request('IObject::GetHeight',{p});
           if(!Number.isFinite(Number(resized.height)) || Number(resized.height)<height-2)throw error('templateLayout');
-          await request('IObject::SetFontMaxPoint',{p,point:10});
+          // Keep the template's native font value. The SDK's numeric font unit
+          // must not be assumed to be the same as a CSS point value.
+          await request('IObject::SetFontMaxPoint',{p,point});
           value=layout.text;
+          document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetText',p,text:value}}));
+          const fitted=await request('IObject::GetFontMaxPoint',{p});
+          if(!Number.isFinite(Number(fitted.point)) || Number(fitted.point)<point*.95)throw error('templateFont');
         }
         // The SDK exposes Text as a fire-and-forget setter. Reading the same
         // object's Text immediately afterwards confirms native processing.
-        document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetText',p,text:value}}));
+        if(name!=='body')document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetText',p,text:value}}));
         const saved=await request('IObject::GetText',{p});
         const normalized=value=>String(value ?? '').replace(/\r\n?/g,'\n');
         if(normalized(saved.text)!==normalized(value))throw Object.assign(error('templateWrite'),{field:name});
@@ -78,6 +85,17 @@
   async function check(settings){
     validate(settings);
     return exclusive(async()=>{const result=await fill(settings,{customer:'Kiss My Cookie',quantity:'1 macaron',body:'1 × Proeflabel'});await request('IDocument::Close');return result;});
+  }
+  async function preview(settings,fields){
+    validate(settings);
+    return exclusive(async()=>{
+      await fill(settings,fields);
+      try{
+        const result=await request('IDocument::GetImageData',{type:4,width:620,height:0});
+        if(typeof result.image!=='string' || !/^data:image\/png;base64,[A-Za-z0-9+/=\r\n]+$/.test(result.image) || result.image.length>8000000)throw error('preview');
+        return result.image;
+      }finally{if(!uncertain)await request('IDocument::Close').catch(()=>{});}
+    });
   }
   async function print(settings,labels,onProgress=()=>{}){
     validate(settings);
@@ -109,5 +127,5 @@
       }
     });
   }
-  window.KMCBrother={available,check,print};
+  window.KMCBrother={available,check,preview,print};
 })();

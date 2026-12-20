@@ -19,7 +19,7 @@ try{
       return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
     }
     const name=url.pathname==='/opvolging'?'/opvolging.html':url.pathname;
-    try{await route.fulfill({contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'}[extname(name)]||'application/octet-stream',headers:name==='/order-label.html'?{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}:{},body:await readFile(resolve('site','.'+name))});}
+    try{await route.fulfill({contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'}[extname(name)]||'application/octet-stream',headers:name==='/order-label.html'?{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}:{},body:await readFile(resolve('site','.'+name))});}
     catch{await route.fulfill({status:404,body:''});}
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);
@@ -43,22 +43,25 @@ try{
   // Simulate only the documented Brother event protocol; no physical printer.
   const simulate=async target=>target.evaluate(()=>{
     document.body.classList.add('bpac-extension-installed');
-    window.nativeCalls=[];window.nativeLabels=[];window.nativeLayouts=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;
-    let fields={},lastMethod,bodyHeight=50;
+    window.nativeCalls=[];window.nativeLabels=[];window.nativeLayouts=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;window.nativeShrink=false;
+    let fields={},lastMethod,bodyHeight=50,fontPoint=100;
     document.addEventListener('bpac_send',event=>{
       const command=event.detail;lastMethod=command.method;window.nativeCalls.push(command);
       if(window.nativeNoReply)return;
       const reply={connect:true,ret:true};
       if(command.method===window.nativeFailure)reply.ret=false;
       if(command.method==='IDocument::PrintOut' && window.nativeFailAt===window.nativeLabels.length+1)reply.ret=false;
-      if(command.method==='IDocument::Open'){fields={};bodyHeight=50;}
+      if(command.method==='IDocument::Open'){fields={};bodyHeight=50;fontPoint=100;}
       if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2,separator:3}[command.name]);
       if(command.method==='IDocument::GetObject' && command.name==='separator')reply.ret=false;
       if(command.method==='IObject::GetWidth')reply.width=540;
       if(command.method==='IObject::SetHeight')bodyHeight=command.height;
       if(command.method==='IObject::GetHeight')reply.height=bodyHeight;
-      if(command.method==='IObject::SetText')fields[command.p]=command.text;
+      if(command.method==='IObject::GetFontMaxPoint')reply.point=fontPoint;
+      if(command.method==='IObject::SetFontMaxPoint')fontPoint=command.point;
+      if(command.method==='IObject::SetText'){fields[command.p]=command.text;if(command.p===2 && window.nativeShrink)fontPoint=10;}
       if(command.method==='IObject::GetText')reply.text=fields[command.p];
+      if(command.method==='IDocument::GetImageData')reply.image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
       if(command.method==='IDocument::GetLength')reply.length=200+(fields[2]||'').split('\r\n').length*40;
       if(command.method==='IDocument::PrintOut' && reply.ret){window.nativeLabels.push({...fields});window.nativeLayouts.push(bodyHeight);}
       const respond=()=>{
@@ -71,6 +74,7 @@ try{
   });
   await simulate(popup);
   await popup.locator('#brother-check').click();await popup.getByText(/Koppeling en sjabloon gevonden/).waitFor();
+  await popup.waitForFunction(()=>document.querySelector('#native-preview-image').naturalWidth===1);
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'checking never prints');
   await popup.evaluate(()=>{window.nativeFailure='IDocument::Open';});
   await popup.locator('#brother-print').click();await popup.getByText(/b-PAC kan het bestand niet openen/).waitFor();
@@ -93,7 +97,7 @@ try{
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::GetObject').every(call=>['customer','quantity','body'].includes(call.name)),'a drawing is not required as a mutable text field');
   const heights=await popup.evaluate(()=>window.nativeLayouts);
   assert.ok(heights[0]>heights[1] && heights[0]>heights[2] && heights.every(height=>height>50),'the text box grows for each label while preserving readable font size: '+JSON.stringify(heights));
-  assert.ok(printed.calls.filter(call=>call.method==='IObject::SetFontMaxPoint').every(call=>call.point===10));
+  assert.ok(printed.calls.filter(call=>call.method==='IObject::SetFontMaxPoint').every(call=>call.point===100),'font values retain their native template unit instead of assuming CSS points');
   assert.equal(await popup.locator('#brother-print').isDisabled(),true,'no accidental double submission');
   assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false);
   await popup.locator('#confirm-print').click();await popup.getByText('Afdrukstatus opgeslagen. Je kunt dit venster sluiten.').waitFor();
@@ -108,6 +112,9 @@ try{
   assert.equal(await second.evaluate(()=>window.nativeCalls.length),0);
   await popup.evaluate(()=>{window.nativeHold=false;window.nativeRelease();});await popup.getByText(/Koppeling en sjabloon gevonden/).waitFor();
   await popup.close();await second.close();
+  popup=await open();await simulate(popup);await popup.evaluate(()=>{window.nativeShrink=true;});
+  await popup.locator('#brother-print').click();await popup.getByText(/b-PAC verkleint de artikeltekst nog/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'font shrinkage fails preflight before sending paper');await popup.close();
   popup=await open();await simulate(popup);await popup.locator('#label-layout').selectOption('both');
   await popup.evaluate(()=>{window.nativeFailAt=2;});await popup.locator('#brother-print').click();await popup.getByText(/De afdrukopdracht is onderbroken/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),1,'a partially failed batch stops without retries');

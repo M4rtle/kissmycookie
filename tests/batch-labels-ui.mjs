@@ -26,7 +26,7 @@ try{
     }
     const name=url.pathname==='/'?'/index.html':url.pathname==='/opvolging'?'/opvolging.html':url.pathname;
     const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.webm':'video/webm'};
-    try{await route.fulfill({contentType:types[extname(name)]||'application/octet-stream',headers:name==='/order-label.html'?{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}:{},body:await readFile(resolve('site','.'+name))});}
+    try{await route.fulfill({contentType:types[extname(name)]||'application/octet-stream',headers:name==='/order-label.html'?{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}:{},body:await readFile(resolve('site','.'+name))});}
     catch{await route.fulfill({status:404,body:''});}
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);
