@@ -238,8 +238,9 @@ export async function onRequest({request,env,waitUntil}) {
         const order=JSON.parse(round?.orders_json || '[]').find(o=>o.id===body.order);
         if(!order || round.status==='closed')return json({error:'round_changed'},409);
         if(body.action==='use') {
-          const chosen=boxes.map(id=>packaging.items.find(b=>b.id===id));
-          if(used.length || order.status!=='active' || !order.items.length || order.items.some(i=>!i.product.startsWith('macaron:')) || chosen.some(box=>!box?.macarons) || order.items.reduce((s,i)=>s+i.quantity,0)>chosen.reduce((s,box)=>s+box.macarons,0))return json({error:'box_fit'},400);
+          // Capacities are per macaron; sweets are packed separately by hand.
+          const chosen=boxes.map(id=>packaging.items.find(b=>b.id===id)),macarons=order.items.filter(i=>i.product.startsWith('macaron:')).reduce((s,i)=>s+i.quantity,0);
+          if(used.length || order.status!=='active' || !macarons || chosen.some(box=>!box?.macarons) || macarons>chosen.reduce((s,box)=>s+box.macarons,0))return json({error:'box_fit'},400);
           if(packaging.usage.length+chosen.length>10000)return json({error:'body'},400);
           const at=new Date().toISOString();
           for(const box of chosen){

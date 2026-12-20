@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {localDatabase,handler} from './d1-local.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true}),db=localDatabase(),onRequest=await handler(),key='a'.repeat(43),errors=[];
-const order={id:crypto.randomUUID(),number:'1',customer:'Testklant',status:'active',kind:'preorder',items:[{product:'macaron:speculaas',quantity:20,unitCents:250}]};
+const order={id:crypto.randomUUID(),number:'1',customer:'Testklant',status:'active',kind:'preorder',items:[{product:'macaron:speculaas',quantity:20,unitCents:250},{product:'sweet:brownies',quantity:2,unitCents:300}]};
 await db.prepare("UPDATE wishlist_rounds SET start_date='2099-01-01',end_date='2099-01-07',orders_json=? WHERE id='first-round'").bind(JSON.stringify([order])).run();
 try{
   const context=await browser.newContext({locale:'nl-BE',viewport:{width:1440,height:1000}});
@@ -24,19 +24,19 @@ try{
   await page.goto('https://cookie.test/opvolging#key='+key);await page.locator('#admin-content').waitFor({state:'visible'});
   // Without any count the measured capacities already give a suggestion.
   await page.locator('#nav-orders').click();
-  assert.match(await page.locator('.order-packaging>.packaging-option').textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 · Voorraad onbekend$/);
-  assert.equal(await page.getByRole('button',{name:'Dozen gebruiken'}).count(),0);await page.getByText('Vul bij Dozenvoorraad het aantal dozen in').waitFor();
+  assert.match(await page.locator('.order-packaging>.packaging-option').textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 macarons · Voorraad onbekend$/);
+  assert.equal(await page.getByRole('button',{name:'Dozen gebruiken'}).count(),0);await page.getByText('Vul bij Dozenvoorraad het aantal dozen in').waitFor();await page.getByText('Sweets: kies zelf een doos.').waitFor();
   await page.locator('.order-packaging').screenshot({path:'research/box-set-uncounted.png'});
   const openLabels=async()=>{const event=page.waitForEvent('popup');await page.locator('#print-all-labels').click();const popup=await event;await popup.locator('#label h1').first().waitFor();return popup;};
   const contents=async()=>{const popup=await openLabels(),result=await popup.locator('.label').evaluateAll(labels=>labels.map(label=>[...label.querySelectorAll('li,.quantity,.box')].map(node=>node.textContent)));await popup.locator('#label').screenshot({path:'research/label-per-box.png'});await popup.close();return result;};
-  const perBox=[['20 × Speculaas','20 macarons','Deel 1 van 2'],['20 × Speculaas','20 macarons','Deel 2 van 2']];
+  const perBox=[['20 × Speculaas','20 macarons + 2 sweets','Deel 1 van 3'],['20 × Speculaas','20 macarons + 2 sweets','Deel 2 van 3'],['2 × Brownies','20 macarons + 2 sweets','Deel 3 van 3']];
   assert.deepEqual(await contents(),perBox,'the suggested boxes each get a label with the order total');
   await page.locator('#nav-stock').click();await page.locator('#packaging-panel>summary').click();
   for(const [index,quantity,capacity] of [[0,1,9],[2,2,16]]){const inputs=page.locator('.packaging-row').nth(index).locator('input');await inputs.nth(0).fill(String(quantity));await inputs.nth(1).fill(String(capacity));}
   await page.locator('#draft-save').click();await page.waitForFunction(()=>document.querySelector('#draft-bar').hidden && document.querySelector('#admin-content').getAttribute('aria-busy')==='false');
   await page.locator('#nav-orders').click();
   const suggestion=page.locator('.order-packaging>.packaging-option');
-  assert.match(await suggestion.textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 · Op voorraad/);
+  assert.match(await suggestion.textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 macarons · Op voorraad/);
   await page.locator('.packaging-more>summary').click();
   assert.match(await page.locator('.packaging-more .packaging-option').first().textContent(),/^2 × \(19 × 19 × 5 cm\) · 20\/32/);
   await mkdir('research',{recursive:true});await page.locator('.order-packaging').screenshot({path:'research/box-set-desktop.png'});
