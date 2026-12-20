@@ -379,20 +379,23 @@
       const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       card.dataset.id=order.id;
-      const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');
+      const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');name.className='order-card-meta';
+      const indicators=document.createElement('div');indicators.className='order-indicators';
       if(order.status==='active'){
         const choice=document.createElement('label');choice.className='order-label-choice';
         const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.labelId=order.id;checkbox.checked=selectedLabels.has(order.id);checkbox.disabled=busy || Boolean(dirtyMode);
-        const caption=document.createElement('span');caption.textContent=t('Klantlabel selecteren');checkbox.setAttribute('aria-label',caption.textContent+': '+order.customer+' · '+order.number);
+        const caption=document.createElement('span');caption.className='sr-only';caption.textContent=t('Klantlabel selecteren');checkbox.setAttribute('aria-label',caption.textContent+': '+order.customer+' · '+order.number);choice.title=checkbox.getAttribute('aria-label');
         checkbox.addEventListener('change',()=>{if(checkbox.checked)selectedLabels.add(order.id);else selectedLabels.delete(order.id);updateLabelSelection();});
-        choice.append(checkbox,caption);name.append(choice);
-        const status=document.createElement('p');status.className='order-label-status';status.classList.toggle('is-printed',Boolean(order.customerLabelPrintedAt));
-        status.textContent=t(order.customerLabelPrintedAt?'Klantlabel afgedrukt':'Klantlabel nog niet afgedrukt');
-        if(order.customerLabelPrintedAt)status.title=new Intl.DateTimeFormat(I18n.language,{dateStyle:'medium',timeStyle:'short'}).format(new Date(order.customerLabelPrintedAt));name.append(status);
+        choice.append(checkbox,caption);header.append(choice);
+        const status=document.createElement('span');status.className='order-label-status';status.classList.toggle('is-printed',Boolean(order.customerLabelPrintedAt));
+        status.textContent=t(order.customerLabelPrintedAt?'Label geprint':'Label te printen');
+        status.title=t(order.customerLabelPrintedAt?'Klantlabel afgedrukt':'Klantlabel nog niet afgedrukt');
+        if(order.customerLabelPrintedAt)status.title+=' · '+new Intl.DateTimeFormat(I18n.language,{dateStyle:'medium',timeStyle:'short'}).format(new Date(order.customerLabelPrintedAt));indicators.append(status);
       }
       const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.box?' · '+t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(number);
-      const position=customerOrderLabel(order);if(position){const badge=document.createElement('p');badge.className='order-position';badge.textContent=position;name.append(badge);}
-      if(order.completedAt && order.status==='active'){const ready=document.createElement('p');ready.className='order-ready';ready.textContent=t('Order klaar');name.append(ready);}
+      const position=customerOrderLabel(order);if(position){const badge=document.createElement('span');badge.className='order-position';badge.textContent=position;indicators.append(badge);}
+      if(order.completedAt && order.status==='active'){const ready=document.createElement('span');ready.className='order-ready';ready.textContent=t('Order klaar');indicators.append(ready);}
+      if(indicators.children.length)name.append(indicators);
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
       const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
       const actions=document.createElement('div');actions.className='admin-selection-actions';

@@ -1,5 +1,11 @@
 (() => {
   const rows=[
+    ['Label geprint','Label printed','Étiquette imprimée'],
+    ['Label te printen','Label to print','Étiquette à imprimer'],
+    ['Alle labels','All labels','Toutes les étiquettes'],
+    ['Selectie afdrukken','Print selection','Imprimer la sélection'],
+    ['Alles afdrukken','Print all','Tout imprimer'],
+    ['Printerinstellingen','Printer settings','Paramètres d’impression'],
     ["Klantlabel selecteren","Select customer label","Sélectionner l’étiquette client"],
     ["Klantlabel afgedrukt","Customer label printed","Étiquette client imprimée"],
     ["Klantlabel nog niet afgedrukt","Customer label not yet printed","Étiquette client pas encore imprimée"],
@@ -49,6 +55,6 @@
     ['QL-700 · USB · 62 mm. Kies in Windows dezelfde rolbreedte, schaal 100%, geen kop- of voettekst en automatisch afsnijden in de printerinstellingen. CSV is bedoeld voor een sjabloon in P-touch Editor.','QL-700 · USB · 62 mm. In Windows select the same roll width, 100% scale, no headers or footers and automatic cutting in printer settings. CSV is for a template in P-touch Editor.','QL-700 · USB · 62 mm. Dans Windows, choisissez la même largeur, une échelle de 100 %, sans en-tête ni pied de page et la coupe automatique dans les paramètres de l’imprimante. Le CSV sert à un modèle dans P-touch Editor.']
   ];
   rows.forEach((row,index)=>{const key='orderCopy'+index;KMCTranslations.copy[key]=row;KMCTranslations.dynamic[row[0]]=row.slice(1);
-    document.querySelectorAll('button,legend,h2,p,label>span,option').forEach(e=>{if(!e.dataset.i18n && e.textContent===row[0])e.dataset.i18n=key;});
+    document.querySelectorAll('button,legend,h2,p,label>span,option,summary').forEach(e=>{if(!e.dataset.i18n && e.textContent===row[0])e.dataset.i18n=key;});
   });
 })();

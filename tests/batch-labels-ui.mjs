@@ -40,6 +40,7 @@ try{
   await page.locator('#select-labels').check();
   assert.equal(await page.locator('[data-label-id]:checked').count(),3);
   assert.match(await page.locator('#label-selection-count').textContent(),/3 van 3/);
+  await page.locator('.order-overview').screenshot({path:'research/compact-label-controls-desktop.png'});
   await page.locator('#order-search').fill('sam');
   assert.match(await page.locator('#label-selection-count').textContent(),/1 van 1/);
   const open=async selector=>{const event=page.waitForEvent('popup');await page.locator(selector).click();const popup=await event;await popup.locator('#label h1').first().waitFor();return popup;};
@@ -67,12 +68,13 @@ try{
   assert.equal(persisted.find(order=>order.status==='cancelled').customerLabelPrintedAt,undefined);
   await popup.close();await page.reload();await page.locator('.order-label-status.is-printed').first().waitFor();
   assert.equal(await page.locator('.order-label-status.is-printed').count(),3);
+  await page.locator('.order-overview').screenshot({path:'research/compact-label-controls-printed.png'});
   popup=await open('[data-stage=ready] .order-card button:first-child');
   assert.equal(await popup.locator('.label').count(),1);await popup.close();
   await page.setViewportSize({width:320,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'research/batch-labels-mobile.png',fullPage:true});
-  for(const [language,label] of [['en','Print all visible customer labels'],['fr','Imprimer toutes les étiquettes client visibles']]){
+  for(const [language,label] of [['en','Print all'],['fr','Tout imprimer']]){
     await page.locator('[data-language='+language+']').click();
     assert.equal(await page.locator('#print-all-labels').textContent(),label);
     popup=await open('#print-all-labels');assert.equal(await popup.locator('.label').count(),3);
