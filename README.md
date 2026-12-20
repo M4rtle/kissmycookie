@@ -162,8 +162,10 @@ geen voorraad of geen capaciteit. Capaciteiten moeten fysiek bevestigd worden,
 inclusief eventuele lagen en tussenleggers. Afmetingen alleen bewijzen geen pasvorm.
 
 Iedere macaronorder stelt het kleinste passende formaat voor dat op voorraad is;
-de overige formaten met voldoende bevestigde capaciteit staan onder **Andere doos**. Past een order niet in één doos, dan stelt de tool combinaties voor van dozen die op
-voorraad zijn, met zo weinig mogelijk dozen (bijvoorbeeld 16 + 9 voor 20 macarons).
+de overige formaten met voldoende bevestigde capaciteit staan onder **Andere doos**. De gemeten capaciteiten 9 (15 × 15 × 5), 18 (15 × 15 × 8) en 16 (19 × 19 × 5) worden
+éénmalig ingevuld waar nog niets stond. Ook zonder getelde voorraad verschijnt een
+suggestie; afboeken kan pas na een telling. Past een order niet in één doos, dan stelt de tool combinaties voor, met getelde
+voorraad eerst en zo weinig mogelijk dozen (bijvoorbeeld 16 + 9 voor 20 macarons).
 Een combinatie wordt in één keer afgeboekt en teruggezet. **Doos gebruiken** boekt één doos af en bewaart het
 gebruik bij die order; herhalen boekt niet opnieuw af. **Doos terugzetten** telt
 een herbruikbare doos opnieuw bij. Annuleren zet de doos niet vanzelf terug:

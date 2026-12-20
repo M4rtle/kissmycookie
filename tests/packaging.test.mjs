@@ -65,3 +65,10 @@ test('an order can use several boxes as one set and return them together',async(
   assert.equal((await call('packaging',{action:'return',revision:3,round:'first-round',order})).status,200);
   data=await admin();assert.deepEqual(data.packaging.items.map(b=>b.quantity).slice(0,2),[1,1]);assert.equal(data.packaging.usage.length,0);db.close();
 });
+test('measured capacities fill blanks once and never override later edits',async()=>{
+  const {db,call,admin,items}=await fixture();
+  await db.prepare('UPDATE packaging_workspace SET payload=?').bind(JSON.stringify({items:items.map((b,i)=>({...b,macarons:i===0?8:null})),usage:[]})).run();
+  let data=await admin();assert.deepEqual(data.packaging.items.map(b=>b.macarons),[8,18,16,null,null,null]);
+  assert.equal((await call('packaging',{action:'save',revision:data.packaging.revision,items:data.packaging.items.map(b=>({...b,macarons:null}))})).status,200);
+  data=await admin();assert.ok(data.packaging.items.every(b=>b.macarons===null));db.close();
+});

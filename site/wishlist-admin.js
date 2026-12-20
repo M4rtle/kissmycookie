@@ -485,15 +485,17 @@
   });
   q('#discard-packaging').addEventListener('click',()=>{dirtyMode=null;renderPackaging();lock();load();});
   const boxNames=ids=>[...new Set(ids)].map(id=>{const n=ids.filter(other=>other===id).length;return n>1?n+' × ('+boxName(id)+')':boxName(id);}).join(' + ');
-  // Sets with the fewest boxes in stock that hold the order, without a spare box.
+  // Sets with the fewest boxes that hold the order, without a spare box. Boxes
+  // that were never counted still count as an option; sold-out sizes do not.
+  const counted=set=>set.every(box=>box.quantity>0);
   function boxSets(items,quantity){
-    const stocked=items.filter(box=>box.quantity>0 && box.macarons>0);
+    const stocked=items.filter(box=>box.quantity!==0 && box.macarons>0);
     const capacity=set=>set.reduce((sum,box)=>sum+box.macarons,0);
     let sets=stocked.map(box=>[box]);
     for(let size=2;size<=4;size++){
-      sets=sets.flatMap(set=>stocked.slice(stocked.indexOf(set.at(-1))).filter(box=>set.filter(b=>b===box).length<box.quantity).map(box=>[...set,box]));
+      sets=sets.flatMap(set=>stocked.slice(stocked.indexOf(set.at(-1))).filter(box=>set.filter(b=>b===box).length<(box.quantity ?? Infinity)).map(box=>[...set,box]));
       const fitting=sets.filter(set=>capacity(set)>=quantity && capacity(set)-Math.min(...set.map(box=>box.macarons))<quantity);
-      if(fitting.length)return fitting.sort((a,b)=>capacity(a)-capacity(b)).slice(0,5);
+      if(fitting.length)return fitting.sort((a,b)=>counted(b)-counted(a) || capacity(a)-capacity(b)).slice(0,5);
     }
     return [];
   }
@@ -522,16 +524,17 @@
     const option=(set,host)=>{
       const box=set[0],several=set.length>1;
       const row=document.createElement('div');row.className='packaging-option';
-      const text=document.createElement('span');text.textContent=boxNames(set.map(b=>b.id))+' · '+quantity+'/'+set.reduce((s,b)=>s+b.macarons,0)+' · '+(several?t('Op voorraad'):box.quantity===null?t('Voorraad onbekend'):box.quantity===0?t('Niet op voorraad'):t('{count} dozen beschikbaar',{count:box.quantity}));row.append(text);
-      if(box.quantity>0 && current()?.status!=='closed'){
+      const text=document.createElement('span');text.textContent=boxNames(set.map(b=>b.id))+' · '+quantity+'/'+set.reduce((s,b)=>s+b.macarons,0)+' · '+(several && counted(set)?t('Op voorraad'):several || box.quantity===null?t('Voorraad onbekend'):box.quantity===0?t('Niet op voorraad'):t('{count} dozen beschikbaar',{count:box.quantity}));row.append(text);
+      if(counted(set) && current()?.status!=='closed'){
         const button=document.createElement('button');button.type='button';button.className='admin-secondary';button.disabled=busy || Boolean(dirtyMode);button.textContent=t(several?'Dozen gebruiken':'Doos gebruiken');button.addEventListener('click',()=>consume('use',set.map(b=>b.id)));row.append(button);
       }
       host.append(row);
     };
     // Suggest the smallest box in stock; keep every other fitting size one tap away.
     const options=[...fitting.map(box=>[box]),...sets];
-    const suggested=options.find(set=>set[0].quantity>0) || options[0],others=options.filter(set=>set!==suggested);
+    const suggested=options.find(counted) || options.find(set=>set.every(box=>box.quantity!==0)) || options[0],others=options.filter(set=>set!==suggested);
     if(suggested)option(suggested,section);
+    if(suggested?.some(box=>box.quantity===null))note(t('Vul bij Dozenvoorraad het aantal dozen in om deze doos af te boeken.'));
     if(others.length){
       const more=document.createElement('details'),summary=document.createElement('summary');more.className='admin-help packaging-more';more.open=openBoxes.has(order.id);
       more.addEventListener('toggle',()=>{if(more.open)openBoxes.add(order.id);else openBoxes.delete(order.id);});

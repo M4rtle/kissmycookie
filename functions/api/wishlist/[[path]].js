@@ -208,6 +208,13 @@ export async function onRequest({request,env,waitUntil}) {
     if (path === '/api/wishlist/admin' || path === '/api/wishlist/packaging') {
       await db.prepare('CREATE TABLE IF NOT EXISTS packaging_workspace (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL, revision INTEGER NOT NULL)').run();
       await db.prepare('INSERT OR IGNORE INTO packaging_workspace (id,payload,revision) VALUES (1,?,0)').bind(JSON.stringify({items:['15x15x5','15x15x8','19x19x5','21x21x5','21x21x8','21x21x10'].map(id=>({id,quantity:null,macarons:null})),usage:[]})).run();
+      // Fill the capacities the bakery measured once; later edits, also blanks, win.
+      const stored=await db.prepare('SELECT * FROM packaging_workspace WHERE id=1').first(),workspace=JSON.parse(stored.payload);
+      if(!workspace.measured){
+        const measured={'15x15x5':9,'15x15x8':18,'19x19x5':16};
+        workspace.items=workspace.items.map(box=>({...box,macarons:box.macarons ?? measured[box.id] ?? null}));workspace.measured=true;
+        await db.prepare('UPDATE packaging_workspace SET payload=? WHERE id=1 AND revision=? AND payload=?').bind(JSON.stringify(workspace),stored.revision,stored.payload).run();
+      }
     }
     if (path === '/api/wishlist/packaging' && request.method === 'PUT') {
       let body;try {body=await bodyOf(request,16384);} catch {return json({error:'body'},400);}

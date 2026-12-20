@@ -22,6 +22,11 @@ try{
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',error=>errors.push(error.message));
   await page.goto('https://cookie.test/opvolging#key='+key);await page.locator('#admin-content').waitFor({state:'visible'});
+  // Without any count the measured capacities already give a suggestion.
+  await page.locator('#nav-orders').click();
+  assert.match(await page.locator('.order-packaging>.packaging-option').textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 · Voorraad onbekend$/);
+  assert.equal(await page.getByRole('button',{name:'Dozen gebruiken'}).count(),0);await page.getByText('Vul bij Dozenvoorraad het aantal dozen in').waitFor();
+  await page.locator('.order-packaging').screenshot({path:'research/box-set-uncounted.png'});
   await page.locator('#nav-stock').click();await page.locator('#packaging-panel>summary').click();
   for(const [index,quantity,capacity] of [[0,1,9],[2,2,16]]){const inputs=page.locator('.packaging-row').nth(index).locator('input');await inputs.nth(0).fill(String(quantity));await inputs.nth(1).fill(String(capacity));}
   await page.locator('#draft-save').click();await page.waitForFunction(()=>document.querySelector('#draft-bar').hidden && document.querySelector('#admin-content').getAttribute('aria-busy')==='false');
@@ -29,7 +34,7 @@ try{
   const suggestion=page.locator('.order-packaging>.packaging-option');
   assert.match(await suggestion.textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 · Op voorraad/);
   await page.locator('.packaging-more>summary').click();
-  assert.match(await page.locator('.packaging-more .packaging-option').textContent(),/^2 × \(19 × 19 × 5 cm\) · 20\/32/);
+  assert.match(await page.locator('.packaging-more .packaging-option').first().textContent(),/^2 × \(19 × 19 × 5 cm\) · 20\/32/);
   await mkdir('research',{recursive:true});await page.locator('.order-packaging').screenshot({path:'research/box-set-desktop.png'});
   await page.setViewportSize({width:360,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await suggestion.getByRole('button',{name:'Dozen gebruiken'}).click();
