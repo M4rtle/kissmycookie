@@ -134,8 +134,8 @@ status voorraadverkoop zetten deze aanduiding nooit vanzelf aan. Het vinkje maak
 het product expliciet beschikbaar, ook als het al vóór de geplande datum klaar is.
 De website toont voorraad in het voorbestelformulier en bij de bakrondeselectie
 (ook via de deelbare link): **Nog 12 op voorraad**,
-de telling min de open voorbestellingen. Onder de 10 valt dat op als **Laatste stuks
-nog 8**; is alles gereserveerd, dan verdwijnt de aanduiding. Zonder telling staat er
+de telling min de open voorbestellingen. Onder de 10 valt dat op als **Laatste 8
+stuks**; is alles gereserveerd, dan verdwijnt de aanduiding. Zonder telling staat er
 **Nog op voorraad**. De gewone
 productcollectie toont nooit voorraad. Het vinkje
 uitzetten verbergt beschikbaarheid maar bewaart de interne telling; 0 schakelt

@@ -15,7 +15,7 @@ window.KMCShowStock=(node,stock,product)=>{
   const ready=Boolean(stock?.products.includes(product)),count=stock?.remaining?.[product],last=ready && count<10;
   node.hidden=!ready;node.classList.toggle('last-pieces',last);
   if(!last){node.textContent=!ready?'':count===undefined?I18n.t('Nog op voorraad'):I18n.t('Nog {count} op voorraad',{count});return;}
-  const title=document.createElement('em');title.textContent=I18n.t(count===1?'Laatste stuk':'Laatste stuks');
-  const left=document.createElement('strong');left.textContent=I18n.t('nog {count}',{count});
-  node.replaceChildren(title,' ',left);
+  // One short pill, so it always fits on a single line.
+  const pill=document.createElement('span');pill.className='stock-pill';pill.textContent=count===1?I18n.t('Laatste stuk'):I18n.t('Laatste {count} stuks',{count});
+  node.replaceChildren(pill);
 };
