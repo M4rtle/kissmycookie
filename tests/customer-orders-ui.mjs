@@ -45,6 +45,26 @@ try{
     assert.equal(await total.locator('span').count(),0);
   }
   assert.equal(await page.locator('[data-stage=cancelled] .order-customer-total').count(),0);
+  const payment=()=>page.locator(`[data-id="${orders[0].id}"] [data-action=payment]`);
+  assert.equal(await payment().textContent(),'Nog te betalen');
+  await payment().click();
+  await page.waitForFunction(()=>document.querySelector('[data-action=payment][aria-pressed=true]'));
+  assert.equal(await payment().textContent(),'Betaald');
+  await page.reload();await payment().waitFor();
+  assert.equal(await payment().getAttribute('aria-pressed'),'true');
+  await mkdir('research',{recursive:true});
+  await page.screenshot({path:'research/orders-payment-desktop.png',fullPage:true});
+  await page.selectOption('#order-filter','paid');
+  assert.equal(await page.locator('.order-card:visible').count(),1);
+  await page.selectOption('#order-filter','unpaid');
+  assert.equal(await page.locator('.order-card:visible').count(),2);
+  await page.selectOption('#order-filter','all');
+  for(const [language,label] of [['en','Paid'],['fr','Payée'],['nl','Betaald']]){
+    await page.locator('[data-language='+language+']').click();
+    assert.equal(await payment().textContent(),label);
+  }
+  await payment().click();
+  await page.waitForFunction(()=>!document.querySelector('[data-action=payment][aria-pressed=true]'));
   await mkdir('research',{recursive:true});
   await page.screenshot({path:'research/orders-overview-desktop.png',fullPage:true});
   assert.equal(await page.locator('.order-card h3').count(),0);
@@ -70,7 +90,7 @@ try{
     assert.equal(await card.locator('.order-position').textContent(),label);
     for(const buttonIndex of [0,1]){
       const popupPromise=page.waitForEvent('popup');
-      await card.locator('button').nth(buttonIndex).click();
+      await card.locator('.admin-selection-actions button').nth(buttonIndex).click();
       const popup=await popupPromise;await popup.locator('#label .order-position').waitFor();
       assert.equal(await popup.locator('#label .order-position').textContent(),label);
       assert.equal(await popup.locator('#label h1').textContent(),'Joke Tanghe');
@@ -80,7 +100,7 @@ try{
     }
   }
   const downloadPromise=page.waitForEvent('download');
-  await page.locator('[data-stage=ready] .order-card').first().locator('button').nth(2).click();
+  await page.locator('[data-stage=ready] .order-card').first().locator('.admin-selection-actions button').nth(2).click();
   const download=await downloadPromise;
   const csv=await readFile(await download.path(),'utf8');
   assert.match(csv,/2 sur 2 commandes/);assert.match(csv,/Joke Tanghe/);assert.ok(!csv.includes('TANGHE'));
@@ -126,6 +146,12 @@ try{
   assert.match(await page.locator('.order-customer-total').getAttribute('title'),/Inclusief prijsinschattingen/);
   await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
   assert.equal(await page.locator('#order-customer').inputValue(),'Joke Tanghe');
+  assert.ok(await page.locator('[data-action=payment]').first().isDisabled());
+  await page.locator('#discard-order').click();
+  await page.waitForFunction(()=>!document.querySelector('[data-action=payment]').disabled);
+  await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
+  await page.reload();await page.locator('[data-action=payment]').first().waitFor();
+  assert.ok(await page.locator('[data-action=payment]').first().isDisabled());
   assert.deepEqual(errors,[]);
-  console.log('Customer grouping, active numbering, search/status filters, both labels in NL/EN/FR, box numbering and mobile layout verified.');
+  console.log('Payment persistence, paid/unpaid filters, NL/EN/FR, draft/closed locks, customer grouping, labels and mobile layout verified.');
 }finally{await browser.close();db.close();}

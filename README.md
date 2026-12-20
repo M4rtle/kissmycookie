@@ -152,7 +152,34 @@ npx wrangler d1 execute kissmycookie-wishlist --remote --file=migrations/0003_ro
 
 ### Eenmalige Cloudflare-configuratie
 
+### Dozenvoorraad
+
+Onder **Voorraad > Dozenvoorraad** staat de gedeelde voorraad lege dozen voor alle
+bakrondes: 15 × 15 × 5, 15 × 15 × 8, 19 × 19 × 5, 21 × 21 × 5,
+21 × 21 × 8 en 21 × 21 × 10 cm. Het doorgestreepte formaat is niet opgenomen.
+Voorraad en geteste macaroncapaciteit starten onbekend; leeg is onbekend en 0 is
+geen voorraad of geen capaciteit. Capaciteiten moeten fysiek bevestigd worden,
+inclusief eventuele lagen en tussenleggers. Afmetingen alleen bewijzen geen pasvorm.
+
+Iedere macaronorder toont alle formaten met voldoende bevestigde capaciteit en
+hun resterende voorraad. **Doos gebruiken** boekt één doos af en bewaart het
+gebruik bij die order; herhalen boekt niet opnieuw af. **Doos terugzetten** telt
+een herbruikbare doos opnieuw bij. Annuleren zet de doos niet vanzelf terug:
+controleer eerst of ze nog bruikbaar is. Reeds geboekte dozen blijven zichtbaar.
+Sweets en gemengde inhoud vragen voorlopig een handmatige pascontrole; hiervoor
+wordt geen automatische pasvorm beloofd. Handmatige voorraadtellingen blijven mogelijk.
+De voorraad is privé en revisiebeveiligd, ook tussen verschillende bakrondes.
+De tabel wordt bij de eerste beheeractie automatisch aangemaakt; geen aparte
+migratie nodig. Controle: `node --test tests/packaging.test.mjs`.
+
 ### Orders en labels (uitbreiding november 2026)
+
+Onder het bedrag van elke actieve bestelling staat een compact betaalstatuslabel.
+Klik op **Nog te betalen** om de order als **Betaald** te markeren, of klik nogmaals
+om dit terug te zetten. Het orderfilter bevat beide betaalstatussen. Bestaande en
+nieuwe orders starten als nog te betalen; de status blijft behouden bij aanpassen
+en klaarzetten. Dit registreert de betaling per bestelling, zonder voorraadwijziging.
+De status is privé en kan in afgesloten bakrondes alleen worden bekeken.
 
 In **Orders** kun je klantlabels aanvinken of alle zichtbare labels samen afdrukken.
 Zoekopdracht en filter bepalen welke labels zichtbaar zijn; geannuleerde orders

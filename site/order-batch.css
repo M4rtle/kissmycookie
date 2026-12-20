@@ -19,4 +19,16 @@
 .order-card .order-label-status,.order-card .order-position,.order-card .order-ready{display:inline-flex;align-items:center;margin:0;padding:2px 6px;border-radius:4px;font-size:10px;line-height:1.5;font-weight:500;white-space:nowrap}
 .order-label-status{background:#f1ece2;color:#78613c}
 .order-label-status.is-printed{background:#e2f2e8;color:#286447}
+.order-payment{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:40%;text-align:right;flex-shrink:0}
+.order-card .order-payment>strong{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.wishlist-admin .order-payment-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:4px 9px;border:1px solid #e4d7ba;border-radius:20px;background:#faf4e8;color:#795a25;font-size:11px;font-weight:600;line-height:1.4;box-shadow:none;white-space:nowrap;cursor:pointer}
+.order-payment-toggle::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.wishlist-admin .order-payment-toggle[aria-pressed=true]{border-color:#bddcc8;background:#e8f4ec;color:#286447}
+.wishlist-admin .order-payment-toggle:hover:not(:disabled){filter:brightness(.96)}
+.wishlist-admin .order-payment-toggle:focus-visible{outline:2px solid #2556d8;outline-offset:3px}
+.wishlist-admin .order-payment-toggle:disabled{cursor:default;opacity:.65}
 @media(max-width:600px){.order-label-toolbar{gap:8px 10px}.order-label-toolbar .admin-selection-actions{width:100%;margin-left:0}.order-label-toolbar button{flex:1;min-height:40px}.order-card-header>strong{font-size:14px;max-width:40%}}
+.packaging-row{display:grid;grid-template-columns:minmax(140px,1fr) repeat(2,minmax(120px,1fr));gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid #e1e6ef}
+.packaging-row label{display:grid;gap:6px;min-width:0}.packaging-row input{width:100%;min-width:0}
+.order-packaging{margin:12px 0;padding:14px;border:1px solid #dfe5ee;border-radius:12px;background:#f8faff}.order-packaging p{margin:8px 0;font-size:.88rem}.packaging-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;font-size:.88rem}.packaging-option button,.order-packaging>button{padding:8px 12px;font-size:.82rem}
+@media(max-width:600px){.packaging-row{grid-template-columns:1fr 1fr}.packaging-row>strong{grid-column:1/-1}.packaging-option{align-items:flex-start;flex-direction:column}}

@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {localDatabase,handler} from './d1-local.mjs';
+const onRequest=await handler(),key='a'.repeat(43),auth={Authorization:'Bearer '+key};
+async function fixture(){
+  const db=localDatabase();
+  const call=(path,body,headers=auth)=>onRequest({env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key},request:new Request('https://cookie.test/api/wishlist/'+path,{method:body?'PUT':'GET',headers:{...headers,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})});
+  const admin=async()=> (await call('admin')).json();
+  const initial=await admin(),items=initial.packaging.items.map((b,i)=>({...b,quantity:i===0?2:0,macarons:i===0?9:null}));
+  assert.equal((await call('packaging',{action:'save',revision:0,items})).status,200);
+  const id=crypto.randomUUID();
+  assert.equal((await call('orders',{id,round:'first-round',revision:0,roundRevision:0,action:'save',kind:'preorder',customer:'Box test',items:[{product:'macaron:speculaas',quantity:9,unitCents:200}]})).status,200);
+  const use={action:'use',revision:1,round:'first-round',order:id,box:items[0].id};
+  return {db,call,admin,items,use};
+}
+test('box stock is global, private, validated and revision protected',async()=>{
+  const {db,call,admin,items}=await fixture();
+  const body={action:'save',revision:1,items};
+  assert.equal((await call('packaging',body,{})).status,401);
+  assert.equal((await call('packaging',body,{...auth,Origin:'https://evil.test'})).status,403);
+  for(const quantity of [-1,1.5,100001,'2'])assert.equal((await call('packaging',{...body,items:items.map((b,i)=>i===0?{...b,quantity}:b)})).status,400);
+  assert.equal((await call('packaging',{...body,items:[...items.slice(1),items[1]]})).status,400);
+  assert.equal((await call('packaging',{...body,revision:0})).status,409);
+  const publicData=await (await call('selection')).json();assert.ok(!JSON.stringify(publicData).includes('packaging'));
+  await db.prepare("INSERT INTO wishlist_rounds (id,name,status) VALUES ('other','Other','planned')").run();
+  assert.deepEqual((await (await call('admin?round=other')).json()).packaging,(await admin()).packaging);db.close();
+});
+test('using and returning a box change stock exactly once; cancelling requires an explicit reusable return',async()=>{
+  const {db,call,admin,use}=await fixture();
+  assert.equal((await call('packaging',use)).status,200);
+  assert.equal((await call('packaging',use)).status,200);
+  let data=await admin();assert.equal(data.packaging.items[0].quantity,1);assert.equal(data.packaging.usage.length,1);
+  assert.equal((await call('orders',{action:'cancel',round:use.round,id:use.order,revision:1,roundRevision:0})).status,200);
+  assert.equal((await admin()).packaging.items[0].quantity,1);
+  const back={...use,action:'return',revision:2};
+  assert.equal((await call('packaging',back)).status,200);assert.equal((await call('packaging',back)).status,200);
+  data=await admin();assert.equal(data.packaging.items[0].quantity,2);assert.equal(data.packaging.usage.length,0);db.close();
+});
+test('unknown, insufficient, incompatible and concurrently consumed boxes cannot be used',async()=>{
+  const {db,call,admin,use,items}=await fixture();
+  for(const change of [{quantity:0},{quantity:null},{macarons:null},{macarons:8}]){
+    let data=await admin();
+    assert.equal((await call('packaging',{action:'save',revision:data.packaging.revision,items:items.map((b,i)=>i===0?{...b,...change}:b)})).status,200);
+    data=await admin();assert.equal((await call('packaging',{...use,revision:data.packaging.revision})).status,400);
+    assert.equal((await admin()).packaging.usage.length,0);
+  }
+  let data=await admin();await call('packaging',{action:'save',revision:data.packaging.revision,items});
+  data=await admin();const results=await Promise.all([call('packaging',{...use,revision:data.packaging.revision}),call('packaging',{...use,revision:data.packaging.revision})]);
+  assert.ok(results.some(r=>r.status===200));assert.ok(results.every(r=>[200,409].includes(r.status)));
+  assert.equal((await admin()).packaging.items[0].quantity,1);
+  await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
+  data=await admin();assert.equal((await call('packaging',{...use,action:'return',revision:data.packaging.revision})).status,409);db.close();
+});

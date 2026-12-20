@@ -44,7 +44,7 @@
         const id=row.dataset.product,stock=stockDraft.get(id);
         const matches=filter==='all' || (prefix==='product' && (filter==='selected'?draft.has(id):id.startsWith(filter+':'))) ||
           (prefix==='stock' && (filter==='available'?stock.available && stock.quantity!==0:filter==='unknown'?stock.quantity===null:!stock.available || stock.quantity===0)) ||
-          (prefix==='order' && (row.dataset.state===filter || (row.dataset.state==='active' && row.dataset.kind===filter)));
+          (prefix==='order' && (row.dataset.state===filter || (row.dataset.state==='active' && (row.dataset.kind===filter || row.dataset.payment===filter))));
         row.hidden=!(matches && normalized((row.dataset.customer || '')+' '+row.textContent).includes(search));if(!row.hidden)visible++;
       }
       q('#'+prefix+'-empty').hidden=!rows.length || visible>0;
@@ -76,7 +76,10 @@
     q('#stock-fields').disabled = busy || !round || round.status === 'closed' || Boolean(dirtyMode && dirtyMode !== 'stock');
     q('#create-round-fields').disabled = busy || Boolean(dirtyMode && dirtyMode!=='planning');
     q('#order-fields').disabled = busy || !round || round.status === 'closed' || Boolean(dirtyMode && dirtyMode !== 'order');
-    for(const button of document.querySelectorAll('#order-list button'))button.disabled=busy || Boolean(dirtyMode);
+    q('#packaging-fields').disabled=busy || Boolean(dirtyMode && dirtyMode!=='packaging');
+    q('#save-packaging').disabled=busy || dirtyMode!=='packaging';
+    q('#discard-packaging').disabled=busy || dirtyMode!=='packaging';
+    for(const button of document.querySelectorAll('#order-list button'))button.disabled=busy || Boolean(dirtyMode) || (button.dataset.action==='payment' && round?.status==='closed');
     updateLabelSelection();
     for (const mode of ['round','selection','stock']) {
       q('#save-'+mode).disabled = busy || dirtyMode !== mode;
@@ -85,7 +88,7 @@
     q('#selection-share').hidden = busy || Boolean(dirtyMode) || !data?.selection.products.length || !['planned','baking'].includes(round?.state);
     q('#new-order').disabled=busy || Boolean(dirtyMode) || !round || round.status==='closed';
     q('#draft-bar').hidden=!dirtyMode;
-    q('#draft-context').textContent=dirtyMode?t({round:'Planning en status',selection:'Bakselectie',stock:'Voorraad',order:'Order',planning:'Nieuwe bakronde plannen'}[dirtyMode]):'';
+    q('#draft-context').textContent=dirtyMode?t({round:'Planning en status',selection:'Bakselectie',stock:'Voorraad',order:'Order',planning:'Nieuwe bakronde plannen',packaging:'Dozenvoorraad'}[dirtyMode]):'';
     for(const id of ['draft-save','draft-discard','draft-edit'])q('#'+id).disabled=busy;
     document.body.classList.toggle('has-draft',Boolean(dirtyMode));
     q('#admin-content').setAttribute('aria-busy',String(busy));
@@ -99,6 +102,8 @@
       const error=await response.json();
       if(error.error==='unknown_stock')throw new Error('Vul eerst een getelde voorraad in voor deze artikelen.');
       if(error.error==='insufficient_stock')throw new Error('Onvoldoende beschikbare voorraad voor deze order.');
+      if(error.error==='box_fit')throw new Error('Dit doosformaat is niet bevestigd voor deze inhoud.');
+      if(error.error==='box_stock')throw new Error('Vul eerst voldoende getelde dozenvoorraad in.');
       throw new Error(path==='orders'?'Controleer klantnaam, artikelen, aantallen en prijzen.':'Controleer de datums en aantallen. De einddatum mag niet vóór de begindatum liggen.');
     }
     if (!response.ok) throw new Error('Het overzicht is even niet beschikbaar. Probeer opnieuw.');
@@ -160,6 +165,7 @@
   const roundLabel = round=>round.name + ' · ' + t(statusNames[round.state]) + (round.start_date && !compactRounds.matches ? ' · '+round.start_date : '');
   function render() {
     if (!data) return;
+    renderPackaging();
     const chosen = q('#round-select'); chosen.replaceChildren();
     data.rounds.forEach(round=>chosen.add(new Option(roundLabel(round),round.id)));
     chosen.value = data.selected || '';
@@ -379,6 +385,7 @@
       const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       card.dataset.id=order.id;
+      card.dataset.payment=order.paid===true?'paid':'unpaid';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');name.className='order-card-meta';
       const indicators=document.createElement('div');indicators.className='order-indicators';
       if(order.status==='active'){
@@ -397,7 +404,18 @@
       if(order.completedAt && order.status==='active'){const ready=document.createElement('span');ready.className='order-ready';ready.textContent=t('Order klaar');indicators.append(ready);}
       if(indicators.children.length)name.append(indicators);
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
-      const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));header.append(name,total);
+      const total=document.createElement('strong');total.textContent=order.pricingPending?t('Prijs nog aan te vullen'):(order.priceEstimate?t('Prijsinschatting')+': ':'')+money(order.items.reduce((sum,i)=>sum+i.quantity*i.unitCents,0));
+      const payment=document.createElement('div');payment.className='order-payment';payment.append(total);
+      if(order.status==='active'){
+        const paid=order.paid===true,button=document.createElement('button');button.type='button';button.className='order-payment-toggle';button.dataset.action='payment';
+        button.textContent=t(paid?'Betaald':'Nog te betalen');button.setAttribute('aria-pressed',String(paid));
+        button.setAttribute('aria-label',t('Betaald')+': '+order.customer+' · '+order.number);
+        button.title=t(paid?'Markeren als nog te betalen':'Markeren als betaald');
+        button.disabled=busy || Boolean(dirtyMode) || current()?.status==='closed';
+        button.addEventListener('click',()=>{if(busy || dirtyMode || current()?.status==='closed')return;save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'payment',paid:!paid},'Betaalstatus opgeslagen.');});
+        payment.append(button);
+      }
+      header.append(name,payment);
       const actions=document.createElement('div');actions.className='admin-selection-actions';
       const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t(label);if(label==='Order annuleren')b.dataset.action='cancel';if(label==='Order klaar')b.dataset.action='complete';b.disabled=busy || Boolean(dirtyMode);b.addEventListener('click',fn);actions.append(b);};
       if(order.status==='active'){
@@ -408,8 +426,63 @@
           add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
         }
       }
-      card.append(header,detail,actions);group.append(card);
+      card.append(header,detail,packagingForOrder(order),actions);group.append(card);
     }
+  }
+  let packagingDraft=[];
+  const boxName=id=>id.replaceAll('x',' × ')+' cm';
+  function renderPackaging(){
+    if(dirtyMode!=='packaging')packagingDraft=(data.packaging?.items || []).map(item=>({...item}));
+    const list=q('#packaging-results');list.replaceChildren();
+    for(const box of packagingDraft){
+      const row=document.createElement('div');row.className='packaging-row';
+      const name=document.createElement('strong');name.textContent=boxName(box.id);row.append(name);
+      for(const [field,title] of [['quantity','Resterende dozen'],['macarons','Capaciteit macarons']]){
+        const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input');
+        caption.textContent=t(title);input.type='number';input.min='0';input.max='100000';input.step='1';input.placeholder=t('Onbekend');input.value=box[field]??'';
+        input.setAttribute('aria-label',t(title)+' · '+boxName(box.id));
+        input.addEventListener('input',()=>{box[field]=input.value===''?null:Number(input.value);dirtyMode=JSON.stringify(packagingDraft)===JSON.stringify(data.packaging.items)?null:'packaging';lock();});
+        label.append(caption,input);row.append(label);
+      }
+      list.append(row);
+    }
+  }
+  q('#save-packaging').addEventListener('click',()=>{
+    if(dirtyMode!=='packaging' || !q('#packaging-fields').reportValidity())return;
+    save('packaging',{action:'save',revision:data.packaging.revision,items:packagingDraft},'Dozenvoorraad opgeslagen.');
+  });
+  q('#discard-packaging').addEventListener('click',()=>{dirtyMode=null;renderPackaging();lock();load();});
+  function packagingForOrder(order){
+    const section=document.createElement('section');section.className='order-packaging';
+    const heading=document.createElement('strong');heading.textContent=t('Verpakking');section.append(heading);
+    const note=text=>{const p=document.createElement('p');p.textContent=text;section.append(p);};
+    const used=data.packaging?.usage.find(u=>u.round===data.selected && u.order===order.id);
+    const consume=(action,box)=>save('packaging',{action,box,revision:data.packaging.revision,round:data.selected,order:order.id},action==='use'?'Doos gebruikt. De dozenvoorraad is bijgewerkt.':'Doos teruggezet. De dozenvoorraad is bijgewerkt.');
+    if(used){
+      note(t('Gebruikte doos')+': '+boxName(used.box));
+      const box=data.packaging.items.find(b=>b.id===used.box),quantity=order.items.reduce((s,i)=>s+i.quantity,0);
+      if(order.status==='cancelled')note(t('Geannuleerd: controleer of de doos terug kan naar de voorraad.'));
+      else if(order.items.some(i=>!i.product.startsWith('macaron:')) || !box?.macarons || quantity>box.macarons)note(t('Controleer de verpakking opnieuw: inhoud of capaciteit is gewijzigd.'));
+      if(current()?.status!=='closed'){
+        const button=document.createElement('button');button.type='button';button.disabled=busy || Boolean(dirtyMode);button.textContent=t('Doos terugzetten');button.addEventListener('click',()=>consume('return'));section.append(button);
+      }
+      return section;
+    }
+    if(order.status!=='active')return section;
+    if(!order.items.length || order.items.some(i=>!i.product.startsWith('macaron:'))){note(t('Sweets of gemengde inhoud: controleer handmatig welk doosformaat past.'));return section;}
+    const quantity=order.items.reduce((s,i)=>s+i.quantity,0),items=data.packaging?.items || [];
+    const fitting=items.filter(box=>box.macarons>0 && box.macarons>=quantity).sort((a,b)=>a.macarons-b.macarons || a.id.localeCompare(b.id));
+    if(!fitting.length)note(t('Geen passend formaat met bevestigde capaciteit. Vul de capaciteit in bij Dozenvoorraad.'));
+    for(const box of fitting){
+      const row=document.createElement('div');row.className='packaging-option';
+      const text=document.createElement('span');text.textContent=boxName(box.id)+' · '+quantity+'/'+box.macarons+' · '+(box.quantity===null?t('Voorraad onbekend'):box.quantity===0?t('Niet op voorraad'):t('{count} dozen beschikbaar',{count:box.quantity}));row.append(text);
+      if(box.quantity>0 && current()?.status!=='closed'){
+        const button=document.createElement('button');button.type='button';button.disabled=busy || Boolean(dirtyMode);button.textContent=t('Doos gebruiken');button.addEventListener('click',()=>consume('use',box.id));row.append(button);
+      }
+      section.append(row);
+    }
+    if(items.some(box=>box.macarons===null))note(t('Formaten zonder bevestigde capaciteit worden niet als passend getoond.'));
+    return section;
   }
   function updateTotal(){q('#order-total').textContent=t('Totaal')+': '+money(orderItems.reduce((s,i)=>s+(i.quantity*i.unitCents || 0),0));}
   function orderBody(action,id=orderId){return {round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id,action,kind:q('#order-kind').value,customer:q('#order-customer').value.trim(),items:orderItems.filter(i=>i.quantity>0)};}
@@ -421,12 +494,12 @@
   for(const prefix of ['product','stock','order']){q('#'+prefix+'-search').addEventListener('input',applyFilters);q('#'+prefix+'-filter').addEventListener('change',applyFilters);}
   q('#new-order').addEventListener('click',()=>{if(busy || dirtyMode)return;resetOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
   function editDraft(){
-    const tab={round:'bake',selection:'bake',stock:'stock',order:'orders',planning:'bake'}[dirtyMode];if(!tab)return;
+    const tab={round:'bake',selection:'bake',stock:'stock',order:'orders',planning:'bake',packaging:'stock'}[dirtyMode];if(!tab)return;
     setTab(tab,true,false);
     if(dirtyMode==='round')q('#round-settings').open=true;
     if(dirtyMode==='order')q('#order-editor').open=true;
     if(dirtyMode==='planning')q('#planning-panel').open=true;
-    const target=q({round:'#round-form',selection:'#selection-fields',stock:'#stock-fields',order:'#order-form',planning:'#create-round-form'}[dirtyMode]);
+    const target=q({round:'#round-form',selection:'#selection-fields',stock:'#stock-fields',order:'#order-form',planning:'#create-round-form',packaging:'#packaging-fields'}[dirtyMode]);
     target.scrollIntoView({block:'start',behavior:'instant'});
   }
   q('#draft-edit').addEventListener('click',editDraft);

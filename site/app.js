@@ -25,8 +25,9 @@ $('[data-filter="all"] span').textContent=String(flavors.length).padStart(2,'0')
 let viewer;
 function sync(){if(!viewer)return;['#open-macaron','#rotate-left','#rotate-right','#tilt','#reset-view'].forEach(s=>$(s).disabled=!viewer.supported);$('#open-macaron').setAttribute('aria-pressed',String(viewer.open));$('#open-macaron').innerHTML=t(viewer.open?'Sluit de macaron <span>−</span>':'Ontdek de vulling <span>＋</span>');$('#tilt').value=Math.round(viewer.pitch*180/Math.PI);}
 viewer=new MacaronViewer(canvas,sync);
-const ownPhotoExtras={'surprise':'milka-filling','creme-brulee':'creme-brulee-filling','hazelnoot':'hazelnoot-filling','dubai-pistache':'dubai-pistache','chunky-monkey':'chunky-monkey'};
-const ownPhotoOverrides={'pecan-pie':'pecan-pie-isolated-v2','citroen':'citroen-filled-v2','pistache':'pistache-round-v2','dubai-pistache':'dubai-pistache-closed','chunky-monkey':'chunky-monkey-closed'};
+const ownPhotoExtras={'surprise':'milka-filling-isolated','creme-brulee':'creme-brulee-filling','hazelnoot':'hazelnoot-filling','dubai-pistache':'dubai-pistache','chunky-monkey':'chunky-monkey'};
+const ownPhotoOverrides={'surprise':'milka-closed-isolated','pecan-pie':'pecan-pie-isolated-v2','citroen':'citroen-filled-v2','pistache':'pistache-round-v2','dubai-pistache':'dubai-pistache-closed','chunky-monkey':'chunky-monkey-closed'};
+const ownPhotoPath=file=>'assets/photos/'+(/\.(png|webp)$/.test(file)?file:file+'.webp');
 const ownPhotoLabel=document.createElement('span');ownPhotoLabel.className='own-photo-label';ownPhotoLabel.textContent=t('Macaron');ownPhotoLabel.hidden=true;
 const ownPhotoExtra=document.createElement('figure');ownPhotoExtra.className='own-photo-extra';ownPhotoExtra.hidden=true;
 const ownPhotoExtraImage=document.createElement('img');ownPhotoExtraImage.width=1200;ownPhotoExtraImage.height=1000;ownPhotoExtraImage.src='assets/photos/creme-brulee-filling.webp';
@@ -78,8 +79,8 @@ function photoMode(mode){
   $('#view-filling').setAttribute('aria-pressed',String(filling));
   const extra=mode===true&&ownPhotoExtras[f.id];
   $('.canvas-wrap').classList.toggle('own-photo-pair',Boolean(extra));ownPhotoExtra.hidden=!extra;ownPhotoLabel.hidden=!extra;
-  if(extra){ownPhotoExtraImage.src='assets/photos/'+extra+'.webp';ownPhotoExtraImage.alt=t('Open product: {name} met zichtbare vulling',{name:f.name});}
-  $('#reference-photo').src=source.secret?'assets/products/surprise-v2.png':filling?'assets/fillings/'+(f.fillingImage||f.id+'.png'):art?'assets/products/'+f.id+'.webp':'assets/photos/'+(ownPhotoOverrides[f.id]||f.id)+'.webp';
+  if(extra){ownPhotoExtraImage.src=ownPhotoPath(extra);ownPhotoExtraImage.alt=t('Open product: {name} met zichtbare vulling',{name:f.name});}
+  $('#reference-photo').src=source.secret?'assets/products/surprise-v2.png':filling?'assets/fillings/'+(f.fillingImage||f.id+'.png'):art?'assets/products/'+f.id+'.webp':ownPhotoPath(ownPhotoOverrides[f.id]||f.id);
   $('#reference-photo').removeAttribute('data-i18n-alt');
   $('#reference-photo').alt=t(source.secret?'Surprise macaron onder een ondoorzichtige stolp':filling?'Voorstelling zonder bovenste schelp, met zichtbare vulling van {name}':art?'Voorstelling van {name}':'Product: {name}',{name:f.name});
   if(mode===true&&f.ownPhotoContext){$('#reference-photo').alt=f.ownPhotoAlt||f.ownPhotoContext;ownPhotoLabel.textContent=f.ownPhotoContext;ownPhotoLabel.hidden=false;}else ownPhotoLabel.textContent=t('Macaron');

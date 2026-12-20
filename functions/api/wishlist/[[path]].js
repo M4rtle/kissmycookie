@@ -199,12 +199,51 @@ export async function onRequest({request,env,waitUntil}) {
   if (!['GET','PUT','POST'].includes(request.method)) return json({error:'method'},405);
   const origin = request.headers.get('Origin');
   if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') return json({error:'origin'},403);
-  const admin = path === '/api/wishlist/recipes' || path.startsWith('/api/wishlist/push') || path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
+  const admin = path === '/api/wishlist/packaging' || path === '/api/wishlist/recipes' || path.startsWith('/api/wishlist/push') || path === '/api/wishlist/analytics' && request.method === 'GET' || path === '/api/wishlist/orders' || path === '/api/wishlist/admin' || path === '/api/wishlist/rounds' || path === '/api/wishlist/stock' || (path === '/api/wishlist/selection' && request.method !== 'GET');
   if (admin && !await authorized(request,env)) return json({error:'unauthorized'},401);
   if (!env.WISHLIST_DB) return json({error:'unavailable'},503);
   const db = env.WISHLIST_DB;
   const today = belgianToday();
   try {
+    if (path === '/api/wishlist/admin' || path === '/api/wishlist/packaging') {
+      await db.prepare('CREATE TABLE IF NOT EXISTS packaging_workspace (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL, revision INTEGER NOT NULL)').run();
+      await db.prepare('INSERT OR IGNORE INTO packaging_workspace (id,payload,revision) VALUES (1,?,0)').bind(JSON.stringify({items:['15x15x5','15x15x8','19x19x5','21x21x5','21x21x8','21x21x10'].map(id=>({id,quantity:null,macarons:null})),usage:[]})).run();
+    }
+    if (path === '/api/wishlist/packaging' && request.method === 'PUT') {
+      let body;try {body=await bodyOf(request,16384);} catch {return json({error:'body'},400);}
+      if(!validRevision(body?.revision) || !['save','use','return'].includes(body.action))return json({error:'body'},400);
+      const row=await db.prepare('SELECT * FROM packaging_workspace WHERE id=1').first(),packaging=JSON.parse(row.payload);
+      // Repeating an already applied consumption/return is harmless.
+      const used=packaging.usage.find(item=>item.round===body.round && item.order===body.order);
+      if(body.action==='use' && used && used.box===body.box)return json({ok:true});
+      if(body.action==='return' && !used && typeof body.round==='string' && typeof body.order==='string')return json({ok:true});
+      if(row.revision!==body.revision)return json({error:'packaging_changed'},409);
+      let round;
+      if(body.action==='save') {
+        if(!Array.isArray(body.items) || body.items.length!==packaging.items.length || new Set(body.items.map(i=>i?.id)).size!==packaging.items.length || body.items.some(i=>!packaging.items.some(b=>b.id===i?.id) || ![i.quantity,i.macarons].every(n=>n===null || Number.isSafeInteger(n) && n>=0 && n<=100000)))return json({error:'body'},400);
+        packaging.items=body.items.map(({id,quantity,macarons})=>({id,quantity,macarons}));
+      } else {
+        if(typeof body.round!=='string' || typeof body.order!=='string')return json({error:'body'},400);
+        round=await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
+        const order=JSON.parse(round?.orders_json || '[]').find(o=>o.id===body.order);
+        if(!order || round.status==='closed')return json({error:'round_changed'},409);
+        if(body.action==='use') {
+          const box=packaging.items.find(b=>b.id===body.box);
+          if(used || order.status!=='active' || !box || !order.items.length || order.items.some(i=>!i.product.startsWith('macaron:')) || !box.macarons || order.items.reduce((s,i)=>s+i.quantity,0)>box.macarons)return json({error:'box_fit'},400);
+          if(box.quantity===null || box.quantity<1)return json({error:'box_stock'},400);
+          if(packaging.usage.length>=10000)return json({error:'body'},400);
+          box.quantity--;packaging.usage.push({round:body.round,order:body.order,box:box.id,at:new Date().toISOString()});
+        } else {
+          const box=packaging.items.find(b=>b.id===used.box);
+          if(box.quantity===null || box.quantity>=100000)return json({error:'box_stock'},400);
+          box.quantity++;packaging.usage=packaging.usage.filter(item=>item!==used);
+        }
+      }
+      const guard=round?' AND EXISTS (SELECT 1 FROM wishlist_rounds WHERE id=? AND orders_json=? AND revision=? AND status!=\'closed\')':'';
+      const statement=db.prepare('UPDATE packaging_workspace SET payload=?,revision=revision+1 WHERE id=1 AND revision=?'+guard);
+      const result=await statement.bind(JSON.stringify(packaging),body.revision,...(round?[round.id,round.orders_json,round.revision]:[])).run();
+      return result.meta.changes?json({ok:true}):json({error:'packaging_changed'},409);
+    }
     if (path === '/api/wishlist/recipes') {
       await db.prepare('CREATE TABLE IF NOT EXISTS recipe_workspace (id TEXT PRIMARY KEY, payload TEXT NOT NULL, revision INTEGER NOT NULL)').run();
       if(request.method === 'GET') {
@@ -394,7 +433,8 @@ export async function onRequest({request,env,waitUntil}) {
       if (selected && !chosen) return json({error:'not_found'},404);
       const counts = await db.prepare('SELECT product_id, COUNT(*) AS count FROM wishlist_votes WHERE round_id=? GROUP BY product_id ORDER BY count DESC, product_id').bind(selected || '').all();
       const visitors = await db.prepare('SELECT COUNT(DISTINCT visitor_hash) AS count FROM wishlist_votes WHERE round_id=?').bind(selected || '').first();
-      return json({rounds:roundRows.results.map(({stock_json,orders_json,...r})=>({...r,state:roundState(r,today)})),selected,counts:counts.results,visitors:visitors.count,selection:await selectionFor(selected),orders:JSON.parse(chosen?.orders_json || '[]'),unitPrices,stock:{items:chosen ? JSON.parse(chosen.stock_json) : [],revision:chosen?.stock_revision || 0}});
+      const packagingRow=await db.prepare('SELECT * FROM packaging_workspace WHERE id=1').first();
+      return json({packaging:{...JSON.parse(packagingRow.payload),revision:packagingRow.revision},rounds:roundRows.results.map(({stock_json,orders_json,...r})=>({...r,state:roundState(r,today)})),selected,counts:counts.results,visitors:visitors.count,selection:await selectionFor(selected),orders:JSON.parse(chosen?.orders_json || '[]'),unitPrices,stock:{items:chosen ? JSON.parse(chosen.stock_json) : [],revision:chosen?.stock_revision || 0}});
     }
     if (path === '/api/wishlist/orders' && request.method === 'POST') {
       let body; try { body = await bodyOf(request,262144); } catch { return json({error:'body'},400); }
@@ -415,10 +455,18 @@ export async function onRequest({request,env,waitUntil}) {
     if (path === '/api/wishlist/orders' && request.method === 'PUT') {
       let body; try { body = await bodyOf(request,8192); } catch { return json({error:'body'},400); }
       if (typeof body?.round !== 'string' || !validRevision(body.revision) || !validRevision(body.roundRevision) ||
-          typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/.test(body.id) || !['save','cancel','complete'].includes(body.action)) return json({error:'body'},400);
+          typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/.test(body.id) || !['save','cancel','complete','payment'].includes(body.action)) return json({error:'body'},400);
       const round = await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
       if (!round || round.status === 'closed') return json({error:'round_changed'},409);
       const orders = JSON.parse(round.orders_json), old = orders.find(o=>o.id===body.id);
+      if(body.action==='payment'){
+        if(typeof body.paid!=='boolean' || !old || old.status!=='active')return json({error:'body'},400);
+        if(round.revision!==body.roundRevision || round.stock_revision!==body.revision)return json({error:'stock_changed'},409);
+        old.paid=body.paid;old.updatedAt=new Date().toISOString();
+        const result=await db.prepare("UPDATE wishlist_rounds SET orders_json=?,stock_revision=stock_revision+1 WHERE id=? AND stock_revision=? AND revision=? AND status!='closed'")
+          .bind(JSON.stringify(orders),body.round,body.revision,body.roundRevision).run();
+        return result.meta.changes ? json({ok:true}) : json({error:'stock_changed'},409);
+      }
       const kind = body.kind ?? 'stock';
       if (!['stock','preorder'].includes(kind)) return json({error:'body'},400);
       // Safe retry after a lost response: the same order cannot deduct stock twice.
@@ -450,6 +498,7 @@ export async function onRequest({request,env,waitUntil}) {
       else {
         const order={id:body.id,number:old?.number || today.replaceAll('-','')+'-'+body.id.slice(0,8).toUpperCase(),customer:body.customer.trim(),
           items:body.items.map(({product,quantity,unitCents})=>({product,quantity,unitCents})),kind,status:'active',createdAt:old?.createdAt || now,updatedAt:now};
+        if(old?.paid!==undefined)order.paid=old.paid;
         if(old?.customerLabelPrintedAt && old.customer===order.customer && JSON.stringify(old.items)===JSON.stringify(order.items))order.customerLabelPrintedAt=old.customerLabelPrintedAt;
         if(old?.completedAt && kind==='stock') order.completedAt=old.completedAt;
         if(old?.source==='website') Object.assign(order,{source:'website',submission:old.submission,pricingPending:false},old.group?{group:old.group,box:old.box}:{});

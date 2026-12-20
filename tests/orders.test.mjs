@@ -10,6 +10,32 @@ async function fixture(){
   const body={id:crypto.randomUUID(),round:'first-round',revision:0,roundRevision:0,action:'save',customer:'Testklant',items:[{product:'macaron:speculaas',quantity:4,unitCents:250}]};
   return {db,call,admin,body};
 }
+
+test('payment status is private, revision protected and independent of stock and order processing',async()=>{
+  const {db,call,admin,body}=await fixture();
+  await call('orders','PUT',{...body,kind:'preorder'});
+  const payment={round:body.round,id:body.id,revision:1,roundRevision:0,action:'payment',paid:true};
+  assert.equal((await call('orders','PUT',payment,{})).status,401);
+  for(const paid of ['true',1,null])assert.equal((await call('orders','PUT',{...payment,paid})).status,400);
+  assert.equal((await call('orders','PUT',{...payment,id:crypto.randomUUID()})).status,400);
+  assert.equal((await call('orders','PUT',{...payment,roundRevision:99})).status,409);
+  assert.equal((await call('orders','PUT',payment)).status,200);
+  let data=await admin();assert.equal(data.orders[0].paid,true);assert.equal(data.stock.items[0].quantity,10);
+  assert.equal((await call('orders','PUT',{...payment,paid:false})).status,409);
+  assert.equal((await call('orders','PUT',{...body,kind:'preorder',revision:2,customer:'Edited'})).status,200);
+  assert.equal((await admin()).orders[0].paid,true);
+  assert.equal((await call('orders','PUT',{...payment,revision:3,action:'complete'})).status,200);
+  data=await admin();assert.equal(data.orders[0].paid,true);assert.equal(data.stock.items[0].quantity,6);
+  assert.equal((await call('orders','PUT',{...payment,revision:4,paid:false})).status,200);
+  data=await admin();assert.equal(data.orders[0].paid,false);assert.equal(data.stock.items[0].quantity,6);
+  assert.ok(!JSON.stringify(await (await call('selection')).json()).includes('"paid"'));
+  await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
+  assert.equal((await call('orders','PUT',{...payment,revision:5})).status,409);
+  await db.prepare("UPDATE wishlist_rounds SET status='planned' WHERE id='first-round'").run();
+  await call('orders','PUT',{...body,revision:5,action:'cancel'});
+  assert.equal((await call('orders','PUT',{...payment,revision:6})).status,400);
+  db.close();
+});
 test('create, retry, edit and cancellation update private orders and stock together',async()=>{
   const {db,call,admin,body}=await fixture();
   assert.equal((await call('orders','PUT',body,{})).status,401);
