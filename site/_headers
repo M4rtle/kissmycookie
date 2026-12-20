@@ -18,3 +18,10 @@
   X-Robots-Tag: noindex, nofollow, noarchive
   X-Frame-Options: DENY
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+/brother/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow, noarchive
+/brother/klantlabel.lbx
+  Content-Type: application/octet-stream
+  Content-Disposition: attachment; filename="klantlabel.lbx"

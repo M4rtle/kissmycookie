@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const context={window:{}};vm.runInNewContext(readFileSync(new URL('../site/label-model.js',import.meta.url),'utf8'),context);
+const model=context.window.KMCLabelModel;
+const mixed={order:{customer:'Test',priceEstimate:true},items:[{product:'macaron:a',quantity:3,unitCents:250},{product:'macaron:b',quantity:2,unitCents:250},{product:'sweet:brownie',quantity:4,unitCents:350}]};
+test('mixed customer labels show both category totals in each language',()=>{
+  assert.equal(model.summary(mixed.items,'nl-BE'),'5 macarons + 4 sweets');
+  assert.equal(model.summary(mixed.items,'en'),'5 macarons + 4 sweets');
+  assert.equal(model.summary(mixed.items,'fr'),'5 macarons + 4 douceurs');
+  assert.equal(model.summary([{product:'macaron:a',quantity:1}],'nl'),'1 macaron');
+  assert.equal(model.summary([{product:'sweet:a',quantity:1}],'nl'),'1 sweet');
+});
+test('category labels partition every item once and omit empty categories',()=>{
+  const separate=model.expand([mixed],'categories');
+  assert.equal(separate.length,2);
+  assert.equal(model.summary(separate[0].items,'nl'),'5 macarons');
+  assert.equal(model.summary(separate[1].items,'nl'),'4 sweets');
+  assert.equal(model.expand([mixed],'both').length,3);
+  assert.equal(model.expand([{...mixed,items:[mixed.items[2]]}],'categories').length,1);
+  assert.equal(model.expand([{...mixed,internal:true}],'both').length,1);
+  assert.equal(mixed.items.length,3,'selection does not mutate the source order');
+});

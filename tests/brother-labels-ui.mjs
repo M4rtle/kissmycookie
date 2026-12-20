@@ -1,0 +1,110 @@
+// Headless fallback: internal browser's localhost is a different environment.
+import {createRequire} from 'node:module';
+import {readFile,mkdir} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import assert from 'node:assert/strict';
+import {localDatabase,handler} from './d1-local.mjs';
+const require=createRequire(import.meta.url),{chromium}=require('playwright'),JSZip=require('jszip');
+const browser=await chromium.launch({channel:'chrome',headless:true}),db=localDatabase(),onRequest=await handler(),key='a'.repeat(43),errors=[];
+const order={id:crypto.randomUUID(),number:'TEST-1',customer:'Testklant',status:'active',kind:'preorder',items:[{product:'macaron:speculaas',quantity:3,unitCents:250},{product:'macaron:creme-brulee',quantity:2,unitCents:250},{product:'sweet:brownies',quantity:4,unitCents:350}]};
+await db.prepare("UPDATE wishlist_rounds SET start_date='2099-01-01',end_date='2099-01-07',orders_json=? WHERE id='first-round'").bind(JSON.stringify([order])).run();
+try{
+  const context=await browser.newContext({locale:'nl-BE',viewport:{width:1280,height:1000}});
+  context.on('page',page=>page.on('pageerror',error=>errors.push(error.message)));
+  await context.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url());
+    if(url.pathname.startsWith('/api/wishlist')){
+      const request=new Request(req.url(),{method:req.method(),headers:req.headers(),body:req.postData()||undefined});
+      const response=await onRequest({request,env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key}});
+      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+    }
+    const name=url.pathname==='/opvolging'?'/opvolging.html':url.pathname;
+    try{await route.fulfill({contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'}[extname(name)]||'application/octet-stream',body:await readFile(resolve('site','.'+name))});}
+    catch{await route.fulfill({status:404,body:''});}
+  });
+  const page=await context.newPage();page.setDefaultTimeout(10000);
+  await page.goto('https://cookie.test/opvolging#key='+key);await page.locator('#admin-content').waitFor({state:'visible'}).catch(async cause=>{console.log('Admin load failure:',errors,await page.locator('#admin-status').textContent());throw cause;});await page.locator('#nav-orders').click();
+  const open=async()=>{const popupEvent=page.waitForEvent('popup');await page.locator('#print-all-labels').click();const popup=await popupEvent;await popup.locator('#label h1').waitFor();return popup;};
+  let popup=await open();
+  assert.equal(await popup.locator('.quantity').textContent(),'5 macarons + 4 sweets');
+  await popup.locator('#brother-print').click();await popup.getByText(/Installeer eerst de Brother b-PAC/).waitFor();
+  assert.equal(await popup.locator('#confirm-print').isDisabled(),true);
+  await popup.locator('#label-layout').selectOption('both');
+  assert.deepEqual(await popup.locator('.quantity').allTextContents(),['5 macarons + 4 sweets','5 macarons','4 sweets']);
+  assert.deepEqual(await popup.locator('.category').allTextContents(),['Macarons','Sweets']);
+  assert.ok(!(await popup.locator('#label').textContent()).includes('€'),'customer and category labels contain no prices');
+  assert.equal(await popup.locator('.label').nth(1).locator('li').count(),2);
+  assert.equal(await popup.locator('.label').nth(2).locator('li').count(),1);
+  const pdf=await popup.pdf({preferCSSPageSize:true});assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,3);
+  // Simulate only the documented Brother event protocol; no physical printer.
+  const simulate=async target=>target.evaluate(()=>{
+    document.body.classList.add('bpac-extension-installed');
+    window.nativeCalls=[];window.nativeLabels=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;
+    let fields={};
+    document.addEventListener('bpac_send',event=>{
+      const command=event.detail;window.nativeCalls.push(command);
+      if(window.nativeNoReply)return;
+      const reply={connect:true,ret:true};
+      if(command.method===window.nativeFailure)reply.ret=false;
+      if(command.method==='IDocument::PrintOut' && window.nativeFailAt===window.nativeLabels.length+1)reply.ret=false;
+      if(command.method==='IDocument::Open')fields={};
+      if(command.method==='IDocument::GetTextIndex')reply.index={customer:0,quantity:1,body:2}[command.name];
+      if(command.method==='IDocument::SetText')fields[command.index]=command.text;
+      if(command.method==='IDocument::GetLength')reply.length=200+(fields[2]||'').split('\r\n').length*40;
+      if(command.method==='IDocument::PrintOut' && reply.ret)window.nativeLabels.push({...fields});
+      const respond=()=>document.dispatchEvent(new CustomEvent(command.method,{detail:reply}));
+      if(window.nativeHold && command.method==='IDocument::GetLength'){window.nativeRelease=respond;return;}
+      setTimeout(respond,0);
+    });
+  });
+  await simulate(popup);
+  await popup.locator('#brother-check').click();await popup.getByText(/Koppeling en sjabloon gevonden/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'checking never prints');
+  await popup.evaluate(()=>{window.nativeFailure='IDocument::GetTextIndex';});
+  await popup.locator('#brother-print').click();await popup.getByText(/Het sjabloon kon niet/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'invalid template fails before any output');
+  await popup.evaluate(()=>{window.nativeFailure='';window.nativeCalls=[];});
+  await popup.locator('#brother-print').click();await popup.getByText(/Alle labels zijn naar Brother verzonden/).waitFor();
+  const printed=await popup.evaluate(()=>({calls:window.nativeCalls,labels:window.nativeLabels}));
+  assert.equal(printed.labels.length,3);
+  assert.deepEqual(printed.labels.map(label=>label[1]),['5 macarons + 4 sweets','5 macarons','4 sweets']);
+  assert.ok(!printed.labels[2][2].includes('Macaron'));
+  assert.ok(!printed.labels.some(label=>label[2].includes('€')));
+  assert.equal(printed.calls.filter(call=>call.method==='IDocument::Open').length,6,'every preflight and printed label uses a fresh template');
+  assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
+  assert.equal(printed.calls.filter(call=>call.method==='IDocument::PrintOut').length,3);
+  assert.equal(await popup.locator('#brother-print').isDisabled(),true,'no accidental double submission');
+  assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false);
+  await popup.locator('#confirm-print').click();await popup.getByText('Afdrukstatus opgeslagen. Je kunt dit venster sluiten.').waitFor();
+  assert.ok((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'));
+  await mkdir('research',{recursive:true});await popup.screenshot({path:'research/brother-labels-desktop.png',fullPage:true});
+  await popup.setViewportSize({width:360,height:800});assert.ok(await popup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await popup.screenshot({path:'research/brother-labels-mobile.png',fullPage:true});await popup.close();
+  // Separate windows cannot interleave calls on the shared native document.
+  popup=await open();await simulate(popup);await popup.locator('#brother-settings>summary').click();await popup.evaluate(()=>{window.nativeHold=true;});
+  await popup.locator('#brother-check').click();await popup.waitForFunction(()=>Boolean(window.nativeRelease));
+  const second=await open();await simulate(second);await second.locator('#brother-settings>summary').click();await second.locator('#brother-check').click();await second.getByText(/Er is al een Brother-opdracht actief/).waitFor();
+  assert.equal(await second.evaluate(()=>window.nativeCalls.length),0);
+  await popup.evaluate(()=>{window.nativeHold=false;window.nativeRelease();});await popup.getByText(/Koppeling en sjabloon gevonden/).waitFor();
+  await popup.close();await second.close();
+  popup=await open();await simulate(popup);await popup.locator('#label-layout').selectOption('both');
+  await popup.evaluate(()=>{window.nativeFailAt=2;});await popup.locator('#brother-print').click();await popup.getByText(/De afdrukopdracht is onderbroken/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeLabels.length),1,'a partially failed batch stops without retries');
+  assert.equal(await popup.locator('#confirm-print').isDisabled(),true);assert.equal(await popup.locator('#brother-print').isDisabled(),true);await popup.close();
+  popup=await open();await simulate(popup);await popup.clock.install();await popup.evaluate(()=>{window.nativeNoReply=true;});
+  await popup.locator('#brother-print').click();await popup.clock.fastForward(16000);await popup.getByText(/Geen tijdige reactie/).waitFor();
+  const callsBefore=await popup.evaluate(()=>window.nativeCalls.length);
+  await popup.locator('#brother-check').click();await popup.getByText(/Geen tijdige reactie/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeCalls.length),callsBefore,'a timed-out connection cannot be reused until reload');await popup.close();
+  for(const [language,summary,button] of [['en','5 macarons + 4 sweets','Print with Brother'],['fr','5 macarons + 4 douceurs','Imprimer avec Brother']]){
+    await page.locator('[data-language='+language+']').click();popup=await open();
+    assert.equal(await popup.locator('.quantity').textContent(),summary);assert.equal(await popup.locator('#brother-print').textContent(),button);
+    await popup.locator('#label-layout').selectOption('categories');assert.equal(await popup.locator('.label').count(),2);assert.ok(!(await popup.locator('#label').textContent()).includes('€'));await popup.close();
+  }
+  // Long Text + Auto Length template metadata and required field names.
+  const zip=await JSZip.loadAsync(await readFile('site/brother/klantlabel.lbx')),xml=await zip.file('label.xml').async('string');
+  for(const name of ['customer','quantity','body'])assert.ok(xml.includes('objectName="'+name+'"'));
+  assert.match(xml,/orientation="portrait" autoLength="true"/);assert.match(xml,/control="LONGTEXTFIXED"/);assert.ok(zip.file('Object1.bmp'));
+  assert.deepEqual(errors,[]);
+  console.log('Brother protocol simulation, missing extension/template, no-print check, per-label reopen/cut, no auto confirmation, batch lock, counts/splits without prices, PDF and mobile verified. Physical Brother compatibility remains a separate test.');
+}finally{await browser.close();db.close();}

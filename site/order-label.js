@@ -4,6 +4,10 @@
     const token=location.hash.slice(1),key='kmc-label-'+token;
     const payload=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key);history.replaceState(null,'',location.pathname);
     const labels=payload?.labels || (payload?.order?[payload]:[]);if(!labels.length)throw new Error();
+    const model=window.KMCLabelModel;
+    const layout=document.querySelector('#label-layout');
+    const internal=labels.some(label=>label.internal);
+    document.querySelector('#label-options').hidden=internal;
     document.documentElement.lang=payload.language;
     const language=payload.language || 'nl';
     const copy={nl:['Afdrukken / opslaan als PDF','Labels zijn afgedrukt','Afdrukstatus opgeslagen. Je kunt dit venster sluiten.','Opslaan mislukt. Houd het orderoverzicht open, sla eventuele wijzigingen op en probeer opnieuw.','Bevestig pas nadat alle labels werkelijk zijn afgedrukt.','Brother QL · 62 mm · 100% · geen kop- of voettekst. Schakel automatisch afsnijden na elke pagina in. Alle labels vormen één afdrukopdracht.'],en:['Print / save as PDF','Labels have been printed','Print status saved. You can close this window.','Saving failed. Keep the order overview open, save any changes and try again.','Confirm only after all labels have actually been printed.','Brother QL · 62 mm · 100% · no headers or footers. Enable automatic cutting after every page. All labels form one print job.'],fr:['Imprimer / enregistrer en PDF','Les étiquettes sont imprimées','Statut enregistré. Vous pouvez fermer cette fenêtre.','Échec. Gardez la liste des commandes ouverte, enregistrez les modifications et réessayez.','Confirmez uniquement après impression de toutes les étiquettes.','Brother QL · 62 mm · 100 % · sans en-tête ni pied de page. Activez la coupe automatique après chaque page. Toutes les étiquettes forment un seul travail d’impression.']}[language.split('-')[0]];
@@ -11,8 +15,14 @@
     document.querySelector('#confirm-help').textContent=copy[4];
     document.querySelector('#confirm-print').hidden=labels.some(label=>label.internal);
     document.querySelector('#confirm-help').hidden=labels.some(label=>label.internal);
-    const fitters=[];
-    for(const label of labels){
+    let fitters=[],imagesReady=Promise.resolve(),currentLabels=[];
+    const pageSizes=document.createElement('style');document.head.append(pageSizes);
+    function renderLabels(){
+    fitters=[];container.replaceChildren();
+    currentLabels=model.expand(labels,layout.value);
+    document.querySelector('#confirm-print').disabled=true;
+    document.querySelector('#print-status').textContent='';
+    for(const label of currentLabels){
       const {order,internal,items}=label;
       const host=document.createElement('article');host.className='label';container.append(host);
       const append=(tag,text,cls,parent=host)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
@@ -20,21 +30,21 @@
       const details=append('div','','label-details',header);
       const customer=append('h1',order.customer,'',details);
       if(!internal){
-        const quantity=items.reduce((sum,item)=>sum+item.quantity,0);
-        const macarons=items.length>0 && items.every(item=>item.product?.startsWith('macaron:'));
-        const language=(payload.language || 'nl').split('-')[0];
-        const unit=macarons ? (quantity===1?'macaron':'macarons') : ({nl:quantity===1?'stuk':'stuks',en:quantity===1?'item':'items',fr:quantity===1?'pièce':'pièces'}[language] || (quantity===1?'stuk':'stuks'));
-        append('p',quantity+' '+unit,'quantity',details);
+        if(label.category)append('p',model.categoryName(label.category,payload.language),'category',details);
+        append('p',model.summary(items,payload.language),'quantity',details);
       }
       if(label.customerOrderLabel)append('p',label.customerOrderLabel,'order-position',details);if(label.boxLabel)append('p',label.boxLabel,'box',details);
       if(!internal){const logo=document.createElement('img');logo.src='/assets/logo-2026-transparent.webp';logo.alt='Kiss My Cookie';header.append(logo);}
       const fitCustomer=()=>{customer.style.fontSize='';let size=parseFloat(getComputedStyle(customer).fontSize);while(customer.scrollWidth>customer.clientWidth && size>1){size-=0.5;customer.style.fontSize=size+'px';}};
       fitCustomer();
-      if(internal){if(order.priceEstimate)append('p',label.priceLabel || 'Prijsinschatting');append('p',new Intl.NumberFormat(payload.language,{style:'currency',currency:'EUR'}).format(items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100),'total');}
+      if(internal){if(order.priceEstimate)append('p',label.priceLabel || 'Prijsinschatting','price-label');append('p',new Intl.NumberFormat(payload.language,{style:'currency',currency:'EUR'}).format(items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100),'total');}
       else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
       fitters.push(fitCustomer);
     }
-    const pageSizes=document.createElement('style');document.head.append(pageSizes);
+    imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+    imagesReady.then(sizePage);
+    window.dispatchEvent(new Event('kmc:labels-rendered'));
+    }
     const sizePage=()=>{
       fitters.forEach(fit=>fit());
       const hosts=[...container.querySelectorAll('.label')];
@@ -55,8 +65,13 @@
       pageSizes.textContent='@page{size:62mm '+Math.max(...lengths)+'mm;margin:0}\n'+pages;
       hosts.forEach(host=>host.style.removeProperty('height'));
     };
-    const imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
-    imagesReady.then(sizePage);
+    renderLabels();
+    layout.addEventListener('change',renderLabels);
+    window.KMCLabelPage={language,internal,getBrotherFields:()=>[...container.querySelectorAll('.label')].map(host=>({
+      customer:host.querySelector('h1').textContent,
+      quantity:host.querySelector('.quantity')?.textContent || '',
+      body:[...host.querySelectorAll('.order-position,.box,.price-label,li,.total')].map(node=>node.textContent).join('\r\n')
+    }))};
     window.addEventListener('beforeprint',sizePage);
     document.querySelector('#print').addEventListener('click',async()=>{
       await imagesReady;
@@ -77,5 +92,10 @@
       clearTimeout(replyTimeout);document.querySelector('#confirm-print').disabled=Boolean(event.data.ok);
       document.querySelector('#print-status').textContent=copy[event.data.ok?2:3];
     });
-  }catch{container.textContent='Open het label opnieuw vanuit de order. / Reopen the label from the order.';document.querySelector('#print').disabled=true;}
+  }catch{
+    container.textContent='Open het label opnieuw vanuit de order. / Reopen the label from the order.';
+    for(const button of document.querySelectorAll('nav button'))button.disabled=true;
+    document.querySelector('#label-options').hidden=true;
+    document.querySelector('#brother-settings').hidden=true;
+  }
 })();

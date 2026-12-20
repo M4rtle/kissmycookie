@@ -156,10 +156,11 @@ npx wrangler d1 execute kissmycookie-wishlist --remote --file=migrations/0003_ro
 
 In **Orders** kun je klantlabels aanvinken of alle zichtbare labels samen afdrukken.
 Zoekopdracht en filter bepalen welke labels zichtbaar zijn; geannuleerde orders
-worden overgeslagen. De labels openen samen in één venster en gaan met één
-afdrukactie als één opdracht naar de printer. Elk label krijgt een eigen pagina
-van 62 mm breed. Schakel in de Brother QL-driver **automatisch afsnijden na elke
-pagina** in (schaal 100%, geen kop- of voettekst).
+worden overgeslagen. De labels openen samen in één venster. **Browser / PDF**
+verstuurt ze als één opdracht, met één pagina van 62 mm breed per label; daarbij
+moet de driver na iedere pagina afsnijden (schaal 100%, geen kop- of voettekst).
+**Afdrukken met Brother** verstuurt na één klik elk label afzonderlijk via b-PAC,
+met automatische lengte en afsnijden per label.
 
 Bevestig na de volledige afdruk één keer **Labels zijn afgedrukt** in het
 labelvenster, terwijl het orderoverzicht open blijft. De browser kan de fysieke
@@ -255,7 +256,40 @@ Gebruik op Windows de QL-700 via USB, de juiste Brother-driver en
 doorlopende 62 mm-rol, schaal 100%, geen browserkoppen/-voeten en automatisch
 afsnijden in de driver. Via het afdrukvenster kan ook een PDF worden opgeslagen.
 Een echte proefafdruk is nodig om de papierinstellingen en het snijden te bevestigen.
-Printen opent het afdrukvenster; er is geen lokale service voor stil afdrukken nodig.
+**Browser / PDF** opent het gewone afdrukvenster. De vaste papierlengte in de
+Windows-driver kan daarbij de inhoudsafhankelijke paginamaten overschrijven.
+
+**Afdrukken met Brother** gebruikt de officiële b-PAC Chrome-extensie en de b-PAC
+Client Component op de Windows-pc bij de USB-printer. Installatie en proefafdruk:
+`site/brother/installatie.html`. Bewaar `site/brother/klantlabel.lbx` op die pc als
+`C:\KissMyCookie\klantlabel.lbx`, open het in P-touch en bevestig de QL-700,
+doorlopende 62 mm-rol, staand papier, automatische lengte en het tekstvak `body`
+als **Long Text** met horizontale tekst. De objectnamen `customer`, `quantity` en
+`body` moeten behouden blijven. De exacte printernaam en het sjabloonpad worden
+alleen op dit toestel opgeslagen; de website stuurt geen klantgegevens naar Brother.
+
+Het sjabloon bevat het logo en groeit met de artikelregels mee. De koppeling opent
+het voor ieder label opnieuw: Brother documenteert dat Long Text anders de langste
+voorgaande lengte kan vasthouden. Elk label vraagt automatisch afsnijden aan. Andere
+labelvensters kunnen dezelfde koppeling niet tegelijkertijd gebruiken. Een fout of
+time-out wordt nooit automatisch opnieuw afgedrukt. “Verzonden” bewijst geen fysieke
+afdruk: de bestaande handmatige bevestiging blijft nodig voordat de afdrukstatus
+wordt opgeslagen. Er is geen zelfgebouwde achtergrondservice nodig.
+
+Klantlabels tonen de aantallen macarons en sweets apart, bijvoorbeeld **5 macarons +
+4 sweets**. In het labelvenster kan ook **Macarons en sweets apart** of **Klantlabel +
+aparte labels** gekozen worden. De aparte labels bevatten alleen hun categorie en
+het totale aantal, zonder prijzen. Lege categorieën worden niet afgedrukt.
+
+`scripts/build-brother-template.cjs` bouwt het LBX-bestand opnieuw met `sharp` en
+`jszip` op `NODE_PATH`. `tests/brother-labels-ui.mjs` controleert de webflow met een
+simulatie van het Brother-eventprotocol; `tests/label-model.test.mjs` controleert
+de aantallen en categorieën. Die tests bewijzen niet de compatibiliteit met een
+fysieke QL-700 of een specifieke P-touch-versie. Controleer kort, lang en daarna
+hetzelfde korte label voordat een volledige batch wordt gebruikt.
+
+Bronnen: [Brother webintegratie](https://support.brother.com/g/s/es/htmldoc/dev/bpac_webapplication_eng2.pdf)
+en [b-PAC FAQ over automatische lengte](https://support.brother.com/g/s/es/dev/en/bpac/faq/index.html?c=eu_ot&comple=on&lang=en&navi=offall&redirect=on).
 
 Validatie: `node --test tests/*.test.mjs`.
 
