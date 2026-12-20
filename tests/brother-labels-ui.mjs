@@ -32,6 +32,10 @@ try{
   await popup.locator('#label-layout').selectOption('both');
   assert.deepEqual(await popup.locator('.quantity').allTextContents(),['5 macarons + 4 sweets','5 macarons','4 sweets']);
   assert.deepEqual(await popup.locator('.category').allTextContents(),['Macarons','Sweets']);
+  assert.equal(await popup.locator('.label').first().locator('.item-category').count(),2);
+  assert.equal(await popup.locator('.label').nth(1).locator('.item-category').count(),0,'a pure-category label uses its quantity heading once');
+  assert.ok(!(await popup.locator('#label').textContent()).includes('(Macaron)'));
+  assert.ok(!(await popup.locator('#label').textContent()).includes('(Cookies & sweets)'));
   assert.ok(!(await popup.locator('#label').textContent()).includes('€'),'customer and category labels contain no prices');
   assert.equal(await popup.locator('.label').nth(1).locator('li').count(),2);
   assert.equal(await popup.locator('.label').nth(2).locator('li').count(),1);
@@ -80,6 +84,7 @@ try{
   assert.deepEqual(printed.labels.map(label=>label[1]),['5 macarons + 4 sweets','5 macarons','4 sweets']);
   assert.ok(!printed.labels[2][2].includes('Macaron'));
   assert.ok(!printed.labels.some(label=>label[2].includes('€')));
+  assert.match(printed.labels[0][2],/Macarons\r\n\u2002\u2002/);assert.match(printed.labels[0][2],/Sweets\r\n\u2002\u2002/);
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::Open').length,6,'every preflight and printed label uses a fresh template');
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::PrintOut').length,3);

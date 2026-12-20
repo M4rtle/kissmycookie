@@ -5,6 +5,7 @@
   const isMacaron=item=>item.product?.startsWith('macaron:');
   function counts(items){return items.reduce((result,item)=>{result[isMacaron(item)?'macarons':'sweets']+=item.quantity;return result;},{macarons:0,sweets:0});}
   function summary(items,lang){const copy=language(lang),n=counts(items);return ['macarons','sweets'].filter(key=>n[key]>0).map(key=>n[key]+' '+copy[n[key]===1?key.slice(0,-1):key]).join(' + ');}
+  function groups(items,lang){return ['macarons','sweets'].map(category=>({category,title:language(lang)[category==='macarons'?'Macarons':'Sweets'],items:items.filter(item=>isMacaron(item)===(category==='macarons')).map(item=>({...item,name:String(item.name || item.product).replace(/\s+\((?:Macaron|Cookies & sweets|Biscuits et douceurs)\)\s*$/i,'')}))})).filter(group=>group.items.length);}
   function expand(labels,layout){
     return labels.flatMap(label=>{
       if(label.internal || layout==='customer')return [label];
@@ -15,15 +16,15 @@
   function bodyLayout(text,measure){
     const width=54*96/25.4,limit=width*.92,lines=[];
     for(const paragraph of String(text).replace(/\r\n?/g,'\n').split('\n')){
-      let line='';
+      const indent=paragraph.match(/^\s*/)[0];let line=indent;
       for(const word of paragraph.split(/\s+/).filter(Boolean)){
-        if(line && measure(line+' '+word)<=limit){line+=' '+word;continue;}
-        if(line){lines.push(line);line='';}
-        for(const letter of word){if(line && measure(line+letter)>limit){lines.push(line);line='';}line+=letter;}
+        if(line.length>indent.length && measure(line+' '+word)<=limit){line+=' '+word;continue;}
+        if(line.length>indent.length){lines.push(line);line=indent;}
+        for(const letter of word){if(line.length>indent.length && measure(line+letter)>limit){lines.push(line);line=indent;}line+=letter;}
       }
       lines.push(line);
     }
     return {text:lines.join('\r\n'),lines:lines.length,heightRatio:((lines.length+.5)*(10*96/72)*1.3)/width};
   }
-  window.KMCLabelModel={counts,summary,expand,bodyLayout,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
+  window.KMCLabelModel={counts,summary,groups,expand,bodyLayout,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
 })();

@@ -32,7 +32,6 @@
       const details=append('div','','label-details',header);
       const customer=append('h1',order.customer,'',details);
       if(!internal){
-        if(label.category)append('p',model.categoryName(label.category,payload.language),'category',details);
         append('p',model.summary(items,payload.language),'quantity',details);
       }
       if(label.customerOrderLabel)append('p',label.customerOrderLabel,'order-position',details);if(label.boxLabel)append('p',label.boxLabel,'box',details);
@@ -40,7 +39,15 @@
       const fitCustomer=()=>{customer.style.fontSize='';let size=parseFloat(getComputedStyle(customer).fontSize);while(customer.scrollWidth>customer.clientWidth && size>1){size-=0.5;customer.style.fontSize=size+'px';}};
       fitCustomer();
       if(internal){if(order.priceEstimate)append('p',label.priceLabel || 'Prijsinschatting','price-label');append('p',new Intl.NumberFormat(payload.language,{style:'currency',currency:'EUR'}).format(items.reduce((s,i)=>s+i.quantity*i.unitCents,0)/100),'total');}
-      else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
+      else {
+        const groups=model.groups(items,payload.language);
+        for(const group of groups){
+          const section=append('section','','label-item-group');
+          if(groups.length>1)append('h2',group.title,'category item-category',section);
+          const ul=append('ul','','',section);
+          for(const item of group.items)append('li',item.quantity+' × '+item.name,'',ul);
+        }
+      }
       fitters.push(fitCustomer);
     }
     imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
@@ -75,7 +82,7 @@
     window.KMCLabelPage={language,internal,getBrotherFields:()=>[...container.querySelectorAll('.label')].map(host=>({
       customer:host.querySelector('h1').textContent,
       quantity:host.querySelector('.quantity')?.textContent || '',
-      body:[...host.querySelectorAll('.order-position,.box,.price-label,li,.total')].map(node=>node.textContent).join('\r\n')
+      body:[...host.querySelectorAll('.order-position,.box,.price-label,.item-category,li,.total')].map(node=>(node.matches('li')?'\u2002\u2002':'')+node.textContent).join('\r\n')
     }))};
     window.addEventListener('beforeprint',sizePage);
     document.querySelector('#print').addEventListener('click',async()=>{
