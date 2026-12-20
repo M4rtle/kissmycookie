@@ -40,8 +40,8 @@
     await request('IDocument::Open',{filePath:settings.template}).catch(cause=>{if(cause.code==='operation')cause.code='templateOpen';throw cause;});
     try{
       await request('IDocument::SetPrinter',{name:settings.printer,fit:false}).catch(cause=>{if(cause.code==='operation')cause.code='printer';throw cause;});
-      const separator=await request('IDocument::GetObject',{name:'separator'}).catch(cause=>{if(cause.code==='operation')cause.code='templateUpdate';throw cause;});
-      if(separator.p===undefined || separator.p===null || !Number.isInteger(Number(separator.p)) || Number(separator.p)<0)throw error('templateUpdate');
+      // Only mutable text fields need native handles. A drawing such as the
+      // separator is rendered by the template and must not block submission.
       for(const [name,text] of Object.entries(fields)){
         const result=await request('IDocument::GetObject',{name}).catch(cause=>{if(cause.code==='operation'){cause.code='templateField';cause.field=name;}throw cause;});
         const p=Number(result.p);

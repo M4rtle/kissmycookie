@@ -53,6 +53,7 @@ try{
       if(command.method==='IDocument::PrintOut' && window.nativeFailAt===window.nativeLabels.length+1)reply.ret=false;
       if(command.method==='IDocument::Open'){fields={};bodyHeight=50;}
       if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2,separator:3}[command.name]);
+      if(command.method==='IDocument::GetObject' && command.name==='separator')reply.ret=false;
       if(command.method==='IObject::GetWidth')reply.width=540;
       if(command.method==='IObject::SetHeight')bodyHeight=command.height;
       if(command.method==='IObject::GetHeight')reply.height=bodyHeight;
@@ -75,7 +76,7 @@ try{
   await popup.locator('#brother-print').click();await popup.getByText(/b-PAC kan het bestand niet openen/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0);
   await popup.evaluate(()=>{window.nativeFailure='IDocument::GetObject';});
-  await popup.locator('#brother-print').click();await popup.getByText(/Download het bijgewerkte sjabloon/).waitFor();
+  await popup.locator('#brother-print').click();await popup.getByText(/tekstveld “customer” is niet gevonden/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'invalid template fails before any output');
   await popup.evaluate(()=>{window.nativeFailure='';window.nativeCalls=[];});
   await popup.locator('#brother-print').click();await popup.getByText(/Alle labels zijn naar Brother verzonden/).waitFor();
@@ -89,6 +90,7 @@ try{
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::PrintOut').length,3);
   assert.equal(printed.calls.filter(call=>call.method==='IObject::GetText').length,18,'all named fields are read back before print submission');
+  assert.ok(printed.calls.filter(call=>call.method==='IDocument::GetObject').every(call=>['customer','quantity','body'].includes(call.name)),'a drawing is not required as a mutable text field');
   const heights=await popup.evaluate(()=>window.nativeLayouts);
   assert.ok(heights[0]>heights[1] && heights[0]>heights[2] && heights.every(height=>height>50),'the text box grows for each label while preserving readable font size: '+JSON.stringify(heights));
   assert.ok(printed.calls.filter(call=>call.method==='IObject::SetFontMaxPoint').every(call=>call.point===10));
