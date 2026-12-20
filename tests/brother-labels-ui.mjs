@@ -19,7 +19,7 @@ try{
       return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
     }
     const name=url.pathname==='/opvolging'?'/opvolging.html':url.pathname;
-    try{await route.fulfill({contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'}[extname(name)]||'application/octet-stream',body:await readFile(resolve('site','.'+name))});}
+    try{await route.fulfill({contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'}[extname(name)]||'application/octet-stream',headers:name==='/order-label.html'?{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}:{},body:await readFile(resolve('site','.'+name))});}
     catch{await route.fulfill({status:404,body:''});}
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);

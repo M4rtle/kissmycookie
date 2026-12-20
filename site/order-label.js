@@ -16,7 +16,9 @@
     document.querySelector('#confirm-print').hidden=labels.some(label=>label.internal);
     document.querySelector('#confirm-help').hidden=labels.some(label=>label.internal);
     let fitters=[],imagesReady=Promise.resolve(),currentLabels=[];
-    const pageSizes=document.createElement('style');document.head.append(pageSizes);
+    // Update the trusted external stylesheet through CSSOM. An inline <style>
+    // element would be blocked by the production style-src 'self' policy.
+    const pageSizes=document.styleSheets[0],pageRules=[];
     function renderLabels(){
     fitters=[];container.replaceChildren();
     currentLabels=model.expand(labels,layout.value);
@@ -62,7 +64,10 @@
       }).join('\n');
       // Some print dialogs use the unnamed page to select their paper size.
       // Keep that fallback content-sized too; named pages retain individual lengths.
-      pageSizes.textContent='@page{size:62mm '+Math.max(...lengths)+'mm;margin:0}\n'+pages;
+      while(pageRules.length)pageSizes.deleteRule(pageRules.pop());
+      for(const rule of ['@page{size:62mm '+Math.max(...lengths)+'mm;margin:0}',...pages.split('\n')]){
+        const index=pageSizes.cssRules.length;pageSizes.insertRule(rule,index);pageRules.push(index);
+      }
       hosts.forEach(host=>host.style.removeProperty('height'));
     };
     renderLabels();

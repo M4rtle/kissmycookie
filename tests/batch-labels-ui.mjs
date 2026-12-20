@@ -26,7 +26,7 @@ try{
     }
     const name=url.pathname==='/'?'/index.html':url.pathname==='/opvolging'?'/opvolging.html':url.pathname;
     const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.webm':'video/webm'};
-    try{await route.fulfill({contentType:types[extname(name)]||'application/octet-stream',body:await readFile(resolve('site','.'+name))});}
+    try{await route.fulfill({contentType:types[extname(name)]||'application/octet-stream',headers:name==='/order-label.html'?{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}:{},body:await readFile(resolve('site','.'+name))});}
     catch{await route.fulfill({status:404,body:''});}
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);
@@ -47,7 +47,7 @@ try{
   let popup=await open('#print-selected-labels');
   assert.deepEqual(await popup.locator('#label h1').allTextContents(),['Sam Test']);
   // Exercise print dialogs that use the general paper size rather than a named page.
-  await popup.addStyleTag({content:'.label{page:auto !important}'});
+  await popup.evaluate(()=>document.styleSheets[0].insertRule('.label{page:auto !important}',document.styleSheets[0].cssRules.length));
   const fallbackPdf=await popup.pdf({preferCSSPageSize:true});
   assert.equal(pageSizes(fallbackPdf).length,1);
   assert.ok(pageSizes(fallbackPdf)[0].height<63*72/25.4,'the general paper size also follows short content, without the old 63 mm fallback');
