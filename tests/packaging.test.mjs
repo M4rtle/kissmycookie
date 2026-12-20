@@ -51,3 +51,17 @@ test('unknown, insufficient, incompatible and concurrently consumed boxes cannot
   await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
   data=await admin();assert.equal((await call('packaging',{...use,action:'return',revision:data.packaging.revision})).status,409);db.close();
 });
+test('an order can use several boxes as one set and return them together',async()=>{
+  const {db,call,admin,items}=await fixture(),order=crypto.randomUUID();
+  const stocked=items.map((b,i)=>({...b,quantity:i<2?1:0,macarons:[9,16][i] ?? null})),[small,large]=stocked.map(b=>b.id);
+  assert.equal((await call('packaging',{action:'save',revision:1,items:stocked})).status,200);
+  assert.equal((await call('orders',{id:order,round:'first-round',revision:1,roundRevision:0,action:'save',kind:'preorder',customer:'Two boxes',items:[{product:'macaron:speculaas',quantity:20,unitCents:200}]})).status,200);
+  const use={action:'use',revision:2,round:'first-round',order,boxes:[large,small]};
+  for(const boxes of [[],[large],[large,'nope'],Array(11).fill(small)])assert.equal((await call('packaging',{...use,boxes})).status,400);
+  assert.equal((await call('packaging',{...use,boxes:[large,large]})).status,400,'one box in stock cannot be used twice');
+  assert.deepEqual((await admin()).packaging.items.map(b=>b.quantity).slice(0,2),[1,1],'a refused set changes nothing');
+  assert.equal((await call('packaging',use)).status,200);assert.equal((await call('packaging',{...use,boxes:[small,large]})).status,200);
+  let data=await admin();assert.deepEqual(data.packaging.items.map(b=>b.quantity).slice(0,2),[0,0]);assert.equal(data.packaging.usage.length,2);
+  assert.equal((await call('packaging',{action:'return',revision:3,round:'first-round',order})).status,200);
+  data=await admin();assert.deepEqual(data.packaging.items.map(b=>b.quantity).slice(0,2),[1,1]);assert.equal(data.packaging.usage.length,0);db.close();
+});

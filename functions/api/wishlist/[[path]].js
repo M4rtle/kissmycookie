@@ -214,9 +214,12 @@ export async function onRequest({request,env,waitUntil}) {
       if(!validRevision(body?.revision) || !['save','use','return'].includes(body.action))return json({error:'body'},400);
       const row=await db.prepare('SELECT * FROM packaging_workspace WHERE id=1').first(),packaging=JSON.parse(row.payload);
       // Repeating an already applied consumption/return is harmless.
-      const used=packaging.usage.find(item=>item.round===body.round && item.order===body.order);
-      if(body.action==='use' && used && used.box===body.box)return json({ok:true});
-      if(body.action==='return' && !used && typeof body.round==='string' && typeof body.order==='string')return json({ok:true});
+      // An order can need several boxes; they are used and returned as one set.
+      const used=packaging.usage.filter(item=>item.round===body.round && item.order===body.order);
+      const boxes=Array.isArray(body.boxes)?body.boxes:[body.box];
+      if(body.action==='use' && (!boxes.length || boxes.length>10 || boxes.some(id=>typeof id!=='string')))return json({error:'body'},400);
+      if(body.action==='use' && used.length && used.map(item=>item.box).sort().join()===[...boxes].sort().join())return json({ok:true});
+      if(body.action==='return' && !used.length && typeof body.round==='string' && typeof body.order==='string')return json({ok:true});
       if(row.revision!==body.revision)return json({error:'packaging_changed'},409);
       let round;
       if(body.action==='save') {
@@ -228,15 +231,21 @@ export async function onRequest({request,env,waitUntil}) {
         const order=JSON.parse(round?.orders_json || '[]').find(o=>o.id===body.order);
         if(!order || round.status==='closed')return json({error:'round_changed'},409);
         if(body.action==='use') {
-          const box=packaging.items.find(b=>b.id===body.box);
-          if(used || order.status!=='active' || !box || !order.items.length || order.items.some(i=>!i.product.startsWith('macaron:')) || !box.macarons || order.items.reduce((s,i)=>s+i.quantity,0)>box.macarons)return json({error:'box_fit'},400);
-          if(box.quantity===null || box.quantity<1)return json({error:'box_stock'},400);
-          if(packaging.usage.length>=10000)return json({error:'body'},400);
-          box.quantity--;packaging.usage.push({round:body.round,order:body.order,box:box.id,at:new Date().toISOString()});
+          const chosen=boxes.map(id=>packaging.items.find(b=>b.id===id));
+          if(used.length || order.status!=='active' || !order.items.length || order.items.some(i=>!i.product.startsWith('macaron:')) || chosen.some(box=>!box?.macarons) || order.items.reduce((s,i)=>s+i.quantity,0)>chosen.reduce((s,box)=>s+box.macarons,0))return json({error:'box_fit'},400);
+          if(packaging.usage.length+chosen.length>10000)return json({error:'body'},400);
+          const at=new Date().toISOString();
+          for(const box of chosen){
+            if(box.quantity===null || box.quantity<1)return json({error:'box_stock'},400);
+            box.quantity--;packaging.usage.push({round:body.round,order:body.order,box:box.id,at});
+          }
         } else {
-          const box=packaging.items.find(b=>b.id===used.box);
-          if(box.quantity===null || box.quantity>=100000)return json({error:'box_stock'},400);
-          box.quantity++;packaging.usage=packaging.usage.filter(item=>item!==used);
+          for(const item of used){
+            const box=packaging.items.find(b=>b.id===item.box);
+            if(box.quantity===null || box.quantity>=100000)return json({error:'box_stock'},400);
+            box.quantity++;
+          }
+          packaging.usage=packaging.usage.filter(item=>!used.includes(item));
         }
       }
       const guard=round?' AND EXISTS (SELECT 1 FROM wishlist_rounds WHERE id=? AND orders_json=? AND revision=? AND status!=\'closed\')':'';
