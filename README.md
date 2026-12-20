@@ -291,11 +291,12 @@ Client Component op de Windows-pc bij de USB-printer. Installatie en proefafdruk
 `site/brother/installatie.html`. Bewaar `site/brother/klantlabel.lbx` op die pc als
 `C:\KissMyCookie\klantlabel.lbx`, open het in P-touch en bevestig de QL-700,
 doorlopende 62 mm-rol, staand papier en automatische lengte. Laat de meegeleverde
-tekstvakopmaak staan. De objectnamen `customer`, `quantity`, `body` en de
-scheidingslijn `separator` moeten behouden blijven. De exacte printernaam en het sjabloonpad worden
+tekstvakopmaak staan. De objectnamen `customer`, `quantity` en `body`
+moeten behouden blijven. De exacte printernaam en het sjabloonpad worden
 alleen op dit toestel opgeslagen; de website stuurt geen klantgegevens naar Brother.
 
-Het sjabloon bevat het logo en een horizontale scheidingslijn. De koppeling opent
+Het sjabloon bevat het logo. De website zet de scheidingslijn als tekstregel (—)
+in `body`, omdat b-PAC de getekende lijn uit het sjabloon niet afdrukte. De koppeling opent
 het voor ieder label opnieuw, breekt lange artikelnamen af en vergroot het tekstvak
 vóór het invullen. De artikeltekst blijft op 10 pt; extra regels vergroten de lengte.
 De native afmetingen worden met dezelfde eenheden teruggelezen en gecontroleerd.

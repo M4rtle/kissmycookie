@@ -89,6 +89,7 @@ try{
   assert.deepEqual(printed.labels.map(label=>label[1]),['5 macarons + 4 sweets','5 macarons','4 sweets']);
   assert.ok(!printed.labels[2][2].includes('Macaron'));
   assert.ok(!printed.labels.some(label=>label[2].includes('€')));
+  assert.ok(printed.labels.every(label=>/^\u2014{10,}\r\n/.test(label[2])),'every label prints the separator above its items');
   assert.match(printed.labels[0][2],/Macarons\r\n\u2002\u2002/);assert.match(printed.labels[0][2],/Sweets\r\n\u2002\u2002/);
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::Open').length,6,'every preflight and printed label uses a fresh template');
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
@@ -132,7 +133,7 @@ try{
   // Long Text + Auto Length template metadata and required field names.
   const zip=await JSZip.loadAsync(await readFile('site/brother/klantlabel.lbx')),xml=await zip.file('label.xml').async('string');
   for(const name of ['customer','quantity','body'])assert.ok(xml.includes('objectName="'+name+'"'));
-  assert.match(xml,/orientation="portrait" autoLength="true"/);assert.match(xml,/objectName="separator"/);assert.match(xml,/draw:polyStyle shape="LINE"/);assert.ok(zip.file('Object1.bmp'));
+  assert.match(xml,/orientation="portrait" autoLength="true"/);assert.ok(!xml.includes('objectName="separator"'),'the website supplies the separator, so the template must not add a second one');assert.ok(zip.file('Object1.bmp'));
   assert.deepEqual(errors,[]);
   console.log('Brother protocol simulation, missing extension/template, no-print check, per-label reopen/cut, no auto confirmation, batch lock, counts/splits without prices, PDF and mobile verified. Physical Brother compatibility remains a separate test.');
 }finally{await browser.close();db.close();}

@@ -82,7 +82,9 @@
     window.KMCLabelPage={language,internal,getBrotherFields:()=>[...container.querySelectorAll('.label')].map(host=>({
       customer:host.querySelector('h1').textContent,
       quantity:host.querySelector('.quantity')?.textContent || '',
-      body:[...host.querySelectorAll('.order-position,.box,.price-label,.item-category,li,.total')].map(node=>(node.matches('li')?'\u2002\u2002':'')+node.textContent).join('\r\n')
+      // The rule sits where the on-screen label draws the header's bottom border.
+      body:[...[...host.querySelectorAll('.order-position,.box')].map(node=>node.textContent),model.rule,
+        ...[...host.querySelectorAll('.price-label,.item-category,li,.total')].map(node=>(node.matches('li')?'\u2002\u2002':'')+node.textContent)].join('\r\n')
     }))};
     window.addEventListener('beforeprint',sizePage);
     document.querySelector('#print').addEventListener('click',async()=>{

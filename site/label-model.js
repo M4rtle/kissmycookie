@@ -18,9 +18,13 @@
       return layout==='both'?[label,...categories]:categories;
     });
   }
+  // Drawn as text so the line prints with any installed template. Em dashes join
+  // into one solid line in Arial and exist in every Windows code page we use.
+  const rule='\u2014';
   function bodyLayout(text,measure){
     const width=54*96/25.4,limit=width*.92,lines=[];
     for(const paragraph of String(text).replace(/\r\n?/g,'\n').split('\n')){
+      if(paragraph===rule){let line=rule;while(measure(line+rule)<=limit)line+=rule;lines.push(line);continue;}
       const indent=paragraph.match(/^\s*/)[0];let line=indent;
       for(const word of paragraph.split(/\s+/).filter(Boolean)){
         if(line.length>indent.length && measure(line+' '+word)<=limit){line+=' '+word;continue;}
@@ -31,5 +35,5 @@
     }
     return {text:lines.join('\r\n'),lines:lines.length,heightRatio:((lines.length+.5)*(10*96/72)*1.3)/width};
   }
-  window.KMCLabelModel={counts,summary,showBox,groups,expand,bodyLayout,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
+  window.KMCLabelModel={counts,summary,showBox,groups,expand,bodyLayout,rule,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
 })();

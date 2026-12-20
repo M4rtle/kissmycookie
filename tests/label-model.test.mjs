@@ -32,6 +32,12 @@ test('body text wraps long names without shrinking the requested font',()=>{
   const indented=model.bodyLayout('\u2002\u20026 × Een lange smaaknaam met een extra beschrijving',measure);
   assert.ok(indented.text.split('\r\n').every(line=>line.startsWith('\u2002\u2002')),'wrapped item lines retain their indentation');
 });
+test('the separator fills one line without wrapping',()=>{
+  const measure=text=>text.length*13.34;
+  const result=model.bodyLayout(['1 van 3',model.rule,'6 × Pecan'].join('\r\n'),measure),lines=result.text.split('\r\n');
+  assert.equal(result.lines,3);assert.match(lines[1],/^\u2014{10,}$/);
+  assert.ok(measure(lines[1])<=54*96/25.4*.92 && measure(lines[1]+model.rule)>54*96/25.4*.92);
+});
 test('category headings replace repetitive suffixes while keeping meaningful name parentheses',()=>{
   const result=model.groups([{product:'macaron:a',quantity:2,name:'Pecan (Macaron)'},{product:'sweet:b',quantity:3,name:'Brownie (vegan) (Cookies & sweets)'}],'nl');
   assert.equal(result[0].title,'Macarons');assert.equal(result[0].items[0].name,'Pecan');
