@@ -9,12 +9,20 @@
     if(pending)return Promise.reject(error('busy'));
     pending=true;
     return new Promise((resolve,reject)=>{
-      const finish=()=>{clearTimeout(timer);document.removeEventListener(method,receive);pending=false;};
+      let closeReply,closeTimer;
+      const finish=()=>{clearTimeout(timer);clearTimeout(closeTimer);document.removeEventListener(method,receive);pending=false;};
       const receive=event=>{
         const result=event.detail;
+        // Brother 3.4.3.2 disconnects its native host after Close and sends a
+        // second Close event. Wait for that event before opening the next label,
+        // otherwise its disconnect can be attributed to the next Open request.
+        if(method==='IDocument::Close' && closeReply && result?.connect===false){finish();resolve(closeReply);return;}
+        if(method==='IDocument::Close' && result?.connect===true && result.ret!==false){
+          closeReply=result;closeTimer=setTimeout(()=>{finish();resolve(result);},1000);return;
+        }
         finish();
-        if(!result || result.connect===false)reject(error('connection'));
-        else if(result.ret===false)reject(error('operation'));
+        if(!result || result.connect===false)reject(Object.assign(error('connection'),{method}));
+        else if(result.ret===false)reject(Object.assign(error('operation'),{method}));
         else resolve(result);
       };
       const timer=setTimeout(()=>{finish();uncertain=true;reject(error('timeout'));},15000);
@@ -29,13 +37,19 @@
     if(!settings.printer.trim())throw error('printer');
   }
   async function fill(settings,fields){
-    await request('IDocument::Open',{filePath:settings.template}).catch(cause=>{if(cause.code==='operation')cause.code='template';throw cause;});
+    await request('IDocument::Open',{filePath:settings.template}).catch(cause=>{if(cause.code==='operation')cause.code='templateOpen';throw cause;});
     try{
       await request('IDocument::SetPrinter',{name:settings.printer,fit:false}).catch(cause=>{if(cause.code==='operation')cause.code='printer';throw cause;});
       for(const [name,text] of Object.entries(fields)){
-        const result=await request('IDocument::GetTextIndex',{name}).catch(cause=>{if(cause.code==='operation')cause.code='template';throw cause;});
-        if(!Number.isInteger(result.index) || result.index<0)throw error('template');
-        await request('IDocument::SetText',{index:result.index,text});
+        const result=await request('IDocument::GetObject',{name}).catch(cause=>{if(cause.code==='operation'){cause.code='templateField';cause.field=name;}throw cause;});
+        const p=Number(result.p);
+        if(result.p===undefined || result.p===null || !Number.isInteger(p) || p<0)throw Object.assign(error('templateField'),{field:name});
+        // The SDK exposes Text as a fire-and-forget setter. Reading the same
+        // object's Text immediately afterwards confirms native processing.
+        document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetText',p,text}}));
+        const saved=await request('IObject::GetText',{p});
+        const normalized=value=>String(value ?? '').replace(/\r\n?/g,'\n');
+        if(normalized(saved.text)!==normalized(text))throw Object.assign(error('templateWrite'),{field:name});
       }
       return await request('IDocument::GetLength');
     }catch(cause){if(!uncertain)await request('IDocument::Close').catch(()=>{});throw cause;}

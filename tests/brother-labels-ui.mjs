@@ -40,19 +40,23 @@ try{
   const simulate=async target=>target.evaluate(()=>{
     document.body.classList.add('bpac-extension-installed');
     window.nativeCalls=[];window.nativeLabels=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;
-    let fields={};
+    let fields={},lastMethod;
     document.addEventListener('bpac_send',event=>{
-      const command=event.detail;window.nativeCalls.push(command);
+      const command=event.detail;lastMethod=command.method;window.nativeCalls.push(command);
       if(window.nativeNoReply)return;
       const reply={connect:true,ret:true};
       if(command.method===window.nativeFailure)reply.ret=false;
       if(command.method==='IDocument::PrintOut' && window.nativeFailAt===window.nativeLabels.length+1)reply.ret=false;
       if(command.method==='IDocument::Open')fields={};
-      if(command.method==='IDocument::GetTextIndex')reply.index={customer:0,quantity:1,body:2}[command.name];
-      if(command.method==='IDocument::SetText')fields[command.index]=command.text;
+      if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2}[command.name]);
+      if(command.method==='IObject::SetText')fields[command.p]=command.text;
+      if(command.method==='IObject::GetText')reply.text=fields[command.p];
       if(command.method==='IDocument::GetLength')reply.length=200+(fields[2]||'').split('\r\n').length*40;
       if(command.method==='IDocument::PrintOut' && reply.ret)window.nativeLabels.push({...fields});
-      const respond=()=>document.dispatchEvent(new CustomEvent(command.method,{detail:reply}));
+      const respond=()=>{
+        document.dispatchEvent(new CustomEvent(command.method,{detail:reply}));
+        if(command.method==='IDocument::Close')setTimeout(()=>document.dispatchEvent(new CustomEvent(lastMethod,{detail:{connect:false,method:lastMethod}})),0);
+      };
       if(window.nativeHold && command.method==='IDocument::GetLength'){window.nativeRelease=respond;return;}
       setTimeout(respond,0);
     });
@@ -60,8 +64,11 @@ try{
   await simulate(popup);
   await popup.locator('#brother-check').click();await popup.getByText(/Koppeling en sjabloon gevonden/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'checking never prints');
-  await popup.evaluate(()=>{window.nativeFailure='IDocument::GetTextIndex';});
-  await popup.locator('#brother-print').click();await popup.getByText(/Het sjabloon kon niet/).waitFor();
+  await popup.evaluate(()=>{window.nativeFailure='IDocument::Open';});
+  await popup.locator('#brother-print').click();await popup.getByText(/b-PAC kan het bestand niet openen/).waitFor();
+  assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0);
+  await popup.evaluate(()=>{window.nativeFailure='IDocument::GetObject';});
+  await popup.locator('#brother-print').click();await popup.getByText(/tekstveld “customer” is niet gevonden/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'invalid template fails before any output');
   await popup.evaluate(()=>{window.nativeFailure='';window.nativeCalls=[];});
   await popup.locator('#brother-print').click();await popup.getByText(/Alle labels zijn naar Brother verzonden/).waitFor();
@@ -73,6 +80,7 @@ try{
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::Open').length,6,'every preflight and printed label uses a fresh template');
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::PrintOut').length,3);
+  assert.equal(printed.calls.filter(call=>call.method==='IObject::GetText').length,18,'all named fields are read back before print submission');
   assert.equal(await popup.locator('#brother-print').isDisabled(),true,'no accidental double submission');
   assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false);
   await popup.locator('#confirm-print').click();await popup.getByText('Afdrukstatus opgeslagen. Je kunt dit venster sluiten.').waitFor();

@@ -25,3 +25,7 @@
 /brother/klantlabel.lbx
   Content-Type: application/octet-stream
   Content-Disposition: attachment; filename="klantlabel.lbx"
+/brother-bridge.js
+  Cache-Control: no-store
+/brother-print-ui.js
+  Cache-Control: no-store
