@@ -263,14 +263,16 @@ Windows-driver kan daarbij de inhoudsafhankelijke paginamaten overschrijven.
 Client Component op de Windows-pc bij de USB-printer. Installatie en proefafdruk:
 `site/brother/installatie.html`. Bewaar `site/brother/klantlabel.lbx` op die pc als
 `C:\KissMyCookie\klantlabel.lbx`, open het in P-touch en bevestig de QL-700,
-doorlopende 62 mm-rol, staand papier, automatische lengte en het tekstvak `body`
-als **Long Text** met horizontale tekst. De objectnamen `customer`, `quantity` en
-`body` moeten behouden blijven. De exacte printernaam en het sjabloonpad worden
+doorlopende 62 mm-rol, staand papier en automatische lengte. Laat de meegeleverde
+tekstvakopmaak staan. De objectnamen `customer`, `quantity`, `body` en de
+scheidingslijn `separator` moeten behouden blijven. De exacte printernaam en het sjabloonpad worden
 alleen op dit toestel opgeslagen; de website stuurt geen klantgegevens naar Brother.
 
-Het sjabloon bevat het logo en groeit met de artikelregels mee. De koppeling opent
-het voor ieder label opnieuw: Brother documenteert dat Long Text anders de langste
-voorgaande lengte kan vasthouden. Elk label vraagt automatisch afsnijden aan. Andere
+Het sjabloon bevat het logo en een horizontale scheidingslijn. De koppeling opent
+het voor ieder label opnieuw, breekt lange artikelnamen af en vergroot het tekstvak
+vóór het invullen. De artikeltekst blijft op 10 pt; extra regels vergroten de lengte.
+De native afmetingen worden met dezelfde eenheden teruggelezen en gecontroleerd.
+Elk label vraagt automatisch afsnijden aan. Andere
 labelvensters kunnen dezelfde koppeling niet tegelijkertijd gebruiken. Een fout of
 time-out wordt nooit automatisch opnieuw afgedrukt. “Verzonden” bewijst geen fysieke
 afdruk: de bestaande handmatige bevestiging blijft nodig voordat de afdrukstatus

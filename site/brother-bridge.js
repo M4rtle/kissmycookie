@@ -40,16 +40,33 @@
     await request('IDocument::Open',{filePath:settings.template}).catch(cause=>{if(cause.code==='operation')cause.code='templateOpen';throw cause;});
     try{
       await request('IDocument::SetPrinter',{name:settings.printer,fit:false}).catch(cause=>{if(cause.code==='operation')cause.code='printer';throw cause;});
+      const separator=await request('IDocument::GetObject',{name:'separator'}).catch(cause=>{if(cause.code==='operation')cause.code='templateUpdate';throw cause;});
+      if(separator.p===undefined || separator.p===null || !Number.isInteger(Number(separator.p)) || Number(separator.p)<0)throw error('templateUpdate');
       for(const [name,text] of Object.entries(fields)){
         const result=await request('IDocument::GetObject',{name}).catch(cause=>{if(cause.code==='operation'){cause.code='templateField';cause.field=name;}throw cause;});
         const p=Number(result.p);
         if(result.p===undefined || result.p===null || !Number.isInteger(p) || p<0)throw Object.assign(error('templateField'),{field:name});
+        let value=text;
+        if(name==='body'){
+          const canvas=document.createElement('canvas'),context=canvas.getContext('2d');context.font='10pt Arial';
+          const layout=window.KMCLabelModel.bodyLayout(text,line=>context.measureText(line).width);
+          const size=await request('IObject::GetWidth',{p}),width=Number(size.width);
+          if(!Number.isFinite(width) || width<=0)throw error('templateLayout');
+          // Width and height use the same native units, so scale by their ratio
+          // rather than assuming pixels, points or tenths of a millimetre.
+          const height=Math.ceil(width*layout.heightRatio);
+          document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetHeight',p,height}}));
+          const resized=await request('IObject::GetHeight',{p});
+          if(!Number.isFinite(Number(resized.height)) || Number(resized.height)<height-2)throw error('templateLayout');
+          await request('IObject::SetFontMaxPoint',{p,point:10});
+          value=layout.text;
+        }
         // The SDK exposes Text as a fire-and-forget setter. Reading the same
         // object's Text immediately afterwards confirms native processing.
-        document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetText',p,text}}));
+        document.dispatchEvent(new CustomEvent('bpac_send',{detail:{method:'IObject::SetText',p,text:value}}));
         const saved=await request('IObject::GetText',{p});
         const normalized=value=>String(value ?? '').replace(/\r\n?/g,'\n');
-        if(normalized(saved.text)!==normalized(text))throw Object.assign(error('templateWrite'),{field:name});
+        if(normalized(saved.text)!==normalized(value))throw Object.assign(error('templateWrite'),{field:name});
       }
       return await request('IDocument::GetLength');
     }catch(cause){if(!uncertain)await request('IDocument::Close').catch(()=>{});throw cause;}

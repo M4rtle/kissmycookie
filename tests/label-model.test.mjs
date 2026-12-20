@@ -22,3 +22,11 @@ test('category labels partition every item once and omit empty categories',()=>{
   assert.equal(model.expand([{...mixed,internal:true}],'both').length,1);
   assert.equal(mixed.items.length,3,'selection does not mutate the source order');
 });
+test('body text wraps long names without shrinking the requested font',()=>{
+  const measure=text=>text.length*7;
+  const short=model.bodyLayout('2 × Pecan',measure),long=model.bodyLayout('2 × Een bijzonder lange productnaam met extra beschrijving\r\n4 × Brownies',measure);
+  assert.equal(short.lines,1);assert.ok(long.lines>2);assert.ok(long.heightRatio>short.heightRatio);
+  assert.ok(long.text.split('\r\n').every(line=>measure(line)<=54*96/25.4*.92));
+  const word='W'.repeat(100),wrapped=model.bodyLayout(word,measure);
+  assert.equal(wrapped.text.replaceAll('\r\n',''),word,'long words are wrapped without losing characters');
+});

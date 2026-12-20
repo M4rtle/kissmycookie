@@ -12,5 +12,18 @@
       return layout==='both'?[label,...categories]:categories;
     });
   }
-  window.KMCLabelModel={counts,summary,expand,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
+  function bodyLayout(text,measure){
+    const width=54*96/25.4,limit=width*.92,lines=[];
+    for(const paragraph of String(text).replace(/\r\n?/g,'\n').split('\n')){
+      let line='';
+      for(const word of paragraph.split(/\s+/).filter(Boolean)){
+        if(line && measure(line+' '+word)<=limit){line+=' '+word;continue;}
+        if(line){lines.push(line);line='';}
+        for(const letter of word){if(line && measure(line+letter)>limit){lines.push(line);line='';}line+=letter;}
+      }
+      lines.push(line);
+    }
+    return {text:lines.join('\r\n'),lines:lines.length,heightRatio:((lines.length+.5)*(10*96/72)*1.3)/width};
+  }
+  window.KMCLabelModel={counts,summary,expand,bodyLayout,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
 })();

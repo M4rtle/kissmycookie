@@ -39,20 +39,23 @@ try{
   // Simulate only the documented Brother event protocol; no physical printer.
   const simulate=async target=>target.evaluate(()=>{
     document.body.classList.add('bpac-extension-installed');
-    window.nativeCalls=[];window.nativeLabels=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;
-    let fields={},lastMethod;
+    window.nativeCalls=[];window.nativeLabels=[];window.nativeLayouts=[];window.nativeFailure='';window.nativeHold=false;window.nativeNoReply=false;window.nativeFailAt=0;
+    let fields={},lastMethod,bodyHeight=50;
     document.addEventListener('bpac_send',event=>{
       const command=event.detail;lastMethod=command.method;window.nativeCalls.push(command);
       if(window.nativeNoReply)return;
       const reply={connect:true,ret:true};
       if(command.method===window.nativeFailure)reply.ret=false;
       if(command.method==='IDocument::PrintOut' && window.nativeFailAt===window.nativeLabels.length+1)reply.ret=false;
-      if(command.method==='IDocument::Open')fields={};
-      if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2}[command.name]);
+      if(command.method==='IDocument::Open'){fields={};bodyHeight=50;}
+      if(command.method==='IDocument::GetObject')reply.p=String({customer:0,quantity:1,body:2,separator:3}[command.name]);
+      if(command.method==='IObject::GetWidth')reply.width=540;
+      if(command.method==='IObject::SetHeight')bodyHeight=command.height;
+      if(command.method==='IObject::GetHeight')reply.height=bodyHeight;
       if(command.method==='IObject::SetText')fields[command.p]=command.text;
       if(command.method==='IObject::GetText')reply.text=fields[command.p];
       if(command.method==='IDocument::GetLength')reply.length=200+(fields[2]||'').split('\r\n').length*40;
-      if(command.method==='IDocument::PrintOut' && reply.ret)window.nativeLabels.push({...fields});
+      if(command.method==='IDocument::PrintOut' && reply.ret){window.nativeLabels.push({...fields});window.nativeLayouts.push(bodyHeight);}
       const respond=()=>{
         document.dispatchEvent(new CustomEvent(command.method,{detail:reply}));
         if(command.method==='IDocument::Close')setTimeout(()=>document.dispatchEvent(new CustomEvent(lastMethod,{detail:{connect:false,method:lastMethod}})),0);
@@ -68,7 +71,7 @@ try{
   await popup.locator('#brother-print').click();await popup.getByText(/b-PAC kan het bestand niet openen/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0);
   await popup.evaluate(()=>{window.nativeFailure='IDocument::GetObject';});
-  await popup.locator('#brother-print').click();await popup.getByText(/tekstveld “customer” is niet gevonden/).waitFor();
+  await popup.locator('#brother-print').click();await popup.getByText(/Download het bijgewerkte sjabloon/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'invalid template fails before any output');
   await popup.evaluate(()=>{window.nativeFailure='';window.nativeCalls=[];});
   await popup.locator('#brother-print').click();await popup.getByText(/Alle labels zijn naar Brother verzonden/).waitFor();
@@ -81,6 +84,9 @@ try{
   assert.ok(printed.calls.filter(call=>call.method==='IDocument::StartPrint').every(call=>call.option===1),'auto cut requested for each label');
   assert.equal(printed.calls.filter(call=>call.method==='IDocument::PrintOut').length,3);
   assert.equal(printed.calls.filter(call=>call.method==='IObject::GetText').length,18,'all named fields are read back before print submission');
+  const heights=await popup.evaluate(()=>window.nativeLayouts);
+  assert.ok(heights[0]>heights[1] && heights[0]>heights[2] && heights.every(height=>height>50),'the text box grows for each label while preserving readable font size: '+JSON.stringify(heights));
+  assert.ok(printed.calls.filter(call=>call.method==='IObject::SetFontMaxPoint').every(call=>call.point===10));
   assert.equal(await popup.locator('#brother-print').isDisabled(),true,'no accidental double submission');
   assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false);
   await popup.locator('#confirm-print').click();await popup.getByText('Afdrukstatus opgeslagen. Je kunt dit venster sluiten.').waitFor();
@@ -112,7 +118,7 @@ try{
   // Long Text + Auto Length template metadata and required field names.
   const zip=await JSZip.loadAsync(await readFile('site/brother/klantlabel.lbx')),xml=await zip.file('label.xml').async('string');
   for(const name of ['customer','quantity','body'])assert.ok(xml.includes('objectName="'+name+'"'));
-  assert.match(xml,/orientation="portrait" autoLength="true"/);assert.match(xml,/control="LONGTEXTFIXED"/);assert.ok(zip.file('Object1.bmp'));
+  assert.match(xml,/orientation="portrait" autoLength="true"/);assert.match(xml,/objectName="separator"/);assert.match(xml,/draw:polyStyle shape="LINE"/);assert.ok(zip.file('Object1.bmp'));
   assert.deepEqual(errors,[]);
   console.log('Brother protocol simulation, missing extension/template, no-print check, per-label reopen/cut, no auto confirmation, batch lock, counts/splits without prices, PDF and mobile verified. Physical Brother compatibility remains a separate test.');
 }finally{await browser.close();db.close();}
