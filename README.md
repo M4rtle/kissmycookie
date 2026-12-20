@@ -313,7 +313,8 @@ afdruk: de bestaande handmatige bevestiging blijft nodig voordat de afdrukstatus
 wordt opgeslagen. Er is geen zelfgebouwde achtergrondservice nodig.
 
 Klantlabels tonen de aantallen macarons en sweets apart, bijvoorbeeld **5 macarons +
-4 sweets**. In het labelvenster kan ook **Macarons en sweets apart** of **Klantlabel +
+4 sweets**. Een gemengde order krijgt standaard **Macarons en sweets apart**; in het
+labelvenster kan ook **Klantlabel** of **Klantlabel +
 aparte labels** gekozen worden. De aparte labels bevatten alleen hun categorie en
 het totale aantal, zonder prijzen. Lege categorieën worden niet afgedrukt.
 

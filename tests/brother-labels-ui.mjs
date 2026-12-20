@@ -24,8 +24,10 @@ try{
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);
   await page.goto('https://cookie.test/opvolging#key='+key);await page.locator('#admin-content').waitFor({state:'visible'}).catch(async cause=>{console.log('Admin load failure:',errors,await page.locator('#admin-status').textContent());throw cause;});await page.locator('#nav-orders').click();
-  const open=async()=>{const popupEvent=page.waitForEvent('popup');await page.locator('#print-all-labels').click();const popup=await popupEvent;await popup.locator('#label h1').waitFor();return popup;};
+  const open=async()=>{const popupEvent=page.waitForEvent('popup');await page.locator('#print-all-labels').click();const popup=await popupEvent;await popup.locator('#label h1').first().waitFor();return popup;};
   let popup=await open();
+  assert.deepEqual(await popup.locator('.quantity').allTextContents(),['5 macarons','4 sweets'],'a mixed order is split by default');
+  await popup.locator('#label-layout').selectOption('customer');
   assert.equal(await popup.locator('.quantity').textContent(),'5 macarons + 4 sweets');
   await popup.locator('#brother-print').click();await popup.getByText(/Installeer eerst de Brother b-PAC/).waitFor();
   assert.equal(await popup.locator('#confirm-print').isDisabled(),true);
@@ -137,7 +139,7 @@ try{
   await popup.locator('#brother-check').click();await popup.getByText(/Geen tijdige reactie/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeCalls.length),callsBefore,'a timed-out connection cannot be reused until reload');await popup.close();
   for(const [language,summary,button] of [['en','5 macarons + 4 sweets','Print with Brother'],['fr','5 macarons + 4 douceurs','Imprimer avec Brother']]){
-    await page.locator('[data-language='+language+']').click();popup=await open();
+    await page.locator('[data-language='+language+']').click();popup=await open();await popup.locator('#label-layout').selectOption('customer');
     assert.equal(await popup.locator('.quantity').textContent(),summary);assert.equal(await popup.locator('#brother-print').textContent(),button);
     await popup.locator('#label-layout').selectOption('categories');assert.equal(await popup.locator('.label').count(),2);assert.ok(!(await popup.locator('#label').textContent()).includes('€'));await popup.close();
   }
