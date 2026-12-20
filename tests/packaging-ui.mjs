@@ -21,6 +21,10 @@ try{
     catch{await route.fulfill({status:404,body:''});}
   });
   const page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',error=>errors.push(error.message));
+  // The single 19x19x8 box is gone, so this order needs a combination.
+  await onRequest({request:new Request('https://cookie.test/api/wishlist/admin',{headers:{Authorization:'Bearer '+key}}),env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key}});
+  const workspace=JSON.parse((await db.prepare('SELECT payload FROM packaging_workspace').first()).payload);workspace.items.find(box=>box.id==='19x19x8').quantity=0;
+  await db.prepare('UPDATE packaging_workspace SET payload=?').bind(JSON.stringify(workspace)).run();
   await page.goto('https://cookie.test/opvolging#key='+key);await page.locator('#admin-content').waitFor({state:'visible'});
   // Without any count the measured capacities already give a suggestion.
   await page.locator('#nav-orders').click();
@@ -38,7 +42,7 @@ try{
   const suggestion=page.locator('.order-packaging>.packaging-option');
   assert.match(await suggestion.textContent(),/^15 × 15 × 5 cm \+ 19 × 19 × 5 cm · 20\/25 macarons · Op voorraad/);
   await page.locator('.packaging-more>summary').click();
-  assert.match(await page.locator('.packaging-more .packaging-option').first().textContent(),/^2 × \(19 × 19 × 5 cm\) · 20\/32/);
+  assert.match(await page.locator('.packaging-more .packaging-option').filter({hasText:'2 × ('}).first().textContent(),/^2 × \(19 × 19 × 5 cm\) · 20\/32/);
   await mkdir('research',{recursive:true});await page.locator('.order-packaging').screenshot({path:'research/box-set-desktop.png'});
   await page.setViewportSize({width:360,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await suggestion.getByRole('button',{name:'Dozen gebruiken'}).click();

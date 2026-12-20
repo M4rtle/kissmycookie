@@ -47,7 +47,7 @@
         const matches=filter==='all' || (prefix==='product' && (filter==='selected'?draft.has(id):id.startsWith(filter+':'))) ||
           (prefix==='stock' && (filter==='available'?stock.available && stock.quantity!==0:filter==='unknown'?stock.quantity===null:!stock.available || stock.quantity===0)) ||
           (prefix==='order' && (row.dataset.state===filter || (row.dataset.state==='active' && (row.dataset.kind===filter || row.dataset.payment===filter))));
-        row.hidden=!(matches && normalized((row.dataset.customer || '')+' '+row.textContent).includes(search));if(!row.hidden)visible++;
+        row.hidden=!(matches && normalized((row.dataset.customer || '')+' '+row.textContent.replace(row.querySelector('.order-packaging')?.textContent || '','')).includes(search));if(!row.hidden)visible++;
       }
       q('#'+prefix+'-empty').hidden=!rows.length || visible>0;
       if(prefix==='order'){

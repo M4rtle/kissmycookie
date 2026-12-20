@@ -95,7 +95,7 @@ try{
   await page.locator('#draft-save').click();await saved();await tab('orders');
   assert.match(await page.locator('.order-packaging>.packaging-option').textContent(),/15 × 15 × 8/);
   assert.equal(await page.locator('.packaging-more .packaging-option:visible').count(),0);
-  await page.locator('.packaging-more>summary').click();assert.equal(await page.locator('.packaging-more .packaging-option:visible').count(),2);
+  await page.locator('.packaging-more>summary').click();assert.equal(await page.locator('.packaging-more .packaging-option:visible').count(),3);
   await page.locator('.order-packaging>.packaging-option button').click();await page.getByText('Gebruikte doos: 15 × 15 × 8 cm').waitFor();
   await mkdir('research',{recursive:true});
   for(const id of ['bake','stock','orders','analytics']){

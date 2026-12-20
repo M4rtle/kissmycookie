@@ -160,14 +160,14 @@ npx wrangler d1 execute kissmycookie-wishlist --remote --file=migrations/0003_ro
 ### Dozenvoorraad
 
 Onder **Voorraad > Dozenvoorraad** staat de gedeelde voorraad lege dozen voor alle
-bakrondes: 15 × 15 × 5, 15 × 15 × 8, 19 × 19 × 5, 21 × 21 × 5,
+bakrondes: 15 × 15 × 5, 15 × 15 × 8, 19 × 19 × 5, 19 × 19 × 8, 21 × 21 × 5,
 21 × 21 × 8 en 21 × 21 × 10 cm. Het doorgestreepte formaat is niet opgenomen.
 Voorraad en geteste macaroncapaciteit starten onbekend; leeg is onbekend en 0 is
 geen voorraad of geen capaciteit. Capaciteiten moeten fysiek bevestigd worden,
 inclusief eventuele lagen en tussenleggers. Afmetingen alleen bewijzen geen pasvorm.
 
 Iedere macaronorder stelt het kleinste passende formaat voor dat op voorraad is;
-de overige formaten met voldoende bevestigde capaciteit staan onder **Andere doos**. De gemeten capaciteiten 9 (15 × 15 × 5), 18 (15 × 15 × 8) en 16 (19 × 19 × 5) worden
+de overige formaten met voldoende bevestigde capaciteit staan onder **Andere doos**. De gemeten capaciteiten 9 (15 × 15 × 5), 18 (15 × 15 × 8), 16 (19 × 19 × 5) en 32 (19 × 19 × 8) worden
 éénmalig ingevuld waar nog niets stond. Ook zonder getelde voorraad verschijnt een
 suggestie; afboeken kan pas na een telling. Past een order niet in één doos, dan stelt de tool combinaties voor, met getelde
 voorraad eerst en zo weinig mogelijk dozen (bijvoorbeeld 16 + 9 voor 20 macarons).

@@ -68,7 +68,22 @@ test('an order can use several boxes as one set and return them together',async(
 test('measured capacities fill blanks once and never override later edits',async()=>{
   const {db,call,admin,items}=await fixture();
   await db.prepare('UPDATE packaging_workspace SET payload=?').bind(JSON.stringify({items:items.map((b,i)=>({...b,macarons:i===0?8:null})),usage:[]})).run();
-  let data=await admin();assert.deepEqual(data.packaging.items.map(b=>b.macarons),[8,18,16,null,null,null]);
+  let data=await admin();assert.deepEqual(data.packaging.items.map(b=>b.macarons),[8,18,16,32,null,null,null]);
   assert.equal((await call('packaging',{action:'save',revision:data.packaging.revision,items:data.packaging.items.map(b=>({...b,macarons:null}))})).status,200);
   data=await admin();assert.ok(data.packaging.items.every(b=>b.macarons===null));db.close();
+});
+
+test('the 19x19x8 box is added once to an existing stock without touching counts or usage',async()=>{
+  const {db,call,admin,items}=await fixture();
+  const before=items.filter(b=>b.id!=='19x19x8').map((b,i)=>({...b,quantity:i+3})),usage=[{round:'first-round',order:'x',box:'15x15x5',at:'2026-12-20'}];
+  await db.prepare('UPDATE packaging_workspace SET payload=?').bind(JSON.stringify({items:before,usage,measured:true})).run();
+  const revision=(await db.prepare('SELECT revision FROM packaging_workspace').first()).revision;
+  let data=await admin();
+  assert.deepEqual(data.packaging.items.map(b=>b.id),['15x15x5','15x15x8','19x19x5','19x19x8','21x21x5','21x21x8','21x21x10']);
+  assert.deepEqual(data.packaging.items.find(b=>b.id==='19x19x8'),{id:'19x19x8',quantity:1,macarons:32});
+  assert.deepEqual(data.packaging.items.filter(b=>b.id!=='19x19x8'),before);assert.deepEqual(data.packaging.usage,usage);assert.equal(data.packaging.revision,revision+1);
+  assert.equal((await call('packaging',{action:'save',revision,items:before})).status,409,'an older open page cannot remove the box');
+  const used=data.packaging.items.map(b=>b.id==='19x19x8'?{...b,quantity:0}:b);
+  assert.equal((await call('packaging',{action:'save',revision:revision+1,items:used})).status,200);
+  data=await admin();assert.deepEqual(data.packaging.items,used,'later edits win');assert.equal(data.packaging.revision,revision+2);db.close();
 });
