@@ -32,7 +32,8 @@
       const details=append('div','','label-details',header);
       const customer=append('h1',order.customer,'',details);
       if(!internal){
-        append('p',model.summary(items,payload.language),'quantity',details);
+        append('p',model.summary(label.orderItems || items,payload.language),'quantity',details);
+        const part=model.partLabel(label,payload.language);if(part)append('p',part,'box',details);
       }
       if(label.customerOrderLabel)append('p',label.customerOrderLabel,'order-position',details);if(model.showBox(label))append('p',label.boxLabel,'box',details);
       if(!internal){const logo=document.createElement('img');logo.src='/assets/logo-2026-transparent.webp';logo.alt='Kiss My Cookie';header.append(logo);}

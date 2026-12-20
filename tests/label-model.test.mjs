@@ -17,10 +17,20 @@ test('category labels partition every item once and omit empty categories',()=>{
   assert.equal(separate.length,2);
   assert.equal(model.summary(separate[0].items,'nl'),'5 macarons');
   assert.equal(model.summary(separate[1].items,'nl'),'4 sweets');
+  assert.ok(separate.every(label=>model.summary(label.orderItems,'nl')==='5 macarons + 4 sweets'),'each part knows the order total');
   assert.equal(model.expand([mixed],'both').length,3);
   assert.equal(model.expand([{...mixed,items:[mixed.items[2]]}],'categories').length,1);
   assert.equal(model.expand([{...mixed,internal:true}],'both').length,1);
   assert.equal(mixed.items.length,3,'selection does not mutate the source order');
+});
+test('every macaron box gets a label with all flavours, the order total and its part number',()=>{
+  const item=(name,quantity)=>({product:'macaron:'+name,name,quantity,unitCents:250}),order=[item('a',12),item('b',8)];
+  const labels=model.expand([{order:{},items:[...order,{product:'sweet:x',name:'x',quantity:2}],macaronBoxes:2}],'categories');
+  assert.deepEqual(Array.from(labels,l=>l.items.map(i=>i.name).join()),['a,b','a,b','x']);
+  assert.deepEqual(Array.from(labels,l=>model.partLabel(l,'nl')),['Deel 1 van 3','Deel 2 van 3','Deel 3 van 3']);
+  assert.ok(labels.every(l=>model.summary(l.orderItems,'nl')==='20 macarons + 2 sweets'));
+  const single=model.expand([{order:{},items:order,macaronBoxes:1}],'categories');
+  assert.equal(single.length,1);assert.equal(model.partLabel(single[0],'nl'),'');
 });
 test('body text wraps long names without shrinking the requested font',()=>{
   const measure=text=>text.length*7;

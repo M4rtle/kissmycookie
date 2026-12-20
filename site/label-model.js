@@ -11,11 +11,20 @@
     return !position || position.length!==2 || Number(position[0])!==label.order.box?.index || Number(position[1])!==label.order.box?.count;
   }
   function groups(items,lang){return ['macarons','sweets'].map(category=>({category,title:language(lang)[category==='macarons'?'Macarons':'Sweets'],items:items.filter(item=>isMacaron(item)===(category==='macarons')).map(item=>({...item,name:String(item.name || item.product).replace(/\s+\((?:Macaron|Cookies & sweets|Biscuits et douceurs)\)\s*$/i,'')}))})).filter(group=>group.items.length);}
+  function partLabel(label,lang){
+    if(!label.part || label.part.count<2)return '';
+    const {index,count}=label.part;
+    return {en:'Part '+index+' of '+count,fr:'Partie '+index+' sur '+count}[(lang || 'nl').split('-')[0]] || 'Deel '+index+' van '+count;
+  }
   function expand(labels,layout){
     return labels.flatMap(label=>{
       if(label.internal || layout==='customer')return [label];
-      const categories=['macarons','sweets'].map(category=>({...label,category,items:label.items.filter(item=>isMacaron(item)===(category==='macarons'))})).filter(label=>label.items.length);
-      return layout==='both'?[label,...categories]:categories;
+      // Keep the whole order's items so each part still shows the order total.
+      const macarons=label.items.filter(isMacaron),sweets=label.items.filter(item=>!isMacaron(item));
+      // Every macaron box lists all flavours: the bakery decides what goes where.
+      const contents=[...Array(Math.max(1,label.macaronBoxes || 1)).fill(macarons),sweets].filter(items=>items.length);
+      const parts=contents.map((items,index)=>({...label,items,orderItems:label.items,category:isMacaron(items[0])?'macarons':'sweets',part:{index:index+1,count:contents.length}}));
+      return layout==='both'?[label,...parts]:parts;
     });
   }
   // Drawn as text so the line prints with any installed template. Em dashes join
@@ -37,5 +46,5 @@
       // Arial's own line pitch: where the text really ends, without the frame's slack.
       textRatio:(lines.length*(10*96/72)*1.17)/width};
   }
-  window.KMCLabelModel={counts,summary,showBox,groups,expand,bodyLayout,rule,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
+  window.KMCLabelModel={counts,summary,showBox,groups,partLabel,expand,bodyLayout,rule,categoryName:(category,lang)=>language(lang)[category==='macarons'?'Macarons':'Sweets']};
 })();

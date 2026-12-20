@@ -26,16 +26,16 @@ try{
   await page.goto('https://cookie.test/opvolging#key='+key);await page.locator('#admin-content').waitFor({state:'visible'}).catch(async cause=>{console.log('Admin load failure:',errors,await page.locator('#admin-status').textContent());throw cause;});await page.locator('#nav-orders').click();
   const open=async()=>{const popupEvent=page.waitForEvent('popup');await page.locator('#print-all-labels').click();const popup=await popupEvent;await popup.locator('#label h1').first().waitFor();return popup;};
   let popup=await open();
-  assert.deepEqual(await popup.locator('.quantity').allTextContents(),['5 macarons','4 sweets'],'a mixed order is split by default');
+  assert.deepEqual(await popup.locator('.quantity').allTextContents(),Array(2).fill('5 macarons + 4 sweets'),'a mixed order is split by default and each part shows the order total');
   await popup.locator('#label-layout').selectOption('customer');
   assert.equal(await popup.locator('.quantity').textContent(),'5 macarons + 4 sweets');
   await popup.locator('#brother-print').click();await popup.getByText(/Installeer eerst de Brother b-PAC/).waitFor();
   assert.equal(await popup.locator('#confirm-print').isDisabled(),true);
   await popup.locator('#label-layout').selectOption('both');
-  assert.deepEqual(await popup.locator('.quantity').allTextContents(),['5 macarons + 4 sweets','5 macarons','4 sweets']);
+  assert.deepEqual(await popup.locator('.quantity').allTextContents(),Array(3).fill('5 macarons + 4 sweets'));
   assert.deepEqual(await popup.locator('.category').allTextContents(),['Macarons','Sweets']);
   assert.equal(await popup.locator('.label').first().locator('.item-category').count(),2);
-  assert.equal(await popup.locator('.label').nth(1).locator('.item-category').count(),0,'a pure-category label uses its quantity heading once');
+  assert.equal(await popup.locator('.label').nth(1).locator('.item-category').count(),0,'a split label needs no category heading');
   assert.ok(!(await popup.locator('#label').textContent()).includes('(Macaron)'));
   assert.ok(!(await popup.locator('#label').textContent()).includes('(Cookies & sweets)'));
   assert.ok(!(await popup.locator('#label').textContent()).includes('€'),'customer and category labels contain no prices');
@@ -90,7 +90,7 @@ try{
   await popup.locator('#brother-print').click();await popup.getByText(/Alle labels zijn naar Brother verzonden/).waitFor();
   const printed=await popup.evaluate(()=>({calls:window.nativeCalls,labels:window.nativeLabels}));
   assert.equal(printed.labels.length,3);
-  assert.deepEqual(printed.labels.map(label=>label[1]),['5 macarons + 4 sweets','5 macarons','4 sweets']);
+  assert.deepEqual(printed.labels.map(label=>label[1]),['5 macarons + 4 sweets','5 macarons + 4 sweets\r\nDeel 1 van 2','5 macarons + 4 sweets\r\nDeel 2 van 2']);
   assert.ok(!printed.labels[2][2].includes('Macaron'));
   assert.ok(!printed.labels.some(label=>label[2].includes('€')));
   assert.ok(printed.labels.every(label=>/\r\n\u2014{10,}$/.test(label[2])),'every label prints the separator below its items');

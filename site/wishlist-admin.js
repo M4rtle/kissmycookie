@@ -499,6 +499,20 @@
     }
     return [];
   }
+  // Smallest box that fits first, then combinations; prefer what is in stock.
+  function boxOptions(quantity){
+    const items=data.packaging?.items || [];
+    const fitting=items.filter(box=>box.macarons>0 && box.macarons>=quantity).sort((a,b)=>a.macarons-b.macarons || a.id.localeCompare(b.id));
+    const options=[...fitting.map(box=>[box]),...boxSets(items,quantity)];
+    return {options,suggested:options.find(counted) || options.find(set=>set.every(box=>box.quantity!==0)) || options[0]};
+  }
+  // Number of boxes used for the order's macarons, or else suggested.
+  function macaronBoxes(order){
+    const quantity=order.items.filter(i=>i.product.startsWith('macaron:')).reduce((s,i)=>s+i.quantity,0);
+    if(!quantity)return 0;
+    const used=(data.packaging?.usage || []).filter(u=>u.round===data.selected && u.order===order.id).length;
+    return used || boxOptions(quantity).suggested?.length || 1;
+  }
   function packagingForOrder(order){
     const section=document.createElement('section');section.className='order-packaging';
     const heading=document.createElement('strong');heading.textContent=t('Verpakking');section.append(heading);
@@ -517,10 +531,8 @@
     }
     if(order.status!=='active')return null;
     if(!order.items.length || order.items.some(i=>!i.product.startsWith('macaron:'))){note(t('Sweets of gemengde inhoud: controleer handmatig welk doosformaat past.'));return section;}
-    const quantity=order.items.reduce((s,i)=>s+i.quantity,0),items=data.packaging?.items || [];
-    const fitting=items.filter(box=>box.macarons>0 && box.macarons>=quantity).sort((a,b)=>a.macarons-b.macarons || a.id.localeCompare(b.id));
-    const sets=boxSets(items,quantity);
-    if(!fitting.length && !sets.length)note(t('Geen passend formaat met bevestigde capaciteit. Vul de capaciteit in bij Dozenvoorraad.'));
+    const quantity=order.items.reduce((s,i)=>s+i.quantity,0),{options,suggested}=boxOptions(quantity),others=options.filter(set=>set!==suggested);
+    if(!options.length)note(t('Geen passend formaat met bevestigde capaciteit. Vul de capaciteit in bij Dozenvoorraad.'));
     const option=(set,host)=>{
       const box=set[0],several=set.length>1;
       const row=document.createElement('div');row.className='packaging-option';
@@ -531,8 +543,6 @@
       host.append(row);
     };
     // Suggest the smallest box in stock; keep every other fitting size one tap away.
-    const options=[...fitting.map(box=>[box]),...sets];
-    const suggested=options.find(counted) || options.find(set=>set.every(box=>box.quantity!==0)) || options[0],others=options.filter(set=>set!==suggested);
     if(suggested)option(suggested,section);
     if(suggested?.some(box=>box.quantity===null))note(t('Vul bij Dozenvoorraad het aantal dozen in om deze doos af te boeken.'));
     if(others.length){
@@ -599,7 +609,7 @@
     for(const [id,job] of printJobs)if(job.popup.closed)printJobs.delete(id);
     const token=crypto.randomUUID();
     try{
-      const labels=orders.map(order=>({order,internal,customerOrderLabel:customerOrderLabel(order,true),priceLabel:t('Prijsinschatting'),boxLabel:order.box?t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'',items:order.items.map(i=>({...i,name:productName(i.product)}))}));
+      const labels=orders.map(order=>({order,internal,macaronBoxes:internal?0:macaronBoxes(order),customerOrderLabel:customerOrderLabel(order,true),priceLabel:t('Prijsinschatting'),boxLabel:order.box?t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'',items:order.items.map(i=>({...i,name:productName(i.product)}))}));
       sessionStorage.setItem('kmc-label-'+token,JSON.stringify({labels,language:I18n.language}));
       const popup=window.open('/order-label.html#'+token,'_blank');
       if(!popup){sessionStorage.removeItem('kmc-label-'+token);throw new Error();}

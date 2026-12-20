@@ -313,10 +313,12 @@ afdruk: de bestaande handmatige bevestiging blijft nodig voordat de afdrukstatus
 wordt opgeslagen. Er is geen zelfgebouwde achtergrondservice nodig.
 
 Klantlabels tonen de aantallen macarons en sweets apart, bijvoorbeeld **5 macarons +
-4 sweets**. Een gemengde order krijgt standaard **Macarons en sweets apart**; in het
-labelvenster kan ook **Klantlabel** of **Klantlabel +
-aparte labels** gekozen worden. De aparte labels bevatten alleen hun categorie en
-het totale aantal, zonder prijzen. Lege categorieën worden niet afgedrukt.
+4 sweets**. Standaard staat **Apart label per doos** aan: macarons en sweets
+apart, en een macaronlabel voor elke geboekte (of anders voorgestelde) doos. Elk
+macaronlabel toont alle smaken; de website verdeelt ze niet. Elk deel toont het totaal van de bestelling en bijvoorbeeld
+**Deel 1 van 2**. In het labelvenster kan ook **Klantlabel** of **Klantlabel +
+aparte labels** gekozen worden. De aparte labels bevatten alleen de macarons of
+de sweets, zonder prijzen. Lege categorieën worden niet afgedrukt.
 
 `scripts/build-brother-template.cjs` bouwt het LBX-bestand opnieuw met `sharp` en
 `jszip` op `NODE_PATH`. `tests/brother-labels-ui.mjs` controleert de webflow met een

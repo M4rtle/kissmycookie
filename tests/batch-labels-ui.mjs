@@ -90,6 +90,9 @@ try{
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify([longOrder,orders[1]])).run();
   await page.reload();await page.locator('[data-label-id]').first().waitFor();
   popup=await open('#print-all-labels');
+  assert.ok(await popup.locator('.label').count()>2,'macarons that need several boxes get a label per box');
+  await popup.locator('#label-layout').selectOption('customer');
+  await popup.waitForFunction(()=>[...document.querySelectorAll('.label')].every(label=>label.style.getPropertyValue('--label-length')));
   const longPdf=await popup.pdf({preferCSSPageSize:true,path:'research/batch-long-labels.pdf'});
   assert.equal((longPdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,2,'long label fits on one page without splitting or blank pages');
   assert.equal(await popup.locator('.label li').count(),17);
