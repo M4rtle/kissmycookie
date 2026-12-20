@@ -2,7 +2,7 @@
   'use strict';
   const {products,calculate,planMixing}=KMCRecipes;
   let defaults={};
-  let value={recipes:{},plans:{}},revision=0,data,loaded=false,loading=false,dirty=false,saving=false,shownRound,selectedDocument='bundle',selectedBaseRecipe='shell';
+  let value={recipes:{},plans:{}},revision=0,savedValue='',data,loaded=false,loading=false,dirty=false,saving=false,shownRound,selectedDocument='bundle',selectedBaseRecipe='shell';
   let expandedSections=new Set();
   const t=(text,params)=>I18n.t(text,params);
   const $=s=>document.querySelector(s),name=id=>KMCWishlistProducts.find(p=>p[0]===id)?.[1] || id;
@@ -10,17 +10,24 @@
   const book=()=>({...defaults,...value.recipes});
   const fmt=n=>new Intl.NumberFormat('nl-BE',{maximumFractionDigits:1}).format(n);
   function status(text){for(const node of document.querySelectorAll('.recipe-status'))node.textContent=t(text);}
-  function changed(){dirty=true;status('Niet opgeslagen. Bewaar je recepten en planning.');}
+  function changed(){dirty=true;window.KMCRecipeDraft?.(true);status('Niet opgeslagen. Bewaar je recepten en planning.');}
   function button(text,fn){const b=el('button',text);b.type='button';b.addEventListener('click',fn);return b;}
   function panel(title,root){const p=el('section',undefined,'admin-panel');p.append(el('h2',title));root.append(p);return p;}
-  function field(text,val,min,max,step,onchange){const label=el('label'),input=el('input');label.append(el('span',text),input);Object.assign(input,{type:'number',value:val,min,max,step});input.addEventListener('change',()=>{if(!input.checkValidity()||input.value===''){input.reportValidity();return;}onchange(input.valueAsNumber);changed();});return label;}
+  function field(text,val,min,max,step,onchange){const label=el('label'),input=el('input');label.append(el('span',text),input);Object.assign(input,{type:'number',value:val,min,max,step});input.addEventListener('input',changed);input.addEventListener('change',()=>{if(!input.checkValidity()||input.value===''){input.reportValidity();return;}onchange(input.valueAsNumber);changed();});return label;}
   async function save(){
     if(saving||!loaded)return;
-    if(!$('#tab-recipes').querySelector('form')?.reportValidity() || !$('#tab-production').querySelector('form')?.reportValidity())return;
+    for(const id of ['recipes','production']){
+      const form=$('#tab-'+id).querySelector('form');if(!form)return;
+      if(form.checkValidity())continue;
+      const invalid=form.querySelector(':invalid'),section=invalid.closest('details');if(section)section.open=true;
+      if($('#tab-'+id).hidden)$('#nav-'+id)?.click();
+      form.reportValidity();return;
+    }
     saving=true;const snapshot=JSON.stringify(value);status('Opslaan…');
-    try{const result=await KMCRecipeRequest('recipes',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,value:JSON.parse(snapshot)})});revision=result.revision;dirty=JSON.stringify(value)!==snapshot;status(dirty?'Niet opgeslagen. Bewaar je recepten en planning.':'Recepten en planning opgeslagen op de server.');}
-    catch(e){status(e.message+' Je invoer blijft hier staan. Vernieuw de pagina pas nadat je die hebt veiliggesteld.');}finally{saving=false;}
+    try{const result=await KMCRecipeRequest('recipes',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,value:JSON.parse(snapshot)})});revision=result.revision;savedValue=snapshot;dirty=JSON.stringify(value)!==snapshot;const text=dirty?'Niet opgeslagen. Bewaar je recepten en planning.':'Recepten en planning opgeslagen op de server.';status(text);window.KMCRecipeDraft?.(dirty);return {ok:true,message:text};}
+    catch(e){const text=t(e.message)+' '+t('Je invoer blijft hier staan. Vernieuw de pagina pas nadat je die hebt veiliggesteld.');status(text);return {ok:false,message:text};}finally{saving=false;}
   }
+  function discard(){if(saving||!loaded)return;value=JSON.parse(savedValue);dirty=false;renderBook();renderPlan();window.KMCRecipeDraft?.(false);}
   function footer(root){const p=el('p',undefined,'recipe-status');p.setAttribute('role','status');root.append(button('Recepten en planning opslaan',save),p);}
   function renderBook(){
     const root=$('#tab-recipes');root.replaceChildren();
@@ -169,7 +176,7 @@
     status('PDF wordt gemaakt…');
     try{await KMCRecipePDF.download(payload,filename);status(dirty?'Niet opgeslagen. Bewaar je recepten en planning.':'PDF is klaar.');}catch(error){status(error.message || 'PDF maken is niet gelukt. Probeer opnieuw.');}
   }
-  window.KMCProduction={async update(next){data=next;if(!loaded){if(loading)return;loading=true;try{const saved=await KMCRecipeRequest('recipes');defaults=saved.defaults;value={recipes:{},plans:{},...saved.value};revision=saved.revision;loaded=true;}catch(e){$('#tab-recipes').textContent=e.message;$('#tab-production').textContent=e.message;return;}finally{loading=false;}}
+  window.KMCProduction={save,discard,async update(next){data=next;if(!loaded){if(loading)return;loading=true;try{const saved=await KMCRecipeRequest('recipes');defaults=saved.defaults;value={recipes:{},plans:{},...saved.value};revision=saved.revision;savedValue=JSON.stringify(value);loaded=true;}catch(e){$('#tab-recipes').textContent=e.message;$('#tab-production').textContent=e.message;return;}finally{loading=false;}}
     if(shownRound!==data.selected){shownRound=data.selected;selectedDocument='bundle';renderBook();renderPlan();}else if(!dirty){renderPlan();}
   }};
   if(window.KMCRecipeData?.())window.KMCProduction.update(window.KMCRecipeData());

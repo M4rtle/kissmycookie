@@ -1,5 +1,12 @@
 (() => {
   const rows=[
+  ['Meer','More','Plus'],
+  ['Productie','Production','Production'],
+  ['Recepten en planning','Recipes and planning','Recettes et planning'],
+  ['Alle producten tonen','Show all products','Afficher tous les produits'],
+  ['Alleen bakselectie tonen','Show baking selection only','Afficher la sélection uniquement'],
+  ['Andere doos ({count})','Other box ({count})','Autre boîte ({count})'],
+  ['Je invoer blijft hier staan. Vernieuw de pagina pas nadat je die hebt veiliggesteld.','Your input stays here. Only refresh the page after you have saved it elsewhere.','Votre saisie reste ici. N’actualisez la page qu’après l’avoir mise en sécurité.'],
   [
     "Beheer — Kiss My Cookie",
     "Administration — Kiss My Cookie",

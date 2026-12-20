@@ -3,12 +3,12 @@
 .order-label-choice input{width:17px;height:17px;margin:0;flex-shrink:0;accent-color:#315843}
 .order-label-toolbar .admin-selection-actions{margin:0 0 0 auto;padding:0;border:0;gap:6px;flex-wrap:wrap}
 .order-label-toolbar button{min-height:36px;padding:7px 12px;font-size:12px}
-#label-selection-count{font-size:11px;color:#66758a}
-.order-label-help{margin:0;border:0;font-size:11px;color:#66758a}
+#label-selection-count{font-size:12px;color:#5b6778}
+.order-label-help{margin:0;border:0;font-size:12px;color:#5b6778}
 .order-label-help[open]{flex-basis:100%}
-.order-label-help summary{width:fit-content;padding:4px 20px 4px 0;font-size:11px;cursor:pointer}
+.order-label-help summary{width:fit-content;padding:4px 20px 4px 0;font-size:12px;cursor:pointer}
 .order-label-help summary:after{top:0;right:0;font-size:16px}
-.order-label-help p{margin:6px 0 0;padding:0;font-size:11px;line-height:1.5}
+.order-label-help p{margin:6px 0 0;padding:0;font-size:12px;line-height:1.5}
 .order-card .order-card-header{gap:8px;align-items:flex-start}
 .order-card-header>.order-label-choice{width:28px;min-height:28px;justify-content:center;flex-shrink:0;margin:-3px 0 0 -5px;border-radius:5px}
 .order-card-header>.order-label-choice:hover{background:#e8ede7}
@@ -16,12 +16,12 @@
 .order-card-meta{flex:1;min-width:0}
 .order-card .order-number{margin:0;line-height:1.6}
 .order-indicators{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px}
-.order-card .order-label-status,.order-card .order-position,.order-card .order-ready{display:inline-flex;align-items:center;margin:0;padding:2px 6px;border-radius:4px;font-size:10px;line-height:1.5;font-weight:500;white-space:nowrap}
+.order-card .order-label-status,.order-card .order-position,.order-card .order-ready{display:inline-flex;align-items:center;margin:0;padding:2px 6px;border-radius:4px;font-size:12px;line-height:1.5;font-weight:500;white-space:nowrap}
 .order-label-status{background:#f1ece2;color:#78613c}
 .order-label-status.is-printed{background:#e2f2e8;color:#286447}
 .order-payment{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:40%;text-align:right;flex-shrink:0}
 .order-card .order-payment>strong{font-size:14px;max-width:100%;overflow-wrap:anywhere}
-.wishlist-admin .order-payment-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:4px 9px;border:1px solid #e4d7ba;border-radius:20px;background:#faf4e8;color:#795a25;font-size:11px;font-weight:600;line-height:1.4;box-shadow:none;white-space:nowrap;cursor:pointer}
+.wishlist-admin .order-payment-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:4px 9px;border:1px solid #e4d7ba;border-radius:20px;background:#faf4e8;color:#795a25;font-size:12px;font-weight:600;line-height:1.4;box-shadow:none;white-space:nowrap;cursor:pointer}
 .order-payment-toggle::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
 .wishlist-admin .order-payment-toggle[aria-pressed=true]{border-color:#bddcc8;background:#e8f4ec;color:#286447}
 .wishlist-admin .order-payment-toggle:hover:not(:disabled){filter:brightness(.96)}

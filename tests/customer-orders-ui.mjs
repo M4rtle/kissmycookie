@@ -73,7 +73,7 @@ try{
   assert.equal(await page.locator('.order-customer-group:visible').count(),3);
   assert.equal(await page.locator('.order-card:visible').count(),3);
   await page.locator('#order-search').fill('');
-  assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 van 2 bestellingen','1 van 1 bestellingen','2 van 2 bestellingen']);
+  assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 van 2 bestellingen','2 van 2 bestellingen']);
   await page.locator('#order-search').fill('3');
   assert.deepEqual(await page.locator('.order-card:visible .order-position').allTextContents(),['2 van 2 bestellingen']);
   assert.match(await page.locator('.order-customer-total:visible').textContent(),/10,00/);
@@ -110,8 +110,8 @@ try{
   await page.screenshot({path:'research/customer-orders-mobile.png',fullPage:true});
   orders[0].status='cancelled';
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
-  await page.reload();await page.locator('.order-position').first().waitFor();
-  assert.deepEqual(await page.locator('.order-position').allTextContents(),['1 sur 1 commandes','1 sur 1 commandes']);
+  await page.reload();await page.locator('.order-card').first().waitFor();
+  assert.deepEqual(await page.locator('.order-position').allTextContents(),[]);
   assert.equal(await page.locator('.order-customer-total').count(),0);
   await db.prepare("UPDATE wishlist_rounds SET stock_json=? WHERE id='first-round'").bind(JSON.stringify([{product:'macaron:speculaas',quantity:10,available:true}])).run();
   await page.locator('[data-language=nl]').click();

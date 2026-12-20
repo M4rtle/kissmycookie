@@ -139,7 +139,14 @@
     }
     return pdf;
   }
+  let library;
+  const loadLibrary=()=>library ||= new Promise((resolve,reject)=>{
+    if(globalThis.jspdf){resolve();return;}
+    const script=document.createElement('script');script.src='/vendor/jspdf-4.2.1.umd.min.js';script.onload=()=>resolve();
+    script.onerror=()=>{library=null;script.remove();reject(new Error('PDF maken is niet gelukt. Probeer opnieuw.'));};document.head.append(script);
+  });
   async function download(payload,filename){
+    await loadLibrary();
     const [bodyFont,titleFont,logo]=await assets();
     const pdf=build(payload,{jsPDF:globalThis.jspdf.jsPDF,bodyFont,titleFont,logo});await pdf.save(filename,{returnPromise:true});
   }

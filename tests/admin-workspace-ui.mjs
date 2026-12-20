@@ -27,9 +27,9 @@ try{
   const page=await context.newPage();page.setDefaultTimeout(10000);
   await page.goto('https://cookie.test/opvolging#key='+key);
   await page.locator('#admin-content').waitFor({state:'visible'});
-  const tab=async id=>{await page.locator('#nav-'+id).click();await page.locator('#tab-'+id).waitFor({state:'visible'});};
+  const tab=async id=>{if(!await page.locator('#nav-'+id).isVisible())await page.locator('#nav-more').click();await page.locator('#nav-'+id).click();await page.locator('#tab-'+id).waitFor({state:'visible'});};
   const saved=async()=>{await page.waitForFunction(()=>document.querySelector('#draft-bar').hidden && document.querySelector('#admin-content').getAttribute('aria-busy')==='false');};
-  assert.equal(await page.locator('#results tr').count(),21);
+  assert.equal(await page.locator('#results tr').count(),22);
   await page.locator('#product-search').fill('pecan');
   assert.equal(await page.locator('#results tr:visible').count(),2);
   await page.selectOption('#product-filter','sweet');
@@ -52,12 +52,19 @@ try{
   await page.selectOption('#stock-filter','unknown');assert.equal(await page.locator('#stock-results .admin-stock-row:visible').count(),1);
   await page.selectOption('#stock-filter','all');
   await tab('orders');await page.locator('#new-order').click();
+  // Only the baking selection is listed until searching or showing every product.
+  assert.equal(await page.locator('#order-lines .admin-stock-row:visible').count(),2);
+  await page.locator('#order-line-search').fill('tiramisu');assert.equal(await page.locator('#order-lines .admin-stock-row:visible').count(),1);
+  await page.locator('#order-line-search').press('Enter');assert.equal(await page.locator('#draft-bar').isVisible(),false);
+  await page.locator('#order-line-search').fill('');await page.locator('#order-line-all').click();assert.equal(await page.locator('#order-lines .admin-stock-row:visible').count(),22);
+  await page.locator('#order-line-all').click();
+  await page.selectOption('#order-kind','stock');
   await page.locator('#order-customer').fill('Nora Test');
   await page.getByRole('spinbutton',{name:'Aantal: Speculaas (Macaron)',exact:true}).fill('2');
   await page.getByRole('spinbutton',{name:'Stukprijs (€): Speculaas (Macaron)',exact:true}).fill('2.50');
   assert.equal(await page.getByRole('spinbutton',{name:'Aantal: Pecan pie (Cookies & sweets)',exact:true}).isDisabled(),true);
   await page.locator('#draft-save').click();
-  await page.locator('.order-customer-group>h3').waitFor();
+  await page.locator('.order-customer-name').waitFor();
   assert.equal(await page.locator('#order-count').textContent(),'1');
   assert.match(await page.locator('#order-revenue').textContent(),/5,00/);
   assert.equal(await page.locator('#order-editor').getAttribute('open'),null);
@@ -65,10 +72,31 @@ try{
   await page.locator('#order-customer').fill('Nora Test aangepast');
   await page.getByRole('spinbutton',{name:'Aantal: Speculaas (Macaron)',exact:true}).fill('3');
   await page.locator('#draft-save').click();
-  await page.waitForFunction(()=>document.querySelector('.order-customer-group>h3')?.textContent==='Nora Test aangepast');
+  await page.waitForFunction(()=>document.querySelector('.order-customer-name')?.textContent==='Nora Test Aangepast');
   assert.match(await page.locator('#order-revenue').textContent(),/7,50/);
   await page.locator('#order-search').fill('niemand');assert.equal(await page.locator('#order-empty').isVisible(),true);
   await page.locator('#order-search').fill('');await page.selectOption('#order-filter','cancelled');assert.equal(await page.locator('#order-empty').isVisible(),true);await page.selectOption('#order-filter','all');
+  // Recipes and planning use the same draft bar, from editing through discarding and saving.
+  await tab('production');const planned=()=>page.locator('.recipe-target[data-product="macaron:speculaas"] .recipe-quantity input');
+  const original=await planned().inputValue();await planned().fill('44');
+  assert.equal(await page.locator('#draft-bar').isVisible(),true);assert.equal(await page.locator('#round-select').isDisabled(),true);
+  await page.locator('#draft-discard').click();assert.equal(await planned().inputValue(),original);assert.equal(await page.locator('#draft-bar').isVisible(),false);
+  await planned().fill('45');await tab('stock');await page.locator('#draft-edit').click();assert.equal(await page.locator('#tab-production').isVisible(),true);
+  await page.locator('#draft-save').click();await saved();
+  await page.reload();await planned().waitFor();assert.equal(await planned().inputValue(),'45');
+  // An unchanged refresh must not rebuild the screen.
+  await planned().evaluate(node=>{node.dataset.kept='yes';});await page.locator('#refresh').click();await saved();assert.equal(await planned().getAttribute('data-kept'),'yes');
+  // The PDF library is fetched only when needed.
+  assert.equal(await page.evaluate(()=>typeof window.jspdf),'undefined');
+  const pdf=page.waitForEvent('download');await page.locator('#tab-production').getByRole('button',{name:'PDF downloaden',exact:true}).click();await pdf;
+  // Boxes: collapsed under stock, the smallest available size first on an order.
+  await tab('stock');await page.locator('#packaging-panel>summary').click();
+  for(const [index,quantity,capacity] of [[0,0,6],[1,5,9],[2,4,20]]){const inputs=page.locator('.packaging-row').nth(index).locator('input');await inputs.nth(0).fill(String(quantity));await inputs.nth(1).fill(String(capacity));}
+  await page.locator('#draft-save').click();await saved();await tab('orders');
+  assert.match(await page.locator('.order-packaging>.packaging-option').textContent(),/15 × 15 × 8/);
+  assert.equal(await page.locator('.packaging-more .packaging-option:visible').count(),0);
+  await page.locator('.packaging-more>summary').click();assert.equal(await page.locator('.packaging-more .packaging-option:visible').count(),2);
+  await page.locator('.order-packaging>.packaging-option button').click();await page.getByText('Gebruikte doos: 15 × 15 × 8 cm').waitFor();
   await mkdir('research',{recursive:true});
   for(const id of ['bake','stock','orders','analytics']){
     await tab(id);if(id==='analytics')await page.locator('.analytics-stats').waitFor({state:'visible'});
@@ -93,7 +121,7 @@ try{
   await page.setViewportSize({width:320,height:844});
   for(const language of ['en','fr','nl']){
     await page.locator('[data-language='+language+']').click();
-    for(const id of ['bake','stock','orders','analytics','settings']){await tab(id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),language+' '+id+' overflow');}
+    for(const id of ['bake','stock','orders','analytics','settings']){await tab(id);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('.admin-main *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>e.id||e.className||e.tagName)),[],language+' '+id+' overflow');}
     await tab('bake');assert.equal(await page.locator('#product-search').getAttribute('placeholder'),{en:'Search products',fr:'Rechercher un produit',nl:'Zoek een product'}[language]);
   }
   await tab('analytics');await page.reload();await page.locator('.analytics-stats').waitFor({state:'visible'});assert.equal(await page.locator('#round-context').isVisible(),false);

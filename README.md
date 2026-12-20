@@ -161,8 +161,8 @@ Voorraad en geteste macaroncapaciteit starten onbekend; leeg is onbekend en 0 is
 geen voorraad of geen capaciteit. Capaciteiten moeten fysiek bevestigd worden,
 inclusief eventuele lagen en tussenleggers. Afmetingen alleen bewijzen geen pasvorm.
 
-Iedere macaronorder toont alle formaten met voldoende bevestigde capaciteit en
-hun resterende voorraad. **Doos gebruiken** boekt één doos af en bewaart het
+Iedere macaronorder stelt het kleinste passende formaat voor dat op voorraad is;
+de overige formaten met voldoende bevestigde capaciteit staan onder **Andere doos**. **Doos gebruiken** boekt één doos af en bewaart het
 gebruik bij die order; herhalen boekt niet opnieuw af. **Doos terugzetten** telt
 een herbruikbare doos opnieuw bij. Annuleren zet de doos niet vanzelf terug:
 controleer eerst of ze nog bruikbaar is. Reeds geboekte dozen blijven zichtbaar.
@@ -492,6 +492,7 @@ controleert registraties, dashboard, perioden, tabbladen, talen en mobiel.
 ## Vernieuwde opvolgmodule
 
 De beheertool heeft een zijmenu op desktop en vaste navigatie onderaan op gsm.
+Op gsm staan Receptenboek, Dashboard en Instellingen onder **Meer**.
 Bakronde, Voorraad, Orders, Dashboard en Instellingen hebben ieder een eigen scherm.
 De rondekeuze verschijnt alleen bij onderdelen die bij een bakronde horen. Het
 actieve scherm blijft via de parameter `view` behouden bij herladen.
@@ -501,7 +502,9 @@ Kerncijfers tonen de selectie, getelde voorraad, beschikbare producten en actiev
 orders met orderwaarde en stuks. Planning, uitleg en printerinstellingen zijn
 uitklapbaar; nieuwe orders starten via **Nieuwe order**. Een blijvende bewaarbalk
 laat niet-opgeslagen wijzigingen verder bewerken, opslaan of annuleren, ook nadat
-je naar een ander onderdeel bent gegaan. Dit geldt ook voor nieuwe bakrondes.
+je naar een ander onderdeel bent gegaan. Dit geldt ook voor nieuwe bakrondes,
+recepten en productieplanning. Een nieuwe order toont eerst de bakselectie; zoek of
+kies **Alle producten tonen** voor het volledige assortiment.
 Orders en voorraad blijven dezelfde bestaande API en revisiecontrole gebruiken.
 
 De volledige actuele browsercontrole is `node tests/admin-workspace-ui.mjs`

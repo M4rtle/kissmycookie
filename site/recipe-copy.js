@@ -57,5 +57,5 @@ const rows=[
 ['{count} bakvormen · {portions} porties in totaal','{count} tins · {portions} portions in total','{count} moules · {portions} portions au total'],['{quantity} g nodig in totaal','{quantity} g needed in total','{quantity} g nécessaires au total'],
 ];
 rows.forEach((row,i)=>{KMCTranslations.copy['recipe'+i]=row;KMCTranslations.dynamic[row[0]]=row.slice(1);});
-for(const id of ['nav-recipes','nav-production']){const span=document.querySelector('#'+id+' span:last-child');span.dataset.i18n= id==='nav-recipes'?'recipe5':'recipe6';}
+for(const id of ['nav-recipes','nav-production']){const span=document.querySelector('#'+id+' span:nth-child(2)');span.dataset.i18n= id==='nav-recipes'?'recipe5':'recipe6';}
 })();

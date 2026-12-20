@@ -20,10 +20,12 @@
   const current = () => data?.rounds.find(r=>r.id === data.selected);
   const editingStatus = round => round?.state === 'ended' ? round.status : round?.state || 'planned';
   const message = (value,tone='info') => { q('#admin-status').textContent = t(value);q('#admin-status').dataset.tone=tone; };
+  function closeMore(){q('#nav-more').setAttribute('aria-expanded','false');}
   function setTab(tab,focus=false,analytics=true) {
     activeTab=tab;
     const headings={recipes:['Receptenboek','Je basisrecepten en gedeelde vullingen.'],production:['Productieplanning','Van gewenste stuks naar bereidingen en ingrediënten.'],bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Dashboard','Zo vinden bezoekers hun weg naar je atelier.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
+    q('#nav-more').classList.toggle('is-current',Boolean(q('#nav-more-panel [data-tab="'+tab+'"]')));if(focus)closeMore();
     for (const id of tabs) q('#tab-'+id).hidden=id!==tab;
     q('#tab-planning').hidden=tab!=='bake';
     q('#round-context').hidden=['analytics','settings'].includes(tab);
@@ -80,6 +82,8 @@
     q('#save-packaging').disabled=busy || dirtyMode!=='packaging';
     q('#discard-packaging').disabled=busy || dirtyMode!=='packaging';
     for(const button of document.querySelectorAll('#order-list button'))button.disabled=busy || Boolean(dirtyMode) || (button.dataset.action==='payment' && round?.status==='closed');
+    // Recipes and planning share one draft; block them while another section is being edited.
+    for(const id of ['recipes','production'])q('#tab-'+id).inert=Boolean(dirtyMode && dirtyMode!=='recipes');
     updateLabelSelection();
     for (const mode of ['round','selection','stock']) {
       q('#save-'+mode).disabled = busy || dirtyMode !== mode;
@@ -88,7 +92,7 @@
     q('#selection-share').hidden = busy || Boolean(dirtyMode) || !data?.selection.products.length || !['planned','baking'].includes(round?.state);
     q('#new-order').disabled=busy || Boolean(dirtyMode) || !round || round.status==='closed';
     q('#draft-bar').hidden=!dirtyMode;
-    q('#draft-context').textContent=dirtyMode?t({round:'Planning en status',selection:'Bakselectie',stock:'Voorraad',order:'Order',planning:'Nieuwe bakronde plannen',packaging:'Dozenvoorraad'}[dirtyMode]):'';
+    q('#draft-context').textContent=dirtyMode?t({round:'Planning en status',selection:'Bakselectie',stock:'Voorraad',order:'Order',planning:'Nieuwe bakronde plannen',packaging:'Dozenvoorraad',recipes:'Recepten en planning'}[dirtyMode]):'';
     for(const id of ['draft-save','draft-discard','draft-edit'])q('#'+id).disabled=busy;
     document.body.classList.toggle('has-draft',Boolean(dirtyMode));
     q('#admin-content').setAttribute('aria-busy',String(busy));
@@ -109,6 +113,11 @@
     if (!response.ok) throw new Error('Het overzicht is even niet beschikbaar. Probeer opnieuw.');
     return response.json();
   }
+  let recipeTab='production';
+  window.KMCRecipeDraft = changed => {
+    if(changed && !dirtyMode){dirtyMode='recipes';if(['recipes','production'].includes(activeTab))recipeTab=activeTab;message('');lock();}
+    else if(!changed && dirtyMode==='recipes'){dirtyMode=null;lock();}
+  };
   window.KMCRecipeData = () => data;
   window.KMCRecipeRequest = (path,options) => api(path,options);
   window.KMCAdminAnalyticsRequest = days => api('analytics?days='+encodeURIComponent(days));
@@ -177,7 +186,7 @@
     if(!round)q('#planning-panel').open=true;
     q('#visitor-count').textContent = data.visitors;
     q('#vote-count').textContent = data.counts.reduce((total,item)=>total+item.count,0);
-    q('#updated').textContent = t('Laatst bijgewerkt') + ': ' + updated.toLocaleTimeString(I18n.language);
+    showUpdated();
     selectionState();
     renderShare();
     const counts = new Map(data.counts.map(item=>[item.product_id,item.count]));
@@ -225,6 +234,8 @@
     window.KMCProduction?.update(data);
     applyFilters();setTab(activeTab,false,false);
   }
+  function showUpdated(){q('#updated').textContent = t('Laatst bijgewerkt') + ': ' + updated.toLocaleTimeString(I18n.language);}
+  let snapshot='';
   function fillDrafts() {
     const round=current();draft=new Set(data.selection.products);
     stockDraft=new Map(data.stock.items.map(item=>[item.product,{...item}]));
@@ -236,7 +247,10 @@
     if(busy || dirtyMode)return;
     if(!data)message('Je werkruimte laden…');
     lock(true);
-    try {const first=!data,next=await api('admin'+(round?'?round='+encodeURIComponent(round):''));if(next.selected!==data?.selected){resetOrder();selectedLabels.clear();}next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;updated=new Date();fillDrafts();render();message('');if(first && activeTab==='analytics')document.dispatchEvent(new Event('kmc:analytics-open'));}
+    try {const first=!data,next=await api('admin'+(round?'?round='+encodeURIComponent(round):'')),received=JSON.stringify(next);updated=new Date();
+      // An unchanged refresh keeps focus, scroll position and opened sections intact.
+      if(received===snapshot){showUpdated();message('');return;}
+      if(next.selected!==data?.selected){resetOrder();selectedLabels.clear();}next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;fillDrafts();render();snapshot=received;message('');if(first && activeTab==='analytics')document.dispatchEvent(new Event('kmc:analytics-open'));}
     catch(error){message(error.message,'error');}
     finally{lock(false);}
   }
@@ -275,7 +289,7 @@
   q('#copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.origin+'/opvolging#key='+encodeURIComponent(key));message('Persoonlijke link gekopieerd. Bewaar hem privé.');}catch{message('Kopiëren is niet gelukt. Gebruik je oorspronkelijke persoonlijke link.');}});
   const money = cents => new Intl.NumberFormat(I18n.language,{style:'currency',currency:'EUR'}).format(cents/100);
   const productName = id => t(KMCWishlistProducts.find(p=>p[0]===id)?.[1] || id)+' ('+(id.startsWith('macaron:')?'Macaron':t('Cookies & sweets'))+')';
-  function resetOrder(){orderId=crypto.randomUUID();orderItems=[];q('#order-form').reset();q('#order-editor-title').textContent=t('Nieuwe order');}
+  function resetOrder(){allOrderLines=false;orderId=crypto.randomUUID();orderItems=[];q('#order-form').reset();q('#order-editor-title').textContent=t('Nieuwe order');}
   function markOrder(){dirtyMode='order';lock();}
   function customerName(value){
     return value.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').trim().replace(/\s+/g,' ')
@@ -299,6 +313,21 @@
     const entry=groupedCustomerOrders(data.orders || []).find(entry=>entry.order.id===order.id);
     return entry?.index && (!hideSingle || entry.count>1) ? t('{n} van {count} bestellingen',{n:entry.index,count:entry.count}) : '';
   }
+  let allOrderLines=false;
+  function filterOrderLines(){
+    const search=normalized(q('#order-line-search').value.trim()),rows=[...document.querySelectorAll('#order-lines .admin-stock-row')];
+    const extras=rows.filter(row=>row.dataset.extra==='true').length,collapsible=extras>0 && extras<rows.length;
+    for(const row of rows){
+      // Never hide a line that is part of the order or still needs correcting.
+      const used=orderItems.some(i=>i.product===row.dataset.product && i.quantity!==0) || Boolean(row.querySelector(':invalid'));
+      row.hidden=!used && (search?!normalized(row.textContent).includes(search):collapsible && !allOrderLines && row.dataset.extra==='true');
+    }
+    const toggle=q('#order-line-all');toggle.hidden=!collapsible || Boolean(search);toggle.setAttribute('aria-pressed',String(allOrderLines));toggle.textContent=t(allOrderLines?'Alleen bakselectie tonen':'Alle producten tonen');
+    q('.order-line-tools').hidden=!rows.length;q('#order-line-empty').hidden=!rows.length || rows.some(row=>!row.hidden);
+  }
+  q('#order-line-search').addEventListener('input',filterOrderLines);
+  q('#order-line-search').addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+  q('#order-line-all').addEventListener('click',()=>{allOrderLines=!allOrderLines;filterOrderLines();});
   function renderOrders(){
     const host=q('#order-lines');host.replaceChildren();
     const active=(data.orders || []).filter(order=>order.status==='active');
@@ -315,16 +344,16 @@
     if(!pending.size){const p=document.createElement('p');p.textContent=t('Geen openstaande voorbestellingen.');summary.append(p);}
     for(const [product,quantity] of pending){const p=document.createElement('p');p.textContent=quantity+' × '+productName(product);summary.append(p);}
     q('#order-editor-title').textContent=t(old?'Order aanpassen':'Nieuwe order');
-    for(const [id] of KMCWishlistProducts){
+    const selection=new Set(data.selection.products),rank=id=>orderItems.some(i=>i.product===id && i.quantity!==0)?0:selection.has(id)?1:2;
+    for(const [id] of [...KMCWishlistProducts].sort((a,b)=>rank(a[0])-rank(b[0]))){
       const stock=data.stock.items.find(s=>s.product===id) || {product:id,available:false,quantity:null};
       const previous=old?.kind!=='preorder' ? (old?.items.find(i=>i.product===stock.product)?.quantity || 0) : 0;
       if(!preorder && !stock.available && !old?.items.some(i=>i.product===id) && !orderItems.some(i=>i.product===id && i.quantity>0))continue;
-      const row=document.createElement('div');row.className='admin-stock-row';
-      const name=document.createElement('div');name.textContent=productName(stock.product)+' · '+t('Voorraad')+': '+(stock.quantity ?? '?');
+      const row=document.createElement('div');row.className='admin-stock-row';row.dataset.product=id;row.dataset.extra=String(rank(id)===2);
+      const name=document.createElement('div'),stockNote=document.createElement('small');name.textContent=productName(stock.product);stockNote.textContent=t('Voorraad')+': '+(stock.quantity ?? '?');name.append(stockNote);
       const item=orderItems.find(i=>i.product===stock.product) || {product:stock.product,quantity:0,unitCents:data.unitPrices?.[stock.product] ?? 0};
       if(!orderItems.includes(item))orderItems.push(item);
       const qtyLabel=document.createElement('label'),priceLabel=document.createElement('label');
-      qtyLabel.textContent=t('Aantal');priceLabel.textContent=t('Stukprijs (€)');
       const qty=document.createElement('input'),price=document.createElement('input');
       qty.type='number';qty.min='0';qty.max=String(preorder?100000:(stock.quantity || 0)+previous);qty.step='1';qty.value=item.quantity;
       price.type='number';price.min='0';price.max='10000';price.step='0.01';price.value=(item.unitCents/100).toFixed(2);
@@ -336,6 +365,8 @@
       qtyLabel.append(qty);priceLabel.append(price);row.append(name,qtyLabel,priceLabel);host.append(row);
     }
     if(!host.children.length){const p=document.createElement('p');p.className='admin-empty';p.textContent=t('Geen beschikbare producten. Werk eerst je voorraad bij.');host.append(p);}
+    else{const head=document.createElement('div');head.className='order-lines-head';head.setAttribute('aria-hidden','true');for(const title of ['Product','Aantal','Stukprijs (€)']){const cell=document.createElement('span');cell.textContent=t(title);head.append(cell);}host.prepend(head);}
+    filterOrderLines();
     updateTotal();const list=q('#order-list');list.replaceChildren();
     const stages=new Map();
     for(const [state,title,description,empty] of [
@@ -400,7 +431,7 @@
         if(order.customerLabelPrintedAt)status.title+=' · '+new Intl.DateTimeFormat(I18n.language,{dateStyle:'medium',timeStyle:'short'}).format(new Date(order.customerLabelPrintedAt));indicators.append(status);
       }
       const number=document.createElement('div');number.className='order-number';number.textContent=order.number+' · '+t(order.kind==='preorder'?'Voorbestelling':'Uit voorraad')+(order.source==='website'?' · '+t('Via website'):'')+(order.box?' · '+t('Doosje {n} van {count}',{n:order.box.index,count:order.box.count}):'')+(order.status==='cancelled'?' · '+t('Geannuleerd'):'');name.append(number);
-      const position=customerOrderLabel(order);if(position){const badge=document.createElement('span');badge.className='order-position';badge.textContent=position;indicators.append(badge);}
+      const position=customerOrderLabel(order,true);if(position){const badge=document.createElement('span');badge.className='order-position';badge.textContent=position;indicators.append(badge);}
       if(order.completedAt && order.status==='active'){const ready=document.createElement('span');ready.className='order-ready';ready.textContent=t('Order klaar');indicators.append(ready);}
       if(indicators.children.length)name.append(indicators);
       const detail=document.createElement('p');detail.textContent=order.items.map(i=>i.quantity+' × '+productName(i.product)).join(', ');
@@ -426,10 +457,11 @@
           add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
         }
       }
-      card.append(header,detail,packagingForOrder(order),actions);group.append(card);
+      const packaging=packagingForOrder(order);card.append(header,detail,...(packaging?[packaging]:[]),actions);group.append(card);
     }
   }
   let packagingDraft=[];
+  const openBoxes=new Set();
   const boxName=id=>id.replaceAll('x',' × ')+' cm';
   function renderPackaging(){
     if(dirtyMode!=='packaging')packagingDraft=(data.packaging?.items || []).map(item=>({...item}));
@@ -468,20 +500,27 @@
       }
       return section;
     }
-    if(order.status!=='active')return section;
+    if(order.status!=='active')return null;
     if(!order.items.length || order.items.some(i=>!i.product.startsWith('macaron:'))){note(t('Sweets of gemengde inhoud: controleer handmatig welk doosformaat past.'));return section;}
     const quantity=order.items.reduce((s,i)=>s+i.quantity,0),items=data.packaging?.items || [];
     const fitting=items.filter(box=>box.macarons>0 && box.macarons>=quantity).sort((a,b)=>a.macarons-b.macarons || a.id.localeCompare(b.id));
     if(!fitting.length)note(t('Geen passend formaat met bevestigde capaciteit. Vul de capaciteit in bij Dozenvoorraad.'));
-    for(const box of fitting){
+    const option=(box,host)=>{
       const row=document.createElement('div');row.className='packaging-option';
       const text=document.createElement('span');text.textContent=boxName(box.id)+' · '+quantity+'/'+box.macarons+' · '+(box.quantity===null?t('Voorraad onbekend'):box.quantity===0?t('Niet op voorraad'):t('{count} dozen beschikbaar',{count:box.quantity}));row.append(text);
       if(box.quantity>0 && current()?.status!=='closed'){
-        const button=document.createElement('button');button.type='button';button.disabled=busy || Boolean(dirtyMode);button.textContent=t('Doos gebruiken');button.addEventListener('click',()=>consume('use',box.id));row.append(button);
+        const button=document.createElement('button');button.type='button';button.className='admin-secondary';button.disabled=busy || Boolean(dirtyMode);button.textContent=t('Doos gebruiken');button.addEventListener('click',()=>consume('use',box.id));row.append(button);
       }
-      section.append(row);
+      host.append(row);
+    };
+    // Suggest the smallest box in stock; keep every other fitting size one tap away.
+    const suggested=fitting.find(box=>box.quantity>0) || fitting[0],others=fitting.filter(box=>box!==suggested);
+    if(suggested)option(suggested,section);
+    if(others.length){
+      const more=document.createElement('details'),summary=document.createElement('summary');more.className='admin-help packaging-more';more.open=openBoxes.has(order.id);
+      more.addEventListener('toggle',()=>{if(more.open)openBoxes.add(order.id);else openBoxes.delete(order.id);});
+      summary.textContent=t('Andere doos ({count})',{count:others.length});more.append(summary);for(const box of others)option(box,more);section.append(more);
     }
-    if(items.some(box=>box.macarons===null))note(t('Formaten zonder bevestigde capaciteit worden niet als passend getoond.'));
     return section;
   }
   function updateTotal(){q('#order-total').textContent=t('Totaal')+': '+money(orderItems.reduce((s,i)=>s+(i.quantity*i.unitCents || 0),0));}
@@ -491,21 +530,27 @@
   q('#order-form').addEventListener('submit',event=>{event.preventDefault();if(busy || !q('#order-form').reportValidity())return;if(!orderItems.some(i=>i.quantity>0)){message('Kies minstens één artikel.');return;}save('orders',orderBody('save'),'Order opgeslagen.');});
   q('#discard-order').addEventListener('click',()=>{resetOrder();dirtyMode=null;q('#order-editor').open=false;render();load();});
   for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>setTab(button.dataset.tab,true));
+  q('#nav-more').addEventListener('click',()=>q('#nav-more').setAttribute('aria-expanded',String(q('#nav-more').getAttribute('aria-expanded')!=='true')));
+  document.addEventListener('click',event=>{if(!event.target.closest('.admin-tabs'))closeMore();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape' && q('#nav-more').getAttribute('aria-expanded')==='true'){closeMore();q('#nav-more').focus();}});
   for(const prefix of ['product','stock','order']){q('#'+prefix+'-search').addEventListener('input',applyFilters);q('#'+prefix+'-filter').addEventListener('change',applyFilters);}
   q('#new-order').addEventListener('click',()=>{if(busy || dirtyMode)return;resetOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
   function editDraft(){
-    const tab={round:'bake',selection:'bake',stock:'stock',order:'orders',planning:'bake',packaging:'stock'}[dirtyMode];if(!tab)return;
+    const tab={round:'bake',selection:'bake',stock:'stock',order:'orders',planning:'bake',packaging:'stock',recipes:recipeTab}[dirtyMode];if(!tab)return;
     setTab(tab,true,false);
     if(dirtyMode==='round')q('#round-settings').open=true;
     if(dirtyMode==='order')q('#order-editor').open=true;
     if(dirtyMode==='planning')q('#planning-panel').open=true;
-    const target=q({round:'#round-form',selection:'#selection-fields',stock:'#stock-fields',order:'#order-form',planning:'#create-round-form',packaging:'#packaging-fields'}[dirtyMode]);
+    if(dirtyMode==='packaging')q('#packaging-panel').open=true;
+    const target=q({recipes:'#tab-'+recipeTab,round:'#round-form',selection:'#selection-fields',stock:'#stock-fields',order:'#order-form',planning:'#create-round-form',packaging:'#packaging-fields'}[dirtyMode]);
     target.scrollIntoView({block:'start',behavior:'instant'});
   }
   q('#draft-edit').addEventListener('click',editDraft);
-  q('#draft-discard').addEventListener('click',()=>{if(dirtyMode==='planning'){q('#create-round-form').reset();dirtyMode=null;lock();}else q('#discard-'+dirtyMode)?.click();});
+  q('#draft-discard').addEventListener('click',()=>{if(dirtyMode==='planning'){q('#create-round-form').reset();dirtyMode=null;lock();}else if(dirtyMode==='recipes')window.KMCProduction.discard();else q('#discard-'+dirtyMode)?.click();});
   q('#draft-save').addEventListener('click',()=>{
-    if(busy || !dirtyMode)return;const mode=dirtyMode;editDraft();
+    if(busy || !dirtyMode)return;const mode=dirtyMode;
+    if(mode==='recipes'){window.KMCProduction.save().then(result=>{if(!result)return;message(result.message,result.ok?'info':'error');if(!result.ok)q('#admin-status').scrollIntoView({block:'center',behavior:'instant'});});return;}
+    editDraft();
     if(mode==='planning')q('#create-round-form').requestSubmit();else if(mode==='round' || mode==='order')q('#'+mode+'-form').requestSubmit();else q('#save-'+mode).click();
   });
   function visibleLabelOrders(){
