@@ -13,6 +13,12 @@ open vulling en 3D-materialen volgen de aangeleverde productfoto's. De echte fot
 staan bij **Product**. Nieuwe teksten zijn beschikbaar in NL, EN en FR.
 Controle: `node tests/milka-ui.mjs` met Playwright beschikbaar via `NODE_PATH`.
 
+De onthulling gebruikt een vrijstaande fotorealistische metalen stolp
+(`assets/products/patisserie-cloche.webp`) met een rustige verticale lift en
+zachte overgang. `milka-reveal.js` deelt de animatie tussen alle drie de weergaven,
+wacht op geladen beelden en herstelt het product bij onderbreken, snel herhalen
+of overschakelen naar verminderde beweging.
+
 De aparte WhatsApp-deelpagina staat op `/milka` (`site/milka.html`). De pagina
 bevat de onthulling, een eigen statisch linkvoorbeeld en een knop naar
 `/#voorbestellen`. Een optionele `?bakronde=...` blijft behouden in de

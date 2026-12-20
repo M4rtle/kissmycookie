@@ -3,13 +3,12 @@
 .milka-header .brand-lockup img{width:53px;height:58px}.milka-header .brand-lockup>span{font-size:25px}
 .milka-main{max-width:760px;margin:auto;padding:46px 24px 50px;text-align:center}
 .milka-main .eyebrow{margin-bottom:16px}.milka-main h1{font-size:clamp(39px,5.5vw,65px)}
-.milka-stage{position:relative;max-width:570px;margin:12px auto 0;aspect-ratio:1.5;overflow:hidden}
+.milka-stage{position:relative;max-width:570px;margin:56px auto 0;aspect-ratio:1.5;isolation:isolate}
 .milka-stage>img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 16px #47314f18)}
-.milka-stage .milka-cloche-lid{width:82%;height:80%;margin-top:7%}
 #milka-replay,.milka-share button{background:none;border:0;border-bottom:1px solid #b5c3e8;padding:4px 0;color:var(--blue);font-size:11px}
 #milka-replay{margin:2px auto 18px}.milka-main h2{font-size:clamp(42px,5vw,58px);margin:12px 0 18px}
 .milka-description{font-size:17px;line-height:1.7;max-width:470px;margin:0 auto 13px}.milka-detail{font-size:13px;color:var(--muted);line-height:1.9}
 .milka-main .button{margin-top:26px;justify-content:center;min-width:240px;padding:17px 30px}.milka-note{max-width:360px;margin:13px auto 0;font-size:10px;color:var(--muted)}
 .milka-share{margin-top:32px}.milka-share p{min-height:22px;font-size:11px;color:var(--muted);margin:8px 0 0}.milka-share input{width:100%;max-width:420px;padding:10px;border:1px solid #bcccf0;background:#fff;margin-top:8px}
 .milka-footer{max-width:760px;margin:auto;padding:22px 24px 30px;border-top:1px solid #ced8ed;display:flex;justify-content:center;gap:28px;font-size:11px;background:transparent}
-@media(max-width:500px){.milka-header{padding:18px 20px;gap:12px}.milka-header .brand-lockup img{width:38px;height:42px}.milka-header .brand-lockup>span{font-size:20px}.milka-header .brand-lockup small{font-size:6px;letter-spacing:.1em}.milka-main{padding:30px 20px}.milka-description{font-size:15px}.milka-stage{margin-top:22px}.milka-header .language-switcher{gap:0}.milka-header .language-switcher button{padding:6px}}
+@media(max-width:500px){.milka-header{padding:18px 20px;gap:12px}.milka-header .brand-lockup img{width:38px;height:42px}.milka-header .brand-lockup>span{font-size:20px}.milka-header .brand-lockup small{font-size:6px;letter-spacing:.1em}.milka-main{padding:30px 20px}.milka-description{font-size:15px}.milka-stage{margin-top:42px}.milka-header .language-switcher{gap:0}.milka-header .language-switcher button{padding:6px}}

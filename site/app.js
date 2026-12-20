@@ -42,15 +42,11 @@ $('.canvas-wrap').append(fillingLabel,cutFigure);
 const modelShadow=document.createElement('div');modelShadow.className='model-shadow';modelShadow.setAttribute('aria-hidden','true');modelShadow.hidden=true;$('.canvas-wrap').prepend(modelShadow);
 
 // Decorative lid; the real product and its name remain accessible throughout.
-function makeCloche(parent){const lid=document.createElement('div');lid.className='milka-cloche';lid.setAttribute('aria-hidden','true');lid.innerHTML='<span class="milka-cloche-lid"></span>';parent.append(lid);return lid;}
+function makeCloche(parent){return KMCMilkaReveal.create(parent);}
 const detailCloche=makeCloche($('.canvas-wrap'));detailCloche.hidden=true;
 const revealReplay=document.createElement('button');revealReplay.type='button';revealReplay.className='milka-replay';revealReplay.textContent=t('Speel de onthulling opnieuw');revealReplay.hidden=true;$('.viewer-top').after(revealReplay);
 function liftCloche(lid){
-  lid.getAnimations().forEach(animation=>animation.cancel());
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){lid.hidden=true;return;}
-  lid.hidden=false;
-  const animation=lid.animate([{transform:'translateY(0)',opacity:1,offset:0},{transform:'translateY(-8%) rotate(-2deg)',opacity:1,offset:.25},{transform:'translateY(-112%) rotate(-7deg)',opacity:0,offset:1}],{duration:1600,delay:350,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'});
-  animation.finished.then(()=>{lid.hidden=true;animation.cancel();}).catch(()=>{});
+  KMCMilkaReveal.play(lid,lid.parentElement.querySelector(lid===detailCloche?'#reference-photo':'.product-photo>img'));
 }
 function playMilkaReveal(){if(select.value==='surprise'&&currentPhotoMode==='art')liftCloche(detailCloche);}
 revealReplay.addEventListener('click',playMilkaReveal);
@@ -88,7 +84,7 @@ function photoMode(mode){
   $('#reference-photo').alt=t(source.secret?'Surprise macaron onder een ondoorzichtige stolp':filling?'Voorstelling zonder bovenste schelp, met zichtbare vulling van {name}':art?'Voorstelling van {name}':'Product: {name}',{name:f.name});
   if(mode===true&&f.ownPhotoContext){$('#reference-photo').alt=f.ownPhotoAlt||f.ownPhotoContext;ownPhotoLabel.textContent=f.ownPhotoContext;ownPhotoLabel.hidden=false;}else ownPhotoLabel.textContent=t('Macaron');
   revealReplay.hidden=f.id!=='surprise'||!art;
-  if(!art||f.id!=='surprise'){detailCloche.getAnimations().forEach(animation=>animation.cancel());detailCloche.hidden=true;}
+  if(!art||f.id!=='surprise')KMCMilkaReveal.cancel(detailCloche);
   if(!photo)viewer.draw();
 }
 function renderFlavorDetails(source){const f=I18n.localizeFlavor(source);$('#flavor-name').textContent=f.name;$('#flavor-family').textContent=t(favoriteIds.includes(f.id)?'Onze dessertfavoriet':'Homemade macaron');$('#flavor-description').textContent=f.description;$('#viewer-index').textContent=`${String(flavors.indexOf(source)+1).padStart(2,'0')} / ${flavors.length}`;$('#filling-details').innerHTML=f.layers.map(([name,detail],i)=>`<div class="filling-row"><span class="layer-number">0${i+1}</span><div><strong>${name}</strong><p>${detail}</p></div></div>`).join('');canvas.setAttribute('aria-label',t('{name}, draaibaar 3D-model. Pijltjestoetsen draaien; Enter opent de macaron. Vulling: {layers}.',{name:f.name,layers:f.layers.map(x=>x[1]).join(', ')}));$('#view-filling').hidden=!(f.core||f.chunks);}

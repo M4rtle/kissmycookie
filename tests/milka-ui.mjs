@@ -47,6 +47,7 @@ try {
   await page.locator('.milka-replay').click();
   await page.selectOption('#flavor-select','speculaas');
   assert(await page.locator('.canvas-wrap .milka-cloche').isHidden());
+  assert.equal(await page.locator('#reference-photo').evaluate(image=>getComputedStyle(image).opacity),'1','Interrupting the reveal must restore the next product');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.selectOption('#flavor-select','surprise');
   assert(await page.locator('.canvas-wrap .milka-cloche').isHidden());
@@ -77,7 +78,27 @@ try {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.locator('#milka-replay').click();
   assert(await page.locator('#milka-lid').isVisible());
+  await page.waitForFunction(()=>document.querySelector('#milka-lid').getAnimations().length>0);
+  assert(await page.locator('#milka-lid img').evaluate(image=>image.complete&&image.naturalWidth>0));
+  if(process.env.MILKA_SCREENSHOTS){
+    for(const frame of [0,900,1500,2100]){
+      await page.evaluate(time=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations()){animation.pause();animation.currentTime=time;}},frame);
+      await page.screenshot({path:'research/milka-studio-'+frame+'.png'});
+    }
+    await page.evaluate(()=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations())animation.play();});
+  }
   await page.locator('#milka-lid').waitFor({state:'hidden'});
+  if(process.env.MILKA_SCREENSHOTS){
+    await page.setViewportSize({width:390,height:900});await page.locator('#milka-replay').click();
+    await page.waitForFunction(()=>document.querySelector('#milka-lid').getAnimations().length>0);
+    await page.evaluate(()=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations()){animation.pause();animation.currentTime=900;}});
+    await page.screenshot({path:'research/milka-studio-mobile.png',fullPage:true});
+  }
+  await page.locator('#milka-replay').click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert(await page.locator('#milka-lid').isHidden());
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#milka-photo')).opacity==='1');
+  assert.equal(await page.locator('#milka-photo').evaluate(image=>getComputedStyle(image).opacity),'1');
   assert.deepEqual(errors,[]);
   console.log('Milka passed: reveal/replay, view switching, product assets, 3D filling, NL/EN/FR, mobile layout, reduced motion and WhatsApp sharing page.');
 } finally {await browser.close();}
