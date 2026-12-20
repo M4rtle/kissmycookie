@@ -1,5 +1,6 @@
 /* Decorations are geometry attached to the correct shell, not painted into a photo. */
 window.MacaronFinishes={
+  surprise:{shell:'#b8a0bd',filling:'#a46738',marble:2},
   speculaas:{shell:'#efdbb1',filling:'#bd874b',drizzle:6,lines:3,crumbs:55,crumbColor:'#bb8645',cluster:'center'},
   'red-velvet':{shell:'#d44550',filling:'#f5e7c9',drizzle:8,lines:6,pearls:[[-.13,.08,8],[.04,.01,8],[-.07,-.12,8]]},
   hazelnoot:{drizzle:7,lines:4,crumbs:65,crumbColor:'#c29a62',cluster:'diagonal',pearls:[[-.36,.20,12],[.26,-.24,12],[.05,.36,12]]},

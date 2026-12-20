@@ -4,6 +4,22 @@ Statische website voor Kiss My Cookie. De publiceerbare bestanden staan in `site
 De publieke website heeft geen buildstap nodig. De wishlist gebruikt Cloudflare
 Pages Functions en D1; de overige pagina's en bestanden blijven statisch.
 
+The 'Milka' vervangt de publieke Surprise-aankondiging. De bestaande productcode
+`macaron:surprise` blijft behouden voor wensen, selecties, bestellingen en recepten.
+De collectiekaart onthult de macaron met een opgelichte stolp zodra de kaart in
+beeld komt. Bij de productdetails kan de bezoeker de onthulling herhalen; met
+verminderde beweging verschijnt het product direct. De productvoorstelling,
+open vulling en 3D-materialen volgen de aangeleverde productfoto's. De echte foto's
+staan bij **Product**. Nieuwe teksten zijn beschikbaar in NL, EN en FR.
+Controle: `node tests/milka-ui.mjs` met Playwright beschikbaar via `NODE_PATH`.
+
+De aparte WhatsApp-deelpagina staat op `/milka` (`site/milka.html`). De pagina
+bevat de onthulling, een eigen statisch linkvoorbeeld en een knop naar
+`/#voorbestellen`. Een optionele `?bakronde=...` blijft behouden in de
+voorbestellink en de gekopieerde deellink. Zonder ronde verwijst de knop naar
+de huidige voorbestelflow; de pagina belooft geen beschikbaarheid buiten de
+gepubliceerde selectie. Linktitel en afbeelding staan in de HTML voor WhatsApp.
+
 ## Talen en lokale controle
 
 De website en privacypagina zijn beschikbaar in Nederlands, Engels en Frans.

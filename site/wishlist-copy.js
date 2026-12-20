@@ -131,6 +131,12 @@
     bakeSelectionRibbon:['Geselecteerd','Selected','Sélectionné']
   });
   copy.push(
+    ["The 'Milka'","The 'Milka'","The 'Milka'"],
+    ['Caramel, melkchocolade & speculooscrunch','Caramel, milk chocolate & speculoos crunch','Caramel, chocolat au lait & croquant de spéculoos'],
+    ['Caramel melkchocoladeganache met crunchy speculoospasta binnenin. Een zacht hart met een heerlijke crunch, tussen gemarmerde macaronschelpen.','Caramel milk chocolate ganache with crunchy speculoos spread inside. A soft heart with a delicious crunch, between marbled macaron shells.','Une ganache au chocolat au lait caramélisé avec un cœur de pâte de spéculoos crunchy. Un cœur fondant et délicieusement croquant entre deux coques marbrées.'],
+    ['Caramel melkchocoladeganache','Caramel milk chocolate ganache','Ganache au chocolat au lait caramélisé'],
+    ['Crunchy speculoospasta','Crunchy speculoos spread','Pâte de spéculoos crunchy'],
+    ['Speel de onthulling opnieuw','Replay the reveal','Revoir la révélation'],
     ['Surprise','Surprise','Surprise'],
     ['Nog even onder de stolp','Still under wraps','Encore sous la cloche'],
     ['Surprise macaron onder een ondoorzichtige stolp','Surprise macaron under an opaque cloche','Macaron surprise sous une cloche opaque'],

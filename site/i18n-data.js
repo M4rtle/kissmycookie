@@ -172,9 +172,9 @@ window.KMCTranslations = {
       "D’un classique réconfortant à votre dessert préféré.<br>Choisissez un macaron et découvrez ce qu’il renferme."
     ],
     "copy30": [
-      "Alle smaken <span>16</span>",
-      "All flavours <span>16</span>",
-      "Toutes les saveurs <span>16</span>"
+      "Alle smaken <span>17</span>",
+      "All flavours <span>17</span>",
+      "Toutes les saveurs <span>17</span>"
     ],
     "copy31": [
       "Klassiekers",
@@ -192,9 +192,9 @@ window.KMCTranslations = {
       "Inspirés de desserts"
     ],
     "copy34": [
-      "Onze smaken: Speculaas, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Aardbei, Citroen, Pistache en Dubai Pistache. Activeer JavaScript voor de interactieve collectie.",
-      "Our flavours: Biscoff, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Strawberry, Lemon, Pistachio and Dubai Pistachio. Enable JavaScript to explore the interactive collection.",
-      "Nos saveurs : Spéculoos, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Fraise, Citron, Pistache et Pistache Dubaï. Activez JavaScript pour explorer la collection interactive."
+      "Onze smaken: The 'Milka', Speculaas, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Aardbei, Citroen, Pistache en Dubai Pistache. Activeer JavaScript voor de interactieve collectie.",
+      "Our flavours: The 'Milka', Biscoff, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Strawberry, Lemon, Pistachio and Dubai Pistachio. Enable JavaScript to explore the interactive collection.",
+      "Nos saveurs : The 'Milka', Spéculoos, Red Velvet, Crème Brûlée, Salty Sweet Hazel, The 'Bounty', The 'Lion', The 'Oreo', Pecan, Brownie, Fondant, Chunky Monkey, Tiramisu, Fraise, Citron, Pistache et Pistache Dubaï. Activez JavaScript pour explorer la collection interactive."
     ],
     "copy35": [
       "Het aanbod wisselt per bakronde.",

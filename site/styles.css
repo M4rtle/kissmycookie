@@ -275,3 +275,12 @@ body.has-welcome{overflow:hidden}
 @media(min-width:851px) and (max-width:1100px){.hero-footer{left:24px;right:24px;bottom:26px}}
 @media(max-width:850px){.hero-footer{position:relative;inset:auto;width:100%}}
 @media(min-width:851px) and (max-width:1119px){.hero-showcase{top:23%}}
+
+/* A satin lilac cloche lifts to introduce the former surprise macaron. */
+.milka-cloche{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.milka-cloche-lid{position:relative;display:block;width:94%;height:78%;margin-top:7%;border-radius:49% 49% 7% 7% / 75% 75% 7% 7%;background:linear-gradient(110deg,#5b425d 0%,#a28ba6 24%,#d1bfd2 38%,#9a809f 54%,#69516f 83%,#48364e 100%);box-shadow:inset 0 -7px 0 #d9c0a0,inset 0 -11px 0 #8e7158,0 12px 16px #39223d26;border:1px solid #7b6382}
+.milka-cloche-lid:before{content:'';position:absolute;left:44%;top:-10%;width:12%;height:12%;border-radius:50% 50% 35% 35%;background:linear-gradient(100deg,#98734d,#eed5ad 48%,#ac8259);box-shadow:0 3px 4px #47334f30}
+.milka-cloche-lid:after{content:'';position:absolute;left:15%;top:18%;width:20%;height:42%;border-radius:70%;border-left:5px solid #f8edf540;transform:rotate(24deg)}
+.canvas-wrap:has(.milka-cloche:not([hidden])){overflow:hidden}
+.milka-replay{display:block;margin:12px 0 0 auto;padding:5px 0;background:none;border:0;border-bottom:1px solid currentColor;font-size:10px;color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.milka-cloche{display:none}}

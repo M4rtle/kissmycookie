@@ -1,5 +1,5 @@
 const flavors=[
-{id:'surprise',name:'Surprise',category:'',productImage:'surprise-v2.png',secret:true,tag:'Nog even onder de stolp',description:'Een nieuwe macaron maakt zijn opwachting. De naam, de smaak en het uiterlijk houden we nog even geheim. Laat je verrassen.',layers:[]},
+{id:'surprise',name:"The 'Milka'",category:'chocolate dessert',image:'photos/surprise.webp',tag:'Caramel, melkchocolade & speculooscrunch',description:'Caramel melkchocoladeganache met crunchy speculoospasta binnenin. Een zacht hart met een heerlijke crunch, tussen gemarmerde macaronschelpen.',shell:'#b8a0bd',filling:'#a46738',core:'#b87942',section:false,fillingImage:'milka.webp',layers:[['De vulling','Caramel melkchocoladeganache'],['De kern','Crunchy speculoospasta']]},
 {id:'speculaas',name:'Speculaas',category:'classic',image:'1672670113055.jpg',tag:'Een kruidige klassieker',description:'Speculaas in twee texturen. Een zachte witte chocoladeganache met speculaas rondom een hart van speculaaspasta.',shell:'#e3d4b7',filling:'#b88d67',core:'#95603c',crumbs:'#b58a59',layers:[['De vulling','Witte chocoladeganache met speculaas'],['De kern','Speculaaspasta']]},
 {id:'red-velvet',name:'Red Velvet',category:'dessert',image:'1672670113066.jpg',tag:'Zacht met karakter',description:'Een rode cacao-macaron met een zachte mascarponebotercrème.',shell:'#ad3444',filling:'#f3e7d4',layers:[['De vulling','Mascarponebotercrème']]},
 {id:'creme-brulee',name:'Crème Brûlée',category:'dessert classic',image:'1672670113076.jpg',tag:'Vanille, karamel & gebrande suiker',description:'Alles wat je zo graag proeft in crème brûlée, gevangen in één macaron.',shell:'#e6bb74',filling:'#f7e7bf',core:'#b16a28',burnt:true,layers:[['De afwerking','Gebrand met vanillesuiker'],['De vulling','Franse vanillebotercrème'],['De kern','Karamel']]},
@@ -25,7 +25,7 @@ $('[data-filter="all"] span').textContent=String(flavors.length).padStart(2,'0')
 let viewer;
 function sync(){if(!viewer)return;['#open-macaron','#rotate-left','#rotate-right','#tilt','#reset-view'].forEach(s=>$(s).disabled=!viewer.supported);$('#open-macaron').setAttribute('aria-pressed',String(viewer.open));$('#open-macaron').innerHTML=t(viewer.open?'Sluit de macaron <span>−</span>':'Ontdek de vulling <span>＋</span>');$('#tilt').value=Math.round(viewer.pitch*180/Math.PI);}
 viewer=new MacaronViewer(canvas,sync);
-const ownPhotoExtras={'creme-brulee':'creme-brulee-filling','hazelnoot':'hazelnoot-filling','dubai-pistache':'dubai-pistache','chunky-monkey':'chunky-monkey'};
+const ownPhotoExtras={'surprise':'milka-filling','creme-brulee':'creme-brulee-filling','hazelnoot':'hazelnoot-filling','dubai-pistache':'dubai-pistache','chunky-monkey':'chunky-monkey'};
 const ownPhotoOverrides={'pecan-pie':'pecan-pie-isolated-v2','citroen':'citroen-filled-v2','pistache':'pistache-round-v2','dubai-pistache':'dubai-pistache-closed','chunky-monkey':'chunky-monkey-closed'};
 const ownPhotoLabel=document.createElement('span');ownPhotoLabel.className='own-photo-label';ownPhotoLabel.textContent=t('Macaron');ownPhotoLabel.hidden=true;
 const ownPhotoExtra=document.createElement('figure');ownPhotoExtra.className='own-photo-extra';ownPhotoExtra.hidden=true;
@@ -41,6 +41,25 @@ cutFigure.append(cutImage,cutCaption);
 $('.canvas-wrap').append(fillingLabel,cutFigure);
 const modelShadow=document.createElement('div');modelShadow.className='model-shadow';modelShadow.setAttribute('aria-hidden','true');modelShadow.hidden=true;$('.canvas-wrap').prepend(modelShadow);
 
+// Decorative lid; the real product and its name remain accessible throughout.
+function makeCloche(parent){const lid=document.createElement('div');lid.className='milka-cloche';lid.setAttribute('aria-hidden','true');lid.innerHTML='<span class="milka-cloche-lid"></span>';parent.append(lid);return lid;}
+const detailCloche=makeCloche($('.canvas-wrap'));detailCloche.hidden=true;
+const revealReplay=document.createElement('button');revealReplay.type='button';revealReplay.className='milka-replay';revealReplay.textContent=t('Speel de onthulling opnieuw');revealReplay.hidden=true;$('.viewer-top').after(revealReplay);
+function liftCloche(lid){
+  lid.getAnimations().forEach(animation=>animation.cancel());
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){lid.hidden=true;return;}
+  lid.hidden=false;
+  const animation=lid.animate([{transform:'translateY(0)',opacity:1,offset:0},{transform:'translateY(-8%) rotate(-2deg)',opacity:1,offset:.25},{transform:'translateY(-112%) rotate(-7deg)',opacity:0,offset:1}],{duration:1600,delay:350,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'});
+  animation.finished.then(()=>{lid.hidden=true;animation.cancel();}).catch(()=>{});
+}
+function playMilkaReveal(){if(select.value==='surprise'&&currentPhotoMode==='art')liftCloche(detailCloche);}
+revealReplay.addEventListener('click',playMilkaReveal);
+const milkaCard=grid.querySelector('[data-flavor="surprise"] .product-photo');
+const cardCloche=makeCloche(milkaCard);cardCloche.hidden=true;
+if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();const image=milkaCard.querySelector('img');if(image.complete)liftCloche(cardCloche);else image.addEventListener('load',()=>liftCloche(cardCloche),{once:true});}},{threshold:.6});observer.observe(milkaCard);
+}
+
 let currentPhotoMode='art';
 function photoMode(mode){
   currentPhotoMode=mode;
@@ -50,10 +69,10 @@ function photoMode(mode){
   const filling=mode==='filling'&&Boolean(f.core||f.chunks);
 
   canvas.hidden=photo;
-  $('.canvas-wrap').classList.toggle('filling-pair',filling);
+  $('.canvas-wrap').classList.toggle('filling-pair',filling&&source.section!==false);
   $('.canvas-wrap').classList.toggle('is-model',!photo);
-  fillingLabel.hidden=!filling;cutFigure.hidden=!filling;modelShadow.hidden=photo;
-  if(filling){cutImage.src='assets/sections/'+f.id+'.webp';cutImage.alt=t('{name} verticaal doorgesneden met beide schelpen, {layers}',{name:f.name,layers:source.layers.filter(x=>x[0]!=='De afwerking').map(x=>t(x[1])).join(t(' en '))});}
+  fillingLabel.hidden=!filling;cutFigure.hidden=!filling||source.section===false;modelShadow.hidden=photo;
+  if(filling&&source.section!==false){cutImage.src='assets/sections/'+f.id+'.webp';cutImage.alt=t('{name} verticaal doorgesneden met beide schelpen, {layers}',{name:f.name,layers:source.layers.filter(x=>x[0]!=='De afwerking').map(x=>t(x[1])).join(t(' en '))});}
 
   if(viewer.fallback)viewer.fallback.hidden=photo||viewer.supported;
   $('#reference-photo').hidden=!photo;$('#model-controls').hidden=photo;$('#drag-hint').hidden=photo;
@@ -68,10 +87,12 @@ function photoMode(mode){
   $('#reference-photo').removeAttribute('data-i18n-alt');
   $('#reference-photo').alt=t(source.secret?'Surprise macaron onder een ondoorzichtige stolp':filling?'Voorstelling zonder bovenste schelp, met zichtbare vulling van {name}':art?'Voorstelling van {name}':'Product: {name}',{name:f.name});
   if(mode===true&&f.ownPhotoContext){$('#reference-photo').alt=f.ownPhotoAlt||f.ownPhotoContext;ownPhotoLabel.textContent=f.ownPhotoContext;ownPhotoLabel.hidden=false;}else ownPhotoLabel.textContent=t('Macaron');
+  revealReplay.hidden=f.id!=='surprise'||!art;
+  if(!art||f.id!=='surprise'){detailCloche.getAnimations().forEach(animation=>animation.cancel());detailCloche.hidden=true;}
   if(!photo)viewer.draw();
 }
 function renderFlavorDetails(source){const f=I18n.localizeFlavor(source);$('#flavor-name').textContent=f.name;$('#flavor-family').textContent=t(favoriteIds.includes(f.id)?'Onze dessertfavoriet':'Homemade macaron');$('#flavor-description').textContent=f.description;$('#viewer-index').textContent=`${String(flavors.indexOf(source)+1).padStart(2,'0')} / ${flavors.length}`;$('#filling-details').innerHTML=f.layers.map(([name,detail],i)=>`<div class="filling-row"><span class="layer-number">0${i+1}</span><div><strong>${name}</strong><p>${detail}</p></div></div>`).join('');canvas.setAttribute('aria-label',t('{name}, draaibaar 3D-model. Pijltjestoetsen draaien; Enter opent de macaron. Vulling: {layers}.',{name:f.name,layers:f.layers.map(x=>x[1]).join(', ')}));$('#view-filling').hidden=!(f.core||f.chunks);}
-function choose(id){document.dispatchEvent(new CustomEvent('kmc:productview',{detail:'macaron:'+id}));const f=flavors.find(x=>x.id===id)||flavors.find(f=>f.id==='creme-brulee');select.value=f.id;renderFlavorDetails(f);if(!f.secret)viewer.setFlavor(f);photoMode('art');}
+function choose(id){document.dispatchEvent(new CustomEvent('kmc:productview',{detail:'macaron:'+id}));const f=flavors.find(x=>x.id===id)||flavors.find(f=>f.id==='creme-brulee');select.value=f.id;renderFlavorDetails(f);if(!f.secret)viewer.setFlavor(f);photoMode('art');if(f.id==='surprise')playMilkaReveal();}
 select.addEventListener('change',()=>choose(select.value));$('#view-model').addEventListener('click',()=>photoMode(false));$('#view-photo').addEventListener('click',()=>photoMode(true));$('#open-macaron').addEventListener('click',()=>viewer.toggle());$('#rotate-left').addEventListener('click',()=>viewer.rotate(-Math.PI/6));$('#rotate-right').addEventListener('click',()=>viewer.rotate(Math.PI/6));$('#reset-view').addEventListener('click',()=>viewer.reset());$('#tilt').addEventListener('input',e=>{viewer.pitch=Number(e.target.value)*Math.PI/180;viewer.draw();});
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(b=>{const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});let count=0;grid.querySelectorAll('.product').forEach(card=>{const visible=button.dataset.filter==='all'||(button.dataset.filter==='favorites'?favoriteIds.includes(card.dataset.flavor):card.dataset.category.split(' ').includes(button.dataset.filter));card.hidden=!visible;if(visible)count++;});$('#filter-status').textContent=t('{count} smaken zichtbaar',{count}); }));
 const menu=$('.menu-toggle'),nav=$('#navigation');function closeMenu(){menu.setAttribute('aria-expanded','false');nav.classList.remove('open');}menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));nav.classList.toggle('open',open);});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){closeMenu();menu.focus();}});document.addEventListener('click',e=>{if(!e.target.closest('.header'))closeMenu();});
@@ -84,7 +105,7 @@ document.addEventListener('languagechange',()=>{
   $('[data-filter="all"] span').textContent=String(flavors.length).padStart(2,'0');
   flavors.forEach((source,index)=>{const f=I18n.localizeFlavor(source),card=grid.querySelector('[data-flavor="'+f.id+'"]');card.setAttribute('aria-label',t('Ontdek {name}',{name:f.name}));card.querySelector('img').alt=t('{name} macaron',{name:f.name});card.querySelector('h3').textContent=f.name;card.querySelector('.product-caption p').textContent=f.tag;const badge=card.querySelector('.product-badge');if(badge)badge.textContent=t('EEN FAVORIET');select.options[index].textContent=f.name;});
   ownPhotoExtraCaption.textContent=t('Vulling');fillingLabel.textContent=t('Zonder bovenste schelp');cutCaption.textContent=t('Dwarsdoorsnede');
-  renderFlavorDetails(flavors.find(f=>f.id===select.value));photoMode(currentPhotoMode);sync();
+  renderFlavorDetails(flavors.find(f=>f.id===select.value));photoMode(currentPhotoMode);sync();revealReplay.textContent=t('Speel de onthulling opnieuw');
   if(viewer.fallback)viewer.fallback.alt=t('Productvoorstelling. Draaien is niet beschikbaar in deze browser.');
   $('#filter-status').textContent=t('{count} smaken zichtbaar',{count:grid.querySelectorAll('.product:not([hidden])').length});
 });
