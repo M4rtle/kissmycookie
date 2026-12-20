@@ -46,6 +46,11 @@ try{
   const open=async selector=>{const event=page.waitForEvent('popup');await page.locator(selector).click();const popup=await event;await popup.locator('#label h1').first().waitFor();return popup;};
   let popup=await open('#print-selected-labels');
   assert.deepEqual(await popup.locator('#label h1').allTextContents(),['Sam Test']);
+  // Exercise print dialogs that use the general paper size rather than a named page.
+  await popup.addStyleTag({content:'.label{page:auto !important}'});
+  const fallbackPdf=await popup.pdf({preferCSSPageSize:true});
+  assert.equal(pageSizes(fallbackPdf).length,1);
+  assert.ok(pageSizes(fallbackPdf)[0].height<63*72/25.4,'the general paper size also follows short content, without the old 63 mm fallback');
   await popup.close();
   await page.locator('#order-search').fill('');
   popup=await open('#print-all-labels');

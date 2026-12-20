@@ -40,14 +40,19 @@
       const hosts=[...container.querySelectorAll('.label')];
       // Measure natural content again, including when beforeprint runs a second time.
       hosts.forEach(host=>host.style.height='auto');
-      pageSizes.textContent=hosts.map((host,index)=>{
+      const lengths=[];
+      const pages=hosts.map((host,index)=>{
         // Round up with one pixel of tolerance to avoid an extra page from print rounding.
         const length=Math.ceil((host.getBoundingClientRect().height+1)*25.4/96*10)/10;
+        lengths.push(length);
         const page='order-label-'+index;
         host.style.page=page;
         host.style.setProperty('--label-length',length+'mm');
         return '@page '+page+'{size:62mm '+length+'mm;margin:0}';
       }).join('\n');
+      // Some print dialogs use the unnamed page to select their paper size.
+      // Keep that fallback content-sized too; named pages retain individual lengths.
+      pageSizes.textContent='@page{size:62mm '+Math.max(...lengths)+'mm;margin:0}\n'+pages;
       hosts.forEach(host=>host.style.removeProperty('height'));
     };
     const imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
