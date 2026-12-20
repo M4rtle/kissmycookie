@@ -40,3 +40,10 @@
 .public-preorder .preorder-boxes+.preorder-lines{margin-top:6px}
 @media(max-width:700px){.preorder-box-tabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.preorder-box-tabs::-webkit-scrollbar{display:none}.public-preorder .preorder-box-tab{flex:none}}
 @media(max-width:400px){.preorder-box-tabs{column-gap:18px}}
+
+.preorder-stock{display:block;margin-top:3px;font-size:13px;color:#405038}
+.preorder-stock.last-pieces{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;color:#8f2745}
+.preorder-stock.last-pieces em{color:inherit;font:italic 400 17px/1.2 Serif,Georgia,serif}
+.preorder-stock.last-pieces strong{padding:2px 9px;border-radius:99px;background:#8f2745;color:#fffaf2;font-size:12px;font-weight:700;line-height:1.5}
+.bake-selection .preorder-stock{margin-top:8px}.preorder-stock[hidden]{display:none}
+.shared-selection .bake-selection .preorder-stock.last-pieces{justify-content:center}

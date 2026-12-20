@@ -132,7 +132,12 @@ verkoop. Dit kan per product tijdens de bakweek: andere producten blijven alleen
 geselecteerd. Zelfs een toekomstige datum, het begin/einde van de bakweek of de
 status voorraadverkoop zetten deze aanduiding nooit vanzelf aan. Het vinkje maakt
 het product expliciet beschikbaar, ook als het al vóór de geplande datum klaar is.
-Aantallen blijven privé; de website toont alleen **Nog op voorraad**. Het vinkje
+De website toont voorraad in het voorbestelformulier en bij de bakrondeselectie
+(ook via de deelbare link): **Nog 12 op voorraad**,
+de telling min de open voorbestellingen. Onder de 10 valt dat op als **Laatste stuks
+nog 8**; is alles gereserveerd, dan verdwijnt de aanduiding. Zonder telling staat er
+**Nog op voorraad**. De gewone
+productcollectie toont nooit voorraad. Het vinkje
 uitzetten verbergt beschikbaarheid maar bewaart de interne telling; 0 schakelt
 beschikbaarheid uit.
 Een product met geregistreerde voorraad blijft beheerbaar als je het later uit de
@@ -194,8 +199,9 @@ moet de driver na iedere pagina afsnijden (schaal 100%, geen kop- of voettekst).
 **Afdrukken met Brother** verstuurt na één klik elk label afzonderlijk via b-PAC,
 met automatische lengte en afsnijden per label.
 
-Bevestig na de volledige afdruk één keer **Labels zijn afgedrukt** in het
-labelvenster, terwijl het orderoverzicht open blijft. De browser kan de fysieke
+Zodra alle labels naar Brother verzonden zijn, worden de orders vanzelf als
+afgedrukt gemarkeerd. Bevestig na **Browser / PDF** zelf één keer **Labels zijn
+afgedrukt**. Laat in beide gevallen het orderoverzicht open. De browser kan de fysieke
 afdruk en het snijmechanisme niet controleren. De status wordt bij de orders
 opgeslagen en blijft zichtbaar op andere toestellen. Opnieuw afdrukken blijft
 mogelijk. Een gewijzigde klantnaam of gewijzigde artikelen wissen de oude
@@ -310,8 +316,8 @@ De native afmetingen worden met dezelfde eenheden teruggelezen en gecontroleerd.
 Elk label vraagt automatisch afsnijden aan. Andere
 labelvensters kunnen dezelfde koppeling niet tegelijkertijd gebruiken. Een fout of
 time-out wordt nooit automatisch opnieuw afgedrukt. “Verzonden” bewijst geen fysieke
-afdruk: de bestaande handmatige bevestiging blijft nodig voordat de afdrukstatus
-wordt opgeslagen. Er is geen zelfgebouwde achtergrondservice nodig.
+afdruk, maar telt na een volledige opdracht wel als afgedrukt. Een onderbroken
+opdracht markeert niets. Er is geen zelfgebouwde achtergrondservice nodig.
 
 Klantlabels tonen de aantallen macarons en sweets apart, bijvoorbeeld **5 macarons +
 4 sweets**. Standaard staat **Apart label per doos** aan: macarons en sweets

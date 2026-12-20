@@ -21,7 +21,7 @@
     renderedCopy=copyKey;card.dataset.state=state;
     card.closest('.bake-round-wrap').hidden=!['upcoming','active','stock'].includes(state);
     title.textContent=round?.name ? t(round.name) : t(state==='loading'?'Bakronde laden…':state==='unavailable'?'Bakrondegegevens even niet beschikbaar':'Zin in de volgende bakronde?');
-    description.textContent=t(state==='stock'?'Deze producten zijn gebakken en nog beschikbaar.':state==='ended'?'Ontdek de nieuwe datums en het aanbod via WhatsApp.':'Een week vol handgemaakte macarons & sweets.');
+    description.textContent=t(state==='stock'?'De bakronde is beëindigd. Er is nog voorraad beschikbaar.':state==='ended'?'Ontdek de nieuwe datums en het aanbod via WhatsApp.':'Een week vol handgemaakte macarons & sweets.');
     status.textContent=t(state==='upcoming'?'We starten over':state==='active'?'De bakronde is bezig!':state==='stock'?'Nog voorraad beschikbaar':state==='loading'?'Even geduld':state==='unavailable'?'Probeer later opnieuw':'Blijf op de hoogte');
     buttonText.textContent=t(state==='stock'?'Vraag naar de voorraad':state==='upcoming'||state==='active'?'Ik doe mee':'Houd me op de hoogte');
     date.hidden=!dates || !['upcoming','active'].includes(state);
@@ -31,7 +31,7 @@
     if(selection){
       selection.hidden=!['upcoming','active','stock'].includes(state);
       selection.querySelector('.bake-selection-status').textContent=t(state==='stock'?'De bakronde is beëindigd':data?.confirmed?'Selectie bepaald':'Selectie nog niet bepaald');
-      const link=selection.querySelector('a');link.hidden=false;link.removeAttribute('data-i18n');link.textContent=t(state==='stock'?'Bekijk de beschikbare producten':data?.confirmed?'Bekijk de bakrondeselectie':'Stem via de wishlist');
+      const link=selection.querySelector('a');link.hidden=state==='stock';link.removeAttribute('data-i18n');link.textContent=t(data?.confirmed?'Bekijk de bakrondeselectie':'Stem via de wishlist');
       link.href=data?.confirmed && state!=='stock' ? '#bakselectie' : '#collectie';
     }
     stockNote.hidden=!hasStock || state==='stock';stockNote.textContent=t('Er is ook nog voorraad uit een bakronde beschikbaar.');

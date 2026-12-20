@@ -2,7 +2,7 @@
   'use strict';
   const t = (value,parameters) => window.I18n.t(value,parameters);
   const buttons = [], selected = new Set();
-  let bakeProducts = new Set(), stockProducts = new Set();
+  let bakeProducts = new Set();
   let round, visitor, loading = false, ready = false, stored = true;
   const status = document.createElement('p');
   status.className = 'wishlist-status'; status.setAttribute('role','status');
@@ -69,7 +69,9 @@
       const caption = document.createElement('div'); caption.className = 'product-caption';
       const name = document.createElement('h3'), category = document.createElement('p');
       name.textContent = t(names.get(id) || product); category.textContent = t(type === 'macaron' ? 'Macaron' : 'Cookies & sweets');
-      caption.append(name,category); link.append(photo,caption);
+      const stock = document.createElement('span'); stock.className = 'preorder-stock'; stock.dataset.stock = id;
+      stock.id = 'selection-stock-'+id.replace(':','-'); link.setAttribute('aria-describedby',stock.id);
+      caption.append(name,category,stock); link.append(photo,caption);
       link.addEventListener('click',event=>{
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         if (compact) {
@@ -85,20 +87,21 @@
   }
   function render() {
     renderSelection();
+    // Updated in place: the baking selection shows stock, the general collection does not.
+    const selectionData = window.KMCBakeSelection, roundStock = selectionData?.stock?.find(item=>item.round.id === selectionData.round?.id);
+    for (const node of selectionSection.querySelectorAll('[data-stock]')) window.KMCShowStock(node,roundStock,node.dataset.stock);
     status.textContent = statusSource ? t(statusSource) : '';
     heading.textContent = t('Wat bakken we de volgende keer?');
     note.textContent = t('Tik op het hartje bij je favorieten. Je geeft je voorkeur door, geen bestelling.');
     const chosen = [...selected].map(id=>t(names.get(id) || id));
     summary.textContent = chosen.length ? t('Jouw wishlist') + ': ' + chosen.join(' · ') : t('Je hebt nog geen producten gekozen.');
-    for (const {button,badge,stockBadge,id:source} of buttons) {
+    for (const {button,badge,id:source} of buttons) {
       const id = typeof source === 'function' ? source() : source;
       const selectionLabel = t(window.KMCBakeSelection?.round?.state === 'baking' ? 'Geselecteerd voor deze bakronde' : 'Geselecteerd voor de volgende bakronde');
       badge.textContent = badge.classList.contains('bake-ribbon') ? t('Geselecteerd') : selectionLabel;
       badge.title = selectionLabel;
       badge.setAttribute('aria-label',selectionLabel);
       badge.hidden = !bakeProducts.has(id);
-      stockBadge.textContent = t('Nog op voorraad');
-      stockBadge.hidden = !stockProducts.has(id);
       const active = selected.has(id);
       const label = t(names.get(id) || id) + ': ' + t(active ? 'Van mijn wishlist halen' : 'Op mijn wishlist zetten');
       button.setAttribute('aria-label',label);
@@ -118,13 +121,11 @@
       const response = await fetch('/api/wishlist/selection'+(requested?'?round='+encodeURIComponent(requested):''),{cache:'no-store'});
       if (!response.ok) throw new Error('unavailable');
       const data = await response.json();
-      const readyInRound = new Set((data.stock || []).find(item=>item.round.id === data.round?.id)?.products || []);
-      bakeProducts = new Set(['planned','baking'].includes(data.round?.state) ? data.selection.products.filter(id=>!readyInRound.has(id)) : []);
-      stockProducts = new Set((data.stock || []).flatMap(item=>item.products));
+      // Stock is only shown in the order form, never on the product cards.
+      bakeProducts = new Set(['planned','baking'].includes(data.round?.state) ? data.selection.products : []);
       window.KMCBakeSelection = {confirmed:data.selection.products.length > 0,available:true,products:data.selection.products,round:data.round,selectionRevision:data.selection.revision,stock:data.stock || []};
     } catch {
       bakeProducts.clear();
-      stockProducts.clear();
       window.KMCBakeSelection = {confirmed:false,available:false};
     } finally {
       selectionLoading = false; render();
@@ -165,13 +166,12 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg>';
     button.addEventListener('click',()=>toggle(typeof id === 'function' ? id() : id));
     const badge = document.createElement('span'); badge.className = 'bake-product-badge'; badge.hidden = true;
-    const stockBadge = document.createElement('span'); stockBadge.className = 'bake-product-badge bake-stock-badge'; stockBadge.hidden = true;
-    buttons.push({button,badge,stockBadge,id}); container.append(button);
+    buttons.push({button,badge,id}); container.append(button);
     const photo = container.querySelector('.product-photo, .sweet-photo');
     if (photo) {
-      badge.classList.add('bake-ribbon'); stockBadge.classList.add('bake-ribbon');
-      photo.append(badge,stockBadge);
-    } else container.append(badge,stockBadge);
+      badge.classList.add('bake-ribbon');
+      photo.append(badge);
+    } else container.append(badge);
     return button;
   }
   // Product cards are buttons/links: use sibling controls, never nested interactive elements.
@@ -203,5 +203,6 @@
   document.addEventListener('visibilitychange',()=>{if (!document.hidden) {if (!loading) load(); loadSelection();}});
   setInterval(()=>{if (!document.hidden) {loadSelection();if (!loading) load();}},60000);
   window.addEventListener('storage',event=>{if (event.key === storageKey) location.reload();});
+  document.addEventListener('kmc:preorder-sent',loadSelection);
   render(); load(); loadSelection();
 })();

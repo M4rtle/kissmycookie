@@ -84,6 +84,14 @@ test('preorders without stock can be created, retried, edited and cancelled with
   db.close();
 });
 
+test('public remaining count excludes open preorders and hides fully reserved products',async()=>{
+  const {db,call,admin}=await fixture();
+  const order=(kind,quantity,status='active')=>({id:crypto.randomUUID(),customer:'Testklant',kind,status,items:[{product:'macaron:speculaas',quantity,unitCents:200}]});
+  const stock=async orders=>{await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();return (await (await call('selection')).json()).stock;};
+  assert.equal((await stock([order('preorder',3),order('preorder',4,'cancelled'),order('stock',5)]))[0].remaining['macaron:speculaas'],7);
+  assert.deepEqual(await stock([order('preorder',10)]),[]);
+  assert.equal((await admin()).stock.items[0].quantity,10,'the private count is unchanged');db.close();
+});
 test('conversion deducts stock exactly once and failed conversion preserves the preorder',async()=>{
   const {db,call,admin,body}=await fixture();
   const preorder={...body,kind:'preorder'};

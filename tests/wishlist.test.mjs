@@ -124,7 +124,7 @@ test('round schedule validates dates, preserves selections, supports edits and r
   assert.equal((await call('/rounds','PUT',{...schedule,round:next.id,revision:0,status:'closed'},auth)).status,409);
   assert.equal((await call('/rounds','PUT',{...schedule,round:next.id,revision:1,status:'wrong'},auth)).status,400);db.close();
 });
-test('optional stock quantities remain private, survive end of baking and coexist with future rounds',async()=>{
+test('optional stock counts publish only what is available, survive end of baking and coexist with future rounds',async()=>{
   const {db,call}=fixture();
   await call('/selection','PUT',{round:'first-round',revision:0,products:['macaron:speculaas','sweet:pecan-pie']},auth);
   const counted=[{product:'macaron:speculaas',available:false,quantity:12},{product:'sweet:pecan-pie',available:false,quantity:null}];
@@ -139,6 +139,7 @@ test('optional stock quantities remain private, survive end of baking and coexis
   assert.equal((await call('/stock','PUT',{...stock,revision:1,roundRevision:1,items},auth)).status,200);
   publicData=await (await call('/selection')).json();
   assert.deepEqual(publicData.stock[0].products,items.map(i=>i.product));assert.ok(!JSON.stringify(publicData).includes('quantity'));
+  assert.deepEqual(publicData.stock[0].remaining,Object.fromEntries(items.filter(i=>i.quantity!==null).map(i=>[i.product,i.quantity])),'only counted products show a number');
   assert.equal((await updateRound(call,'first-round',{status:'stock'})).status,200);
   const next=await (await call('/rounds','POST',schedule,auth)).json();
   publicData=await (await call('/selection')).json();assert.equal(publicData.round.id,next.id);assert.equal(publicData.stock.length,1);

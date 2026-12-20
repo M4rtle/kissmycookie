@@ -9,3 +9,13 @@ window.KMCWishlistProducts = [
   ['sweet:brownies','Brownies'],['sweet:salted-brownie-cookie','Salted Brownie Cookie'],
   ['sweet:pecan-pie','Pecan pie'],['sweet:koekjes','Vanille- en chocoladekoekjes'],['sweet:cupcakes','Cupcakes']
 ];
+// Remaining stock of one round, in the order form and the baking selection. An
+// unknown count only says that the product is in stock; below ten it stands out.
+window.KMCShowStock=(node,stock,product)=>{
+  const ready=Boolean(stock?.products.includes(product)),count=stock?.remaining?.[product],last=ready && count<10;
+  node.hidden=!ready;node.classList.toggle('last-pieces',last);
+  if(!last){node.textContent=!ready?'':count===undefined?I18n.t('Nog op voorraad'):I18n.t('Nog {count} op voorraad',{count});return;}
+  const title=document.createElement('em');title.textContent=I18n.t(count===1?'Laatste stuk':'Laatste stuks');
+  const left=document.createElement('strong');left.textContent=I18n.t('nog {count}',{count});
+  node.replaceChildren(title,' ',left);
+};

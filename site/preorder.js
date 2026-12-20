@@ -43,7 +43,7 @@
       const requested=new URLSearchParams(location.search).get('bakronde');
       const r=await fetch('/api/wishlist/selection'+(requested?'?round='+encodeURIComponent(requested):''),{cache:'no-store'});
       if(!r.ok)throw new Error();const d=await r.json();
-      selection={available:true,round:d.round,products:d.selection.products,selectionRevision:d.selection.revision};
+      selection={available:true,round:d.round,products:d.selection.products,selectionRevision:d.selection.revision,stock:(d.stock || []).find(item=>item.round.id===d.round?.id)};
     }catch{selection=null;}
     finally{refreshing=false;render();}
   }
@@ -95,7 +95,8 @@
         if(source){const image=source.cloneNode();image.removeAttribute('data-i18n-alt');image.alt='';image.width=64;image.height=64;image.loading='lazy';thumbnail.append(image);}
         const name=document.createElement('span');name.textContent=t(names.get(product) || product)+' · '+t(product.startsWith('macaron:')?'Macaron':'Cookies & sweets');
         if(!data?.products.includes(product))name.textContent+=' · '+t('Niet meer in het aanbod: zet het aantal op 0.');
-        const input=document.createElement('input');input.type='number';input.min='0';input.max=data?.products.includes(product)?'100':'0';input.step='1';input.inputMode='numeric';input.value=box.quantities.get(product) || 0;
+        const stock=document.createElement('span');stock.className='preorder-stock';stock.id='preorder-stock-'+product.replace(':','-');stock.dataset.stock=product;name.append(stock);
+        const input=document.createElement('input');input.type='number';input.setAttribute('aria-describedby',stock.id);input.min='0';input.max=data?.products.includes(product)?'100':'0';input.step='1';input.inputMode='numeric';input.value=box.quantities.get(product) || 0;
         input.dataset.product=product;
         input.setAttribute('aria-label',t('Aantal')+': '+t(names.get(product) || product)+(boxes.length>1?' · '+t('Doosje {n}',{n:active+1}):''));
         input.addEventListener('input',()=>{
@@ -108,6 +109,8 @@
       }
       updateEstimate();
     }
+    // Update stock in place, so a refresh never replaces a field someone is typing in.
+    for(const note of lines.querySelectorAll('[data-stock]'))KMCShowStock(note,data?.stock,note.dataset.stock);
     status.textContent=message?t(message.text || message,message.params):'';status.dataset.tone=sent?'success':'info';
     form.querySelector('button[type=submit]').textContent=boxes.length>1?t(busy?'Even verzenden…':'{count} doosjes voorbestellen',{count:boxes.length}):t(busy?'Even verzenden…':'Voorbestelling doorgeven');
   }
@@ -130,7 +133,7 @@
       form.reset();boxes=[newBox()];active=0;signature='';id=crypto.randomUUID();sent=true;
       message=count>1?{text:'Je aanvraag voor {count} doosjes is ontvangen. Dit is nog geen bevestigde bestelling. Praktische afspraken verlopen via WhatsApp.',params:{count}}:'Je aanvraag is ontvangen. Dit is nog geen bevestigde bestelling. Praktische afspraken verlopen via WhatsApp.';
     }catch{message='Verzenden is niet gelukt. Je invoer blijft staan. Probeer opnieuw.';}
-    finally{busy=false;signature='';render();}
+    finally{busy=false;signature='';render();if(sent)document.dispatchEvent(new Event('kmc:preorder-sent'));}
   });
   document.addEventListener('bakeselectionchange',refresh);document.addEventListener('languagechange',()=>{validateName();render();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});render();refresh();

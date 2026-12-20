@@ -87,6 +87,7 @@ try{
   await popup.locator('#brother-print').click();await popup.getByText(/tekstveld “customer” is niet gevonden/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),0,'invalid template fails before any output');
   await popup.evaluate(()=>{window.nativeFailure='';window.nativeCalls=[];});
+  assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false,'checks and failed attempts are never marked as printed');
   await popup.locator('#brother-print').click();await popup.getByText(/Alle labels zijn naar Brother verzonden/).waitFor();
   const printed=await popup.evaluate(()=>({calls:window.nativeCalls,labels:window.nativeLabels}));
   assert.equal(printed.labels.length,3);
@@ -110,8 +111,7 @@ try{
   assert.ok(heights[0]>heights[1] && heights[0]>heights[2] && heights.every(height=>height>50),'the text box grows for each label while preserving readable font size: '+JSON.stringify(heights));
   assert.ok(printed.calls.filter(call=>call.method==='IObject::SetFontMaxPoint').every(call=>call.point===100),'font values retain their native template unit instead of assuming CSS points');
   assert.equal(await popup.locator('#brother-print').isDisabled(),true,'no accidental double submission');
-  assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false);
-  await popup.locator('#confirm-print').click();await popup.getByText('Afdrukstatus opgeslagen. Je kunt dit venster sluiten.').waitFor();
+  await popup.getByText('Afdrukstatus opgeslagen. Je kunt dit venster sluiten.').waitFor();
   assert.ok((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'));
   await mkdir('research',{recursive:true});await popup.screenshot({path:'research/brother-labels-desktop.png',fullPage:true});
   await popup.setViewportSize({width:360,height:800});assert.ok(await popup.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -132,7 +132,7 @@ try{
   popup=await open();await simulate(popup);await popup.locator('#label-layout').selectOption('both');
   await popup.evaluate(()=>{window.nativeFailAt=2;});await popup.locator('#brother-print').click();await popup.getByText(/De afdrukopdracht is onderbroken/).waitFor();
   assert.equal(await popup.evaluate(()=>window.nativeLabels.length),1,'a partially failed batch stops without retries');
-  assert.equal(await popup.locator('#confirm-print').isDisabled(),true);assert.equal(await popup.locator('#brother-print').isDisabled(),true);await popup.close();
+  assert.equal(await popup.locator('#confirm-print').isDisabled(),true);assert.equal(await popup.locator('#brother-print').isDisabled(),true);assert.equal(await popup.locator('#print-status').textContent(),'','a partial batch is never marked as printed');await popup.close();
   popup=await open();await simulate(popup);await popup.clock.install();await popup.evaluate(()=>{window.nativeNoReply=true;});
   await popup.locator('#brother-print').click();await popup.clock.fastForward(16000);await popup.getByText(/Geen tijdige reactie/).waitFor();
   const callsBefore=await popup.evaluate(()=>window.nativeCalls.length);
@@ -148,5 +148,5 @@ try{
   for(const name of ['customer','quantity','body'])assert.ok(xml.includes('objectName="'+name+'"'));
   assert.match(xml,/orientation="portrait" autoLength="true"/);assert.ok(!xml.includes('objectName="separator"'),'the website supplies the separator, so the template must not add a second one');assert.ok(zip.file('Object1.bmp'));
   assert.deepEqual(errors,[]);
-  console.log('Brother protocol simulation, missing extension/template, no-print check, per-label reopen/cut, no auto confirmation, batch lock, counts/splits without prices, PDF and mobile verified. Physical Brother compatibility remains a separate test.');
+  console.log('Brother protocol simulation, missing extension/template, no-print check, per-label reopen/cut, automatic print status, batch lock, counts/splits without prices, PDF and mobile verified. Physical Brother compatibility remains a separate test.');
 }finally{await browser.close();db.close();}

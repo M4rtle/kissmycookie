@@ -187,6 +187,18 @@ const validDate = value => {
 const validSchedule = body => typeof body?.name === 'string' && body.name.trim().length > 0 && body.name.trim().length <= 80 &&
   validDate(body.startDate) && validDate(body.endDate) && body.endDate >= body.startDate;
 const validRevision = value => Number.isSafeInteger(value) && value >= 0;
+// What visitors can still buy: counted stock minus open preorders, which are only
+// deducted from the count once an order is ready. Uncounted stock has no number.
+function publicStock(round) {
+  const reserved = new Map();
+  for (const order of JSON.parse(round.orders_json || '[]')) if (order.status==='active' && order.kind==='preorder')
+    for (const item of order.items) reserved.set(item.product,(reserved.get(item.product) || 0)+item.quantity);
+  const free = JSON.parse(round.stock_json).filter(item=>item.available)
+    .map(item=>({product:item.product,left:item.quantity===null?null:item.quantity-(reserved.get(item.product) || 0)}))
+    .filter(item=>item.left===null || item.left>0);
+  return {round:{id:round.id,name:round.name},products:free.map(item=>item.product),
+    remaining:Object.fromEntries(free.filter(item=>item.left!==null).map(item=>[item.product,item.left]))};
+}
 const roundState = (round,today) => round.status === 'closed' || round.status === 'stock' ? round.status :
   round.end_date && round.end_date < today ? 'ended' : round.status === 'baking' || (round.start_date && round.start_date <= today) ? 'baking' : 'planned';
 // Dates are inclusive calendar dates in Belgium, independent of the visitor's timezone.
@@ -419,13 +431,11 @@ export async function onRequest({request,env,waitUntil}) {
     if (path === '/api/wishlist/selection' && request.method === 'GET') {
       const rows = (await db.prepare('SELECT * FROM wishlist_rounds ORDER BY start_date,created_at,id').all()).results;
       const voting = await db.prepare(voteRoundQuery).bind(today,today).first();
-      const stockRounds = rows.filter(r=>r.status!=='closed').map(r=>({
-        round:{id:r.id,name:r.name},products:JSON.parse(r.stock_json).filter(item=>item.available && item.quantity !== 0).map(item=>item.product)
-      })).filter(r=>r.products.length);
+      const stockRounds = rows.filter(r=>r.status!=='closed').map(publicStock).filter(r=>r.products.length);
       const requested = url.searchParams.get('round');
       const chosen = requested ? rows.find(r=>r.id===requested && r.status!=='closed') : rows.find(r=>r.id === voting?.id) || rows.find(r=>stockRounds.some(s=>s.round.id===r.id));
       const round = chosen ? {id:chosen.id,name:chosen.name,start_date:chosen.start_date,end_date:chosen.end_date,status:chosen.status,state:roundState(chosen,today)} : null;
-      // Never expose internal stock quantities, revisions or visitor data publicly.
+      // Only the remaining number of available products is public, never orders, hidden counts, revisions or visitor data.
       return json({round,selection:await selectionFor(round?.id),stock:stockRounds});
     }
     if (path === '/api/wishlist/selection' && request.method === 'PUT') {

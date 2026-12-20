@@ -68,7 +68,10 @@
     image.src=id==='macaron:surprise'?'/assets/products/surprise.webp':id.startsWith('macaron:')?'/assets/products/'+id.split(':')[1]+'.webp':'/assets/sweets/'+(id==='sweet:salted-brownie-cookie'?'salted-brownie-cookie-product':id.split(':')[1])+'.webp';
     const text=document.createElement('div');text.textContent=name;wrapper.append(image,text);return {wrapper,text};
   }
+  // Counts every locked action, so a background refresh can tell it was overtaken.
+  let actions = 0, refreshing = false;
   function lock(value = busy) {
+    if(value && !busy)actions++;
     busy = value;
     const round = current();
     q('#refresh').disabled = busy || Boolean(dirtyMode);
@@ -243,6 +246,9 @@
     stockSnapshot=JSON.stringify(stockItems());
     q('#edit-round-name').value=round?.name || '';q('#edit-start').value=round?.start_date || '';q('#edit-end').value=round?.end_date || '';q('#edit-status').value=editingStatus(round);
   }
+  function accept(next,received) {
+    if(next.selected!==data?.selected){resetOrder();selectedLabels.clear();}next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;fillDrafts();render();snapshot=received;message('');
+  }
   async function load(round=selectedRound) {
     if(busy || dirtyMode)return;
     if(!data)message('Je werkruimte laden…');
@@ -250,9 +256,24 @@
     try {const first=!data,next=await api('admin'+(round?'?round='+encodeURIComponent(round):'')),received=JSON.stringify(next);updated=new Date();
       // An unchanged refresh keeps focus, scroll position and opened sections intact.
       if(received===snapshot){showUpdated();message('');return;}
-      if(next.selected!==data?.selected){resetOrder();selectedLabels.clear();}next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;fillDrafts();render();snapshot=received;message('');if(first && activeTab==='analytics')document.dispatchEvent(new Event('kmc:analytics-open'));}
+      accept(next,received);if(first && activeTab==='analytics')document.dispatchEvent(new Event('kmc:analytics-open'));}
     catch(error){message(error.message,'error');}
     finally{lock(false);}
+  }
+  // The periodic refresh never locks or greys out the page. Its answer is dropped
+  // when the user started editing, saving or loading something in the meantime.
+  async function refreshQuietly() {
+    if(busy || dirtyMode || refreshing)return;
+    if(!data){await load();return;}
+    refreshing=true;const started=actions,round=selectedRound,overtaken=()=>actions!==started || busy || dirtyMode || selectedRound!==round;
+    try{
+      const next=await api('admin'+(round?'?round='+encodeURIComponent(round):'')),received=JSON.stringify(next);
+      if(overtaken())return;
+      updated=new Date();
+      if(received===snapshot){showUpdated();return;}
+      accept(next,received);lock();
+    }catch(error){if(!overtaken())message(error.message,'error');}
+    finally{refreshing=false;}
   }
   async function save(path,body,success) {
     if(busy)return;lock(true);let saved=false;
@@ -642,8 +663,8 @@
   }
   window.addEventListener('beforeunload',event=>{if(dirtyMode){event.preventDefault();event.returnValue='';}});
   document.addEventListener('languagechange',render);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden && key)load();});
-  setInterval(()=>{if(!document.hidden && key)load();},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden && key)refreshQuietly();});
+  setInterval(()=>{if(!document.hidden && key)refreshQuietly();},60000);
   lock(false);
   if(/^[A-Za-z0-9_-]{43,128}$/.test(key || ''))load();else message('Open je persoonlijke toegangslink om deze module op dit toestel te activeren.');
 })();
