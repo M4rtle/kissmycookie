@@ -133,7 +133,7 @@
   copy.push(
     ["The 'Milka'","The 'Milka'","The 'Milka'"],
     ['Caramel, melkchocolade & speculooscrunch','Caramel, milk chocolate & speculoos crunch','Caramel, chocolat au lait & croquant de spéculoos'],
-    ['Caramel melkchocoladeganache met crunchy speculoospasta binnenin. Een zacht hart met een heerlijke crunch, tussen gemarmerde macaronschelpen.','Caramel milk chocolate ganache with crunchy speculoos spread inside. A soft heart with a delicious crunch, between marbled macaron shells.','Une ganache au chocolat au lait caramélisé avec un cœur de pâte de spéculoos crunchy. Un cœur fondant et délicieusement croquant entre deux coques marbrées.'],
+    ['Fluweelzachte caramel-melkchocoladeganache rond een hart van crunchy speculoospasta. Een romige verleiding met een heerlijke crunch, omhuld door twee gemarmerde macaronschelpen.','Velvety caramel milk chocolate ganache around a heart of crunchy speculoos spread. A creamy indulgence with a delicious crunch, between two marbled macaron shells.','Une ganache veloutée au chocolat au lait caramélisé autour d’un cœur de pâte de spéculoos crunchy. Une douceur fondante au croquant irrésistible, entre deux coques de macaron marbrées.'],
     ['Caramel melkchocoladeganache','Caramel milk chocolate ganache','Ganache au chocolat au lait caramélisé'],
     ['Crunchy speculoospasta','Crunchy speculoos spread','Pâte de spéculoos crunchy'],
     ['Speel de onthulling opnieuw','Replay the reveal','Revoir la révélation'],
