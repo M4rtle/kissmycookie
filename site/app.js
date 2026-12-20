@@ -81,6 +81,7 @@ $('#view-art').addEventListener('click',()=>photoMode('art'));
 $('#view-filling').addEventListener('click',()=>photoMode('filling'));
 
 document.addEventListener('languagechange',()=>{
+  $('[data-filter="all"] span').textContent=String(flavors.length).padStart(2,'0');
   flavors.forEach((source,index)=>{const f=I18n.localizeFlavor(source),card=grid.querySelector('[data-flavor="'+f.id+'"]');card.setAttribute('aria-label',t('Ontdek {name}',{name:f.name}));card.querySelector('img').alt=t('{name} macaron',{name:f.name});card.querySelector('h3').textContent=f.name;card.querySelector('.product-caption p').textContent=f.tag;const badge=card.querySelector('.product-badge');if(badge)badge.textContent=t('EEN FAVORIET');select.options[index].textContent=f.name;});
   ownPhotoExtraCaption.textContent=t('Vulling');fillingLabel.textContent=t('Zonder bovenste schelp');cutCaption.textContent=t('Dwarsdoorsnede');
   renderFlavorDetails(flavors.find(f=>f.id===select.value));photoMode(currentPhotoMode);sync();

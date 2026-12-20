@@ -20,7 +20,7 @@
     if(copyKey===renderedCopy)return;
     renderedCopy=copyKey;card.dataset.state=state;
     card.closest('.bake-round-wrap').hidden=!['upcoming','active','stock'].includes(state);
-    title.textContent=round?.name || t(state==='loading'?'Bakronde laden…':state==='unavailable'?'Bakrondegegevens even niet beschikbaar':'Zin in de volgende bakronde?');
+    title.textContent=round?.name ? t(round.name) : t(state==='loading'?'Bakronde laden…':state==='unavailable'?'Bakrondegegevens even niet beschikbaar':'Zin in de volgende bakronde?');
     description.textContent=t(state==='stock'?'Deze producten zijn gebakken en nog beschikbaar.':state==='ended'?'Ontdek de nieuwe datums en het aanbod via WhatsApp.':'Een week vol handgemaakte macarons & sweets.');
     status.textContent=t(state==='upcoming'?'We starten over':state==='active'?'De bakronde is bezig!':state==='stock'?'Nog voorraad beschikbaar':state==='loading'?'Even geduld':state==='unavailable'?'Probeer later opnieuw':'Blijf op de hoogte');
     buttonText.textContent=t(state==='stock'?'Vraag naar de voorraad':state==='upcoming'||state==='active'?'Ik doe mee':'Houd me op de hoogte');
@@ -31,12 +31,12 @@
     if(selection){
       selection.hidden=!['upcoming','active','stock'].includes(state);
       selection.querySelector('.bake-selection-status').textContent=t(state==='stock'?'De bakronde is beëindigd':data?.confirmed?'Selectie bepaald':'Selectie nog niet bepaald');
-      const link=selection.querySelector('a');link.hidden=false;link.removeAttribute('data-i18n');link.textContent=t(state==='stock'?'Bekijk de beschikbare producten →':data?.confirmed?'Bekijk de bakrondeselectie':'Stem via de wishlist →');
+      const link=selection.querySelector('a');link.hidden=false;link.removeAttribute('data-i18n');link.textContent=t(state==='stock'?'Bekijk de beschikbare producten':data?.confirmed?'Bekijk de bakrondeselectie':'Stem via de wishlist');
       link.href=data?.confirmed && state!=='stock' ? '#bakselectie' : '#collectie';
     }
     stockNote.hidden=!hasStock || state==='stock';stockNote.textContent=t('Er is ook nog voorraad uit een bakronde beschikbaar.');
     if(orderIntro){
-      const first=state==='upcoming'?t('De volgende bakronde: {dates}.',{dates:dates || round.name}):state==='active'?t('We zijn aan het bakken! Deze bakronde: {dates}.',{dates:dates || round.name}):state==='stock'?t('De bakronde is beëindigd. Er is nog voorraad beschikbaar.'):state==='unavailable'?t('Bakrondegegevens even niet beschikbaar'):state==='loading'?t('Bakronde laden…'):t('Er is momenteel geen bakronde aangekondigd of bezig.');
+      const first=state==='upcoming'?t('De volgende bakronde: {dates}.',{dates:dates || t(round.name)}):state==='active'?t('We zijn aan het bakken! Deze bakronde: {dates}.',{dates:dates || t(round.name)}):state==='stock'?t('De bakronde is beëindigd. Er is nog voorraad beschikbaar.'):state==='unavailable'?t('Bakrondegegevens even niet beschikbaar'):state==='loading'?t('Bakronde laden…'):t('Er is momenteel geen bakronde aangekondigd of bezig.');
       const second=t(data?.confirmed && ['upcoming','active'].includes(state)?'Geef je keuze en aantallen door via het voorbestelformulier. Praktische afspraken verlopen via WhatsApp.':hasStock?'Vraag via WhatsApp welke producten nog beschikbaar zijn.':'Het menu, de prijzen en hoe je bestelt? Dat delen we in onze WhatsApp-groep.');
       orderIntro.replaceChildren(document.createTextNode(first),document.createElement('br'),document.createTextNode(second));
     }

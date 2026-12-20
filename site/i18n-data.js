@@ -1,6 +1,7 @@
 /* Complete Dutch, English and French copy. Order: nl, en, fr. */
 window.KMCTranslations = {
   "copy": {
+    "brandLogoAlt": ["Het Kiss My Cookie-logo", "The Kiss My Cookie logo", "Le logo Kiss My Cookie"],
     "whatsappTitle": ["Schuif gezellig aan", "Join us", "Rejoignez-nous"],
     "whatsappScan": ["Scan de QR-code met je telefoon om onze WhatsApp-groep te openen. Gebruik de camera van je telefoon of de scanner in WhatsApp.", "Scan the QR code with your phone to open our WhatsApp group. Use your phone’s camera or the scanner in WhatsApp.", "Scannez le QR code avec votre téléphone pour ouvrir notre groupe WhatsApp. Utilisez l’appareil photo de votre téléphone ou le scanner de WhatsApp."],
     "whatsappQrAlt": ["QR-code voor onze WhatsApp-groep", "QR code for our WhatsApp group", "QR code de notre groupe WhatsApp"],
@@ -286,9 +287,9 @@ window.KMCTranslations = {
       "De notre atelier"
     ],
     "copy53": [
-      "Liever een beetje van alles? ↗",
-      "Fancy a little of everything? ↗",
-      "Envie d’un peu de tout ? ↗"
+      "Liever een beetje van alles?",
+      "Fancy a little of everything?",
+      "Envie d’un peu de tout ?"
     ],
     "copy54": [
       "Brownies",
@@ -301,9 +302,9 @@ window.KMCTranslations = {
       "Des petites bouchées aux grands carrés."
     ],
     "copy56": [
-      "Ontdek <span aria-hidden=\"true\">↗</span>",
-      "Explore <span aria-hidden=\"true\">↗</span>",
-      "Découvrir <span aria-hidden=\"true\">↗</span>"
+      "Ontdek",
+      "Explore",
+      "Découvrir"
     ],
     "copy57": [
       "Pecan",
@@ -867,6 +868,10 @@ window.KMCTranslations = {
     ]
   },
   "dynamic": {
+    "Cookies & sweets": ["Cookies & sweets", "Biscuits et douceurs"],
+    "Volgende bakronde": ["Next baking round", "Prochaine fournée"],
+    "Huidige bakronde": ["Current baking round", "Fournée en cours"],
+    "Deze bakronde": ["This baking round", "Cette fournée"],
 "dag": ["day", "jour"],
 "dagen": ["days", "jours"],
 "De volgende bakronde": ["The next baking round","La prochaine fournée"],

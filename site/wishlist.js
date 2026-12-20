@@ -6,10 +6,11 @@
   let round, visitor, loading = false, ready = false, stored = true;
   const status = document.createElement('p');
   status.className = 'wishlist-status'; status.setAttribute('role','status');
-  let statusTimer;
+  let statusTimer, statusSource = '';
+  const setStatus = source => {statusSource = source;status.textContent = source ? t(source) : '';};
   new MutationObserver(()=>{
     clearTimeout(statusTimer);
-    if (status.textContent) statusTimer = setTimeout(()=>{status.textContent = '';},5000);
+    if (status.textContent) statusTimer = setTimeout(()=>{setStatus('');},5000);
   }).observe(status,{childList:true});
   const intro = document.createElement('aside'); intro.className = 'wishlist-intro sr-only';
   const heading = document.createElement('h3'), note = document.createElement('p'), summary = document.createElement('p');
@@ -49,7 +50,7 @@
       if (!dates) {dates=document.createElement('p');dates.className='shared-round-dates';selectionSection.querySelector('.section-heading').after(dates);}
       const round=data?.round;
       const format=value=>new Intl.DateTimeFormat(I18n.language,{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date(value+'T12:00:00Z'));
-      dates.textContent=round ? round.name+(round.start_date && round.end_date ? ' · '+format(round.start_date)+' – '+format(round.end_date) : '') : '';
+      dates.textContent=round ? t(round.name)+(round.start_date && round.end_date ? ' · '+format(round.start_date)+' – '+format(round.end_date) : '') : '';
     }
     const grid = selectionSection.querySelector('.product-grid');
     grid.replaceChildren();
@@ -84,6 +85,7 @@
   }
   function render() {
     renderSelection();
+    status.textContent = statusSource ? t(statusSource) : '';
     heading.textContent = t('Wat bakken we de volgende keer?');
     note.textContent = t('Tik op het hartje bij je favorieten. Je geeft je voorkeur door, geen bestelling.');
     const chosen = [...selected].map(id=>t(names.get(id) || id));
@@ -137,8 +139,8 @@
       if (!response.ok) throw new Error('unavailable');
       const data = await response.json(); round = data.round;
       selected.clear(); data.selected.forEach(id=>selected.add(id)); ready = Boolean(round);
-      status.textContent = stored ? '' : t('Je browser bewaart je keuzes niet na het sluiten.');
-    } catch { ready = false; status.textContent = t('De wishlist is even niet beschikbaar. Probeer later opnieuw.'); }
+      setStatus(stored ? '' : 'Je browser bewaart je keuzes niet na het sluiten.');
+    } catch { ready = false; setStatus('De wishlist is even niet beschikbaar. Probeer later opnieuw.'); }
     finally { loading = false; render(); }
   }
   async function toggle(id) {
@@ -150,12 +152,12 @@
       const next = !selected.has(id);
       const response = await fetch('/api/wishlist',{method:'PUT',headers:{'Content-Type':'application/json','X-Visitor-Id':visitor},body:JSON.stringify({round:round.id,product:id,selected:next})});
       if (response.status === 409) {
-        await load(); status.textContent = t('Er is een nieuwe bakronde gestart. Kies opnieuw je favorieten.'); return;
+        await load(); setStatus('Er is een nieuwe bakronde gestart. Kies opnieuw je favorieten.'); return;
       }
       if (!response.ok) throw new Error('unavailable');
       if (next) selected.add(id); else selected.delete(id);
-      status.textContent = t(next ? 'Je voorkeur is doorgegeven. Dank je!' : 'Je voorkeur is verwijderd.');
-    } catch { status.textContent = t('Opslaan is niet gelukt. Probeer opnieuw.'); }
+      setStatus(next ? 'Je voorkeur is doorgegeven. Dank je!' : 'Je voorkeur is verwijderd.');
+    } catch { setStatus('Opslaan is niet gelukt. Probeer opnieuw.'); }
     finally { loading = false; render(); }
   }
   function addButton(container,id) {

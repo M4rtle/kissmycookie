@@ -1,10 +1,10 @@
 // Loaded before i18n.js on both the public website and the private dashboard.
 (() => {
-  window.KMCTranslations.copy.bakeVote = ['Stem via de wishlist →','Vote via the wishlist →','Votez via la wishlist →'];
+  window.KMCTranslations.copy.bakeVote = ['Stem via de wishlist','Vote via the wishlist','Votez via la wishlist'];
   const copy = [
     ['Selectie nog niet bepaald','Selection not decided yet','Sélection pas encore définie'],
     ['Selectie bepaald','Selection confirmed','Sélection définie'],
-    ['Stem via de wishlist →','Vote via the wishlist →','Votez via la wishlist →'],
+    ['Stem via de wishlist','Vote via the wishlist','Votez via la wishlist'],
     ['Wat bakken we de volgende keer?','What shall we bake next?','Que préparerons-nous la prochaine fois ?'],
     ['Tik op het hartje bij je favorieten. Je geeft je voorkeur door, geen bestelling.','Tap the heart on your favourites. This expresses interest, not an order.','Touchez le cœur de vos favoris. Vous exprimez une préférence, pas une commande.'],
     ['Jouw wishlist','Your wishlist','Votre liste de souhaits'],
@@ -57,7 +57,7 @@
     wishSelectionSaved:['De selectie is gepubliceerd op de website.','The selection has been published on the website.','La sélection a été publiée sur le site.'],
     wishSelectionConflict:['De bakronde of selectie is intussen gewijzigd. Annuleer je wijzigingen en probeer opnieuw.','The baking round or selection has changed. Discard your changes and try again.','La fournée ou la sélection a changé. Annulez vos modifications et réessayez.'],
     wishSelectionUnavailable:['Selectie momenteel niet beschikbaar','Selection currently unavailable','Sélection actuellement indisponible'],
-    wishSelectionView:['Bekijk de bakrondeselectie →','View the baking selection →','Voir la sélection de la fournée →']
+    wishSelectionView:['Bekijk de bakrondeselectie','View the baking selection','Voir la sélection de la fournée']
   };
   Object.assign(window.KMCTranslations.copy,selectionCopy);
   const managementCopy = {
@@ -101,7 +101,7 @@
     roundRetry:['Probeer later opnieuw','Please try again later','Réessayez plus tard'],
     roundStockAction:['Vraag naar de voorraad','Ask about available stock','Demander le stock disponible'],
     roundEnded:['De bakronde is beëindigd','The baking round has ended','La fournée est terminée'],
-    roundStockView:['Bekijk de beschikbare producten →','View available products →','Voir les produits disponibles →'],
+    roundStockView:['Bekijk de beschikbare producten','View available products','Voir les produits disponibles'],
     roundOtherStock:['Er is ook nog voorraad uit een bakronde beschikbaar.','Stock from a baking round is also still available.','Il reste également du stock d’une fournée.'],
     roundStockOrder:['De bakronde is beëindigd. Er is nog voorraad beschikbaar.','The baking round has ended. Stock is still available.','La fournée est terminée. Il reste du stock disponible.'],
     roundStockContact:['Vraag via WhatsApp welke producten nog beschikbaar zijn.','Ask on WhatsApp which products are still available.','Demandez sur WhatsApp quels produits sont encore disponibles.']
