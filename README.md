@@ -248,8 +248,10 @@ klantnaam, ordernummer en totaalprijs, en een CSV-download voor een P-touch Edit
 sjabloon (kolommen Ordernummer, Klantnaam, Totaal EUR, Artikelen). CSV bevat gegevens,
 geen opmaak. Bewaar downloads en afdrukken zorgvuldig: ze bevatten klantgegevens.
 
-Labels openen in een apart venster, met 62 mm breedte en een lengte op basis van
-de inhoud. Gebruik op Windows de QL-700 via USB, de juiste Brother-driver en
+Labels openen in een apart venster, met 62 mm breedte en per label een lengte op
+basis van de inhoud, ook bij meerdere labels in één afdrukopdracht. De inhoud begint
+bovenaan met 4 mm rand; korte labels hebben geen vaste minimumhoogte van 63 mm.
+Gebruik op Windows de QL-700 via USB, de juiste Brother-driver en
 doorlopende 62 mm-rol, schaal 100%, geen browserkoppen/-voeten en automatisch
 afsnijden in de driver. Via het afdrukvenster kan ook een PDF worden opgeslagen.
 Een echte proefafdruk is nodig om de papierinstellingen en het snijden te bevestigen.

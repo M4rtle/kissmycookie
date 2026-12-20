@@ -34,12 +34,21 @@
       else {const ul=append('ul','');for(const item of items){const li=document.createElement('li');li.textContent=item.quantity+' × '+item.name;ul.append(li);}}
       fitters.push(fitCustomer);
     }
+    const pageSizes=document.createElement('style');document.head.append(pageSizes);
     const sizePage=()=>{
       fitters.forEach(fit=>fit());
-      // Keep the feed length greater than the roll width to prevent automatic landscape printing.
-      const length=Math.max(63,Math.ceil(Math.max(...[...container.querySelectorAll('.label')].map(label=>label.getBoundingClientRect().height))*25.4/96*10)/10);
-      document.styleSheets[0].cssRules[0].style.setProperty('size','62mm '+length+'mm');
-      document.documentElement.style.setProperty('--label-length',length+'mm');
+      const hosts=[...container.querySelectorAll('.label')];
+      // Measure natural content again, including when beforeprint runs a second time.
+      hosts.forEach(host=>host.style.height='auto');
+      pageSizes.textContent=hosts.map((host,index)=>{
+        // Round up with one pixel of tolerance to avoid an extra page from print rounding.
+        const length=Math.ceil((host.getBoundingClientRect().height+1)*25.4/96*10)/10;
+        const page='order-label-'+index;
+        host.style.page=page;
+        host.style.setProperty('--label-length',length+'mm');
+        return '@page '+page+'{size:62mm '+length+'mm;margin:0}';
+      }).join('\n');
+      hosts.forEach(host=>host.style.removeProperty('height'));
     };
     const imagesReady=Promise.all([...container.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
     imagesReady.then(sizePage);

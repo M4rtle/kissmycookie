@@ -5,6 +5,7 @@ import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
 import {localDatabase,handler} from './d1-local.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
+const pageSizes=pdf=>[...pdf.toString('latin1').matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)].map(match=>({width:Number(match[1]),height:Number(match[2])}));
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const db=localDatabase(),onRequest=await handler(),key='a'.repeat(43),errors=[];
 await db.prepare("UPDATE wishlist_rounds SET start_date='2099-01-01',end_date='2099-01-07' WHERE id='first-round'").run();
@@ -52,6 +53,8 @@ try{
   assert.equal((await db.prepare("SELECT orders_json FROM wishlist_rounds WHERE id='first-round'").first()).orders_json.includes('customerLabelPrintedAt'),false);
   const pdf=await popup.pdf({preferCSSPageSize:true,path:'research/batch-customer-labels.pdf'});
   assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,3,'exactly one PDF page per label, no trailing blank page');
+  assert.equal(pageSizes(pdf).length,3);
+  assert.ok(pageSizes(pdf).every(size=>Math.abs(size.width-62*72/25.4)<1 && size.height<63*72/25.4),'short labels use the 62 mm roll width without a 63 mm minimum length');
   await popup.evaluate(()=>{window.print=()=>{window.printCalls=(window.printCalls || 0)+1;};});
   await popup.locator('#print').click();
   assert.equal(await popup.evaluate(()=>window.printCalls),1);
@@ -83,6 +86,18 @@ try{
   const longPdf=await popup.pdf({preferCSSPageSize:true,path:'research/batch-long-labels.pdf'});
   assert.equal((longPdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,2,'long label fits on one page without splitting or blank pages');
   assert.equal(await popup.locator('.label li').count(),17);
+  const sizes=pageSizes(longPdf);
+  assert.equal(sizes.length,2);
+  assert.ok(sizes.every(size=>Math.abs(size.width-62*72/25.4)<1),'each page keeps the roll width even when its length is shorter than its width');
+  assert.ok(Math.max(...sizes.map(size=>size.height))>Math.min(...sizes.map(size=>size.height))+50,'a short label in the same print job keeps its own shorter page length');
+  await popup.emulateMedia({media:'print'});
+  const margins=await popup.locator('.label').evaluateAll(labels=>labels.map(label=>{
+    const bounds=label.getBoundingClientRect(),header=label.querySelector('header').getBoundingClientRect(),last=label.querySelector('li:last-child').getBoundingClientRect();
+    return {top:header.top-bounds.top,bottom:bounds.bottom-last.bottom};
+  }));
+  assert.ok(margins.every(margin=>Math.abs(margin.top-4*96/25.4)<1 && margin.bottom>=4*96/25.4-1 && margin.bottom<4*96/25.4+3),'print content has only the intended 4 mm top and bottom padding');
+  const repeatedPdf=await popup.pdf({preferCSSPageSize:true});
+  assert.deepEqual(pageSizes(repeatedPdf),sizes,'reopening print does not grow the label lengths');
   await popup.close();
   assert.deepEqual(errors,[]);
   console.log('Batch selection, search scope, cancelled exclusions, one print call, 3 PDF pages, explicit confirmation, persisted status, reprint, NL/EN/FR and mobile verified.');
