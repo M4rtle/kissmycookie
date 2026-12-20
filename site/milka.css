@@ -3,7 +3,7 @@
 .milka-header .brand-lockup img{width:53px;height:58px}.milka-header .brand-lockup>span{font-size:25px}
 .milka-main{max-width:760px;margin:auto;padding:46px 24px 50px;text-align:center}
 .milka-main .eyebrow{margin-bottom:16px}.milka-main h1{font-size:clamp(39px,5.5vw,65px)}
-.milka-stage{position:relative;max-width:570px;margin:56px auto 0;aspect-ratio:1.5;isolation:isolate}
+.milka-stage{position:relative;max-width:570px;margin:36px auto 0;aspect-ratio:1.5;isolation:isolate;border-radius:18px;background:radial-gradient(ellipse at 50% 80%,#ffffff80,#e9edfa25);border:1px solid #ffffff80;overflow:hidden}
 .milka-stage>img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 16px #47314f18)}
 #milka-replay,.milka-share button{background:none;border:0;border-bottom:1px solid #b5c3e8;padding:4px 0;color:var(--blue);font-size:11px}
 #milka-replay{margin:2px auto 18px}.milka-main h2{font-size:clamp(42px,5vw,58px);margin:12px 0 18px}

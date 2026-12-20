@@ -277,8 +277,8 @@ body.has-welcome{overflow:hidden}
 @media(min-width:851px) and (max-width:1119px){.hero-showcase{top:23%}}
 
 /* A photographic patisserie cloche with a restrained vertical studio lift. */
-.milka-cloche{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;transform-origin:50% 80%;will-change:transform,opacity}
+.milka-cloche{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .milka-cloche .milka-cloche-photo{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 12px #292d3b1a);transform:none;transition:none}
-.canvas-wrap:has(.milka-cloche:not([hidden])){overflow:visible}
+.milka-cloche-photo{will-change:transform}
 .milka-replay{display:block;margin:12px 0 0 auto;padding:5px 0;background:none;border:0;border-bottom:1px solid currentColor;font-size:10px;color:var(--blue)}
 @media(prefers-reduced-motion:reduce){.milka-cloche{display:none}}

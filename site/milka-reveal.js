@@ -5,7 +5,7 @@
     const state=states.get(lid);
     if(state){
       states.delete(lid);state.animations.forEach(animation=>animation.cancel());
-      state.product.style.opacity=state.opacity;
+      state.product.style.clipPath=state.clipPath;
     }
     active.delete(lid);lid.hidden=true;
   }
@@ -18,23 +18,30 @@
     cancel(lid);
     if(motion.matches||!product)return;
     const dome=lid.querySelector('img');
-    const state={product,opacity:product.style.opacity,animations:[]};states.set(lid,state);active.add(lid);
-    product.style.opacity='0';lid.hidden=false;
+    const state={product,clipPath:product.style.clipPath,animations:[]};states.set(lid,state);active.add(lid);
+    product.style.clipPath='inset(100% 0 0)';lid.hidden=false;
     try {await Promise.all([dome.decode(),product.decode()]);}
     catch {if(states.get(lid)===state)cancel(lid);return;}
     if(states.get(lid)!==state)return;
-    const timing={duration:2300,easing:'linear',fill:'both'};
+    // Keep the product stationary and opaque. Its occlusion edge travels with
+    // the photographed rim, so it is physically uncovered as the lid leaves.
+    const domeBox=dome.getBoundingClientRect(),productBox=product.getBoundingClientRect();
+    const photoHeight=Math.min(domeBox.width/dome.naturalWidth,domeBox.height/dome.naturalHeight)*dome.naturalHeight;
+    const rim=domeBox.top+(domeBox.height-photoHeight)/2+photoHeight*.935+domeBox.height*.08;
+    const start=(rim-productBox.top)/productBox.height*100;
+    const end=start-domeBox.height/productBox.height*116;
+    const timing={duration:2700,easing:'linear',fill:'both'};
+    const hold={offset:.16,easing:'cubic-bezier(.45,0,.2,1)'};
     state.animations=[
-      lid.animate([
-        {transform:'translate3d(0,0,0)',opacity:1,offset:0},
-        {transform:'translate3d(0,0,0)',opacity:1,offset:.17,easing:'cubic-bezier(.4,0,.2,1)'},
-        {transform:'translate3d(0,-11%,0)',opacity:1,offset:.42,easing:'cubic-bezier(.3,0,.2,1)'},
-        {transform:'translate3d(0,-25%,0)',opacity:0,offset:.76},
-        {transform:'translate3d(0,-28%,0)',opacity:0,offset:1}
+      dome.animate([
+        {transform:'translate3d(0,8%,0)',offset:0},
+        {transform:'translate3d(0,8%,0)',...hold},
+        {transform:'translate3d(0,-108%,0)',offset:1}
       ],timing),
       product.animate([
-        {opacity:0,offset:0},{opacity:0,offset:.48,easing:'cubic-bezier(.2,0,.2,1)'},
-        {opacity:1,offset:.82},{opacity:1,offset:1}
+        {clipPath:`inset(${start}% 0 0)`,offset:0},
+        {clipPath:`inset(${start}% 0 0)`,...hold},
+        {clipPath:`inset(${end}% 0 0)`,offset:1}
       ],timing)
     ];
     Promise.all(state.animations.map(animation=>animation.finished)).then(()=>{if(states.get(lid)===state)cancel(lid);}).catch(()=>{});

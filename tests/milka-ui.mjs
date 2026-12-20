@@ -78,20 +78,27 @@ try {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.locator('#milka-replay').click();
   assert(await page.locator('#milka-lid').isVisible());
-  await page.waitForFunction(()=>document.querySelector('#milka-lid').getAnimations().length>0);
+  await page.waitForFunction(()=>document.querySelector('#milka-lid').getAnimations({subtree:true}).length>0);
   assert(await page.locator('#milka-lid img').evaluate(image=>image.complete&&image.naturalWidth>0));
-  if(process.env.MILKA_SCREENSHOTS){
-    for(const frame of [0,900,1500,2100]){
-      await page.evaluate(time=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations()){animation.pause();animation.currentTime=time;}},frame);
-      await page.screenshot({path:'research/milka-studio-'+frame+'.png'});
+  {
+    const resting=await page.locator('#milka-photo').boundingBox();
+    let firstLidTop;
+    for(const frame of [0,900,1500,2400]){
+      await page.evaluate(time=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations({subtree:true})){animation.pause();animation.currentTime=time;}},frame);
+      assert.equal(await page.locator('#milka-photo').evaluate(image=>getComputedStyle(image).opacity),'1','The macaron must stay opaque throughout the lift');
+      assert.equal(await page.locator('#milka-lid img').evaluate(image=>getComputedStyle(image).opacity),'1','The cloche must stay opaque throughout the lift');
+      assert.deepEqual(await page.locator('#milka-photo').boundingBox(),resting,'The product must stay in the same position');
+      const top=(await page.locator('#milka-lid img').boundingBox()).y;
+      if(frame===0)firstLidTop=top;else assert(top<firstLidTop,'The cloche must really move up');
+      if(process.env.MILKA_SCREENSHOTS)await page.screenshot({path:'research/milka-physical-'+frame+'.png'});
     }
-    await page.evaluate(()=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations())animation.play();});
+    await page.evaluate(()=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations({subtree:true}))animation.play();});
   }
   await page.locator('#milka-lid').waitFor({state:'hidden'});
   if(process.env.MILKA_SCREENSHOTS){
     await page.setViewportSize({width:390,height:900});await page.locator('#milka-replay').click();
-    await page.waitForFunction(()=>document.querySelector('#milka-lid').getAnimations().length>0);
-    await page.evaluate(()=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations()){animation.pause();animation.currentTime=900;}});
+    await page.waitForFunction(()=>document.querySelector('#milka-lid').getAnimations({subtree:true}).length>0);
+    await page.evaluate(()=>{for(const element of [document.querySelector('#milka-lid'),document.querySelector('#milka-photo')])for(const animation of element.getAnimations({subtree:true})){animation.pause();animation.currentTime=900;}});
     await page.screenshot({path:'research/milka-studio-mobile.png',fullPage:true});
   }
   await page.locator('#milka-replay').click();
