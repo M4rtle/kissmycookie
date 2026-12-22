@@ -195,3 +195,20 @@ test('batch print status is private, atomic, versioned and does not change stock
   assert.equal((await call('orders','POST',latest)).status,409,'cancelled labels cannot be marked');
   assert.equal((await admin()).stock.items[0].quantity,10);db.close();
 });
+
+test('pending reservations protect stock until processing and cancellation releases them',async()=>{
+  const {db,call,admin,body}=await fixture();
+  const save=async payload=>(await call('orders','PUT',payload)).status;
+  assert.equal(await save({...body,kind:'preorder'}),200);
+  assert.equal((await admin()).stock.items[0].quantity,10);
+  assert.equal(await save({...body,id:crypto.randomUUID(),revision:1,items:[{...body.items[0],quantity:7}]}),400);
+  assert.equal(await save({...body,id:crypto.randomUUID(),revision:1,items:[{...body.items[0],quantity:6}]}),200);
+  assert.equal((await admin()).stock.items[0].quantity,4);
+  assert.equal(await save({...body,action:'complete',revision:2}),200);
+  assert.equal((await admin()).stock.items[0].quantity,0);
+  assert.equal(await save({...body,action:'complete',revision:2}),200);
+  assert.equal((await admin()).stock.items[0].quantity,0);
+  assert.equal(await save({...body,action:'cancel',revision:3}),200);
+  assert.equal((await admin()).stock.items[0].quantity,4);
+  db.close();
+});

@@ -1,5 +1,8 @@
 (() => {
   const rows=[
+  ['Gereserveerd','Reserved','Réservé'],
+  ['Vrij beschikbaar','Available to order','Disponible à commander'],
+
   ['Meer','More','Plus'],
   ['Productie','Production','Production'],
   ['Recepten en planning','Recipes and planning','Recettes et planning'],

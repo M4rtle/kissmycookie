@@ -131,6 +131,10 @@
     if(!dirtyMode)load(event.data.round || undefined);
   });
   function stockItems() { return [...stockDraft.values()]; }
+  function reservedQuantity(product,excludeId){
+    return (data.orders || []).filter(o=>o.status==='active' && o.kind==='preorder' && o.id!==excludeId)
+      .reduce((sum,o)=>sum+o.items.filter(i=>i.product===product).reduce((n,i)=>n+i.quantity,0),0);
+  }
   function stockSummary() {
     const items = stockItems(), known = items.reduce((sum,item)=>sum+(item.quantity || 0),0);
     const unknown = items.filter(item=>item.available && item.quantity === null).length;
@@ -226,9 +230,12 @@
       const quantityLabel = document.createElement('label'), quantityCaption = document.createElement('span'), quantity = document.createElement('input');
       quantityCaption.textContent=t('Aantal (optioneel)'); quantity.type='number'; quantity.min='0'; quantity.max='100000'; quantity.step='1'; quantity.inputMode='numeric'; quantity.value=item.quantity ?? '';
       quantity.setAttribute('aria-label',t('Aantal (optioneel)')+': '+t(name)+' ('+kind.textContent+')'); quantityLabel.append(quantityCaption,quantity);
+      const reservation=document.createElement('small');quantityLabel.append(reservation);
+      function reservationNote(){reservation.textContent=t('Gereserveerd')+': '+reservedQuantity(id)+' · '+t('Vrij beschikbaar')+': '+(item.quantity===null?'?':Math.max(0,item.quantity-reservedQuantity(id)));}
+      reservationNote();
       available.addEventListener('change',()=>{item.available=available.checked;if(item.available && item.quantity===0)item.quantity=null;quantity.value=item.quantity ?? '';changed();});
       quantity.addEventListener('input',()=>{item.quantity=quantity.value==='' ? null : quantity.valueAsNumber;if(item.quantity===0)item.available=false;available.checked=item.available;changed();});
-      function changed(){dirtyMode=JSON.stringify(stockItems())!==stockSnapshot?'stock':null;row.dataset.available=String(item.available);stockSummary();applyFilters();lock();}
+      function changed(){reservationNote();dirtyMode=JSON.stringify(stockItems())!==stockSnapshot?'stock':null;row.dataset.available=String(item.available);stockSummary();applyFilters();lock();}
       row.append(label,availableLabel,quantityLabel);q('#stock-results').append(row);
     }
     if (!stockDraft.size) {const note=document.createElement('p');note.textContent=t('Publiceer eerst de productselectie om voorraad in te voeren.');q('#stock-results').append(note);}
@@ -371,12 +378,12 @@
       const previous=old?.kind!=='preorder' ? (old?.items.find(i=>i.product===stock.product)?.quantity || 0) : 0;
       if(!preorder && !stock.available && !old?.items.some(i=>i.product===id) && !orderItems.some(i=>i.product===id && i.quantity>0))continue;
       const row=document.createElement('div');row.className='admin-stock-row';row.dataset.product=id;row.dataset.extra=String(rank(id)===2);
-      const name=document.createElement('div'),stockNote=document.createElement('small');name.textContent=productName(stock.product);stockNote.textContent=t('Voorraad')+': '+(stock.quantity ?? '?');name.append(stockNote);
+      const name=document.createElement('div'),stockNote=document.createElement('small');name.textContent=productName(stock.product);stockNote.textContent=t('Vrij beschikbaar')+': '+(stock.quantity===null?'?':Math.max(0,stock.quantity-reservedQuantity(id,old?.id)));name.append(stockNote);
       const item=orderItems.find(i=>i.product===stock.product) || {product:stock.product,quantity:0,unitCents:data.unitPrices?.[stock.product] ?? 0};
       if(!orderItems.includes(item))orderItems.push(item);
       const qtyLabel=document.createElement('label'),priceLabel=document.createElement('label');
       const qty=document.createElement('input'),price=document.createElement('input');
-      qty.type='number';qty.min='0';qty.max=String(preorder?100000:(stock.quantity || 0)+previous);qty.step='1';qty.value=item.quantity;
+      qty.type='number';qty.min='0';qty.max=String(preorder?100000:Math.max(0,(stock.quantity || 0)+previous-reservedQuantity(id,old?.id)));qty.step='1';qty.value=item.quantity;
       price.type='number';price.min='0';price.max='10000';price.step='0.01';price.value=(item.unitCents/100).toFixed(2);
       qty.inputMode='numeric';price.inputMode='decimal';
       qty.setAttribute('aria-label',t('Aantal')+': '+productName(stock.product));price.setAttribute('aria-label',t('Stukprijs (€)')+': '+productName(stock.product));

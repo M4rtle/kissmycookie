@@ -532,10 +532,13 @@ export async function onRequest({request,env,waitUntil}) {
         if(s.quantity===0) s.available=true;
         s.quantity+=item.quantity;
       }
+      const reserved=new Map();
+      for(const order of orders) if(order.id!==old?.id && order.status==='active' && order.kind==='preorder')
+        for(const item of order.items)reserved.set(item.product,(reserved.get(item.product) || 0)+item.quantity);
       if(body.action==='complete' || body.action==='save' && kind==='stock') for(const item of body.action==='complete'?old.items:body.items) {
         const s=stock.find(s=>s.product===item.product);
         if(!s || s.quantity===null) return json({error:'unknown_stock'},400);
-        if(!s.available || s.quantity<item.quantity) return json({error:'insufficient_stock'},400);
+        if(!s.available || s.quantity-(reserved.get(item.product) || 0)<item.quantity) return json({error:'insufficient_stock'},400);
         s.quantity-=item.quantity; if(s.quantity===0)s.available=false;
       }
       const now=new Date().toISOString();
