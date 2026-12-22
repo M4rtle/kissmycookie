@@ -61,7 +61,11 @@ try{
       for(const show of [line,tile]){assert.equal(await show('macaron-speculaas').textContent(),'Laatste 7 stuks');assert.ok(await show('macaron-speculaas').evaluate(node=>node.classList.contains('last-pieces')));}
       // During a stock sale the cards stay clean and the announcement still mentions the stock.
       await db.prepare("UPDATE wishlist_rounds SET status='stock' WHERE id='first-round'").run();await page.reload();
-      await page.locator('#bake-round[data-state=stock]').waitFor();assert.equal(await page.locator('#collectie').getByText(/voorraad|laatste stuk/i).count(),0);
+      await page.locator('#bake-round[data-state=stock]').waitFor();
+      assert.equal(await page.locator('#public-preorder fieldset').isEnabled(),true);
+      assert.equal(await page.locator('input[data-product="macaron:citroen"]').isDisabled(),true);
+      assert.equal(await page.locator('#preorder-stock-macaron-citroen').textContent(),'Sold Out');
+      assert.equal(await page.locator('#selection-stock-macaron-citroen').textContent(),'Sold Out');assert.equal(await page.locator('#collectie').getByText(/voorraad|laatste stuk/i).count(),0);
       assert.equal(await page.locator('.bake-round-selection a:visible').count(),0);await page.locator('#bake-round').getByText('Er is nog voorraad beschikbaar').waitFor();
     }
     await context.close();

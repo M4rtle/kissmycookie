@@ -31,7 +31,8 @@
   let selectionKey = '', selectionAnchorOpened = false;
   function renderSelection() {
     const data = window.KMCBakeSelection;
-    const ids = data?.available && ['planned','baking'].includes(data.round?.state) ? data.products : [];
+    const stockSale=['stock','ended'].includes(data?.round?.state);
+    const ids = data?.available ? (stockSale ? [...new Set([...data.products,...(data.stock?.find(item=>item.round.id===data.round.id)?.products || [])])] : ['planned','baking'].includes(data.round?.state) ? data.products : []) : [];
     const sharedUnavailable = Boolean(new URLSearchParams(location.search).get('bakronde')) && data?.available && !ids?.length;
     selectionSection.hidden = !compact && !ids?.length && !sharedUnavailable;
     const key = JSON.stringify([ids,sharedUnavailable,data?.available,data?.round,I18n.language]);
@@ -39,8 +40,8 @@
     selectionKey = key;
     selectionSection.querySelector('.preorder-link').textContent=t('Voorbestelling doorgeven');
     selectionSection.querySelector('.eyebrow').textContent = t('DEZE BAKRONDE');
-    selectionSection.querySelector('h1,h2').textContent = t(sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : 'Dit gaan we bakken.');
-    selectionSection.querySelector('.bake-selection-intro').textContent = t(sharedUnavailable ? 'Bekijk het huidige aanbod op onze website of vraag ons meer info via WhatsApp.' : 'De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
+    selectionSection.querySelector('h1,h2').textContent = t(sharedUnavailable ? 'Deze selectie is niet meer beschikbaar.' : stockSale ? 'Nog voorraad beschikbaar' : 'Dit gaan we bakken.');
+    selectionSection.querySelector('.bake-selection-intro').textContent = t(sharedUnavailable ? 'Bekijk het huidige aanbod op onze website of vraag ons meer info via WhatsApp.' : stockSale ? 'De bakronde is beëindigd. Er is nog voorraad beschikbaar.' : 'De selectie is bepaald. Ontdek de macarons en sweets van deze bakronde.');
     if (compact) {
       const title=selectionSection.querySelector('h2');
       if (title) title.outerHTML='<h1 id="bake-selection-title"></h1>';
@@ -89,7 +90,7 @@
     renderSelection();
     // Updated in place: the baking selection shows stock, the general collection does not.
     const selectionData = window.KMCBakeSelection, roundStock = selectionData?.stock?.find(item=>item.round.id === selectionData.round?.id);
-    for (const node of selectionSection.querySelectorAll('[data-stock]')) window.KMCShowStock(node,roundStock,node.dataset.stock);
+    for (const node of selectionSection.querySelectorAll('[data-stock]')) window.KMCShowStock(node,roundStock,node.dataset.stock,['stock','ended'].includes(selectionData?.round?.state));
     status.textContent = statusSource ? t(statusSource) : '';
     heading.textContent = t('Wat bakken we de volgende keer?');
     note.textContent = t('Tik op het hartje bij je favorieten. Je geeft je voorkeur door, geen bestelling.');

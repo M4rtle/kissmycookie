@@ -36,14 +36,15 @@
       }catch(error){console.warn('Voorbestelling: prijsinschatting niet beschikbaar.',error.message);if(version===estimateVersion)estimate.textContent=t('Prijsinschatting even niet beschikbaar. Controleer je aantallen of vraag ons via WhatsApp.');}
     },250);
   }
-  function available(){const d=selection;return d?.available && ['planned','baking'].includes(d.round?.state) && d.products?.length ? d : null;}
+  function available(){const d=selection;return d?.available && ['planned','baking','stock','ended'].includes(d.round?.state) && d.products?.length ? d : null;}
   async function refresh(){
     if(refreshing)return;refreshing=true;
     try{
       const requested=new URLSearchParams(location.search).get('bakronde');
       const r=await fetch('/api/wishlist/selection'+(requested?'?round='+encodeURIComponent(requested):''),{cache:'no-store'});
       if(!r.ok)throw new Error();const d=await r.json();
-      selection={available:true,round:d.round,products:d.selection.products,selectionRevision:d.selection.revision,stock:(d.stock || []).find(item=>item.round.id===d.round?.id)};
+      const stock=(d.stock || []).find(item=>item.round.id===d.round?.id);
+      selection={available:true,round:d.round,products:['stock','ended'].includes(d.round?.state)?(stock?.products || []):d.selection.products,selectionRevision:d.selection.revision,stock,displayProducts:[...new Set([...d.selection.products,...(stock?.products || [])])]};
     }catch{selection=null;}
     finally{refreshing=false;render();}
   }
@@ -82,11 +83,11 @@
     availability.hidden=!!data;
     availability.textContent=data?'':t('Voorbestellen kan zodra de bakselectie gepubliceerd is. Bekijk het aanbod en de praktische afspraken via WhatsApp.');
     for(const link of document.querySelectorAll('.preorder-link'))link.hidden=!data;
-    const next=JSON.stringify([data?.round.id,data?.products,I18n.language,boxes.length,active]);
+    const next=JSON.stringify([data?.round.id,data?.products,selection?.displayProducts,selection?.round?.state,I18n.language,boxes.length,active]);
     if(signature!==next){
       signature=next;lines.replaceChildren();renderBoxes();
       const box=boxes[active];
-      const ids=new Set([...(data?.products || []),...[...box.quantities].filter(([,n])=>n>0).map(([id])=>id)]);
+      const ids=new Set([...(data?.products || []),...(['stock','ended'].includes(selection?.round?.state)?selection.displayProducts:[]),...[...box.quantities].filter(([,n])=>n>0).map(([id])=>id)]);
       for(const product of ids){
         const label=document.createElement('label');label.className='preorder-line';
         const [type,slug]=product.split(':');
@@ -94,9 +95,9 @@
         const thumbnail=document.createElement('span');thumbnail.className='preorder-thumbnail';
         if(source){const image=source.cloneNode();image.removeAttribute('data-i18n-alt');image.alt='';image.width=64;image.height=64;image.loading='lazy';thumbnail.append(image);}
         const name=document.createElement('span');name.textContent=t(names.get(product) || product)+' · '+t(product.startsWith('macaron:')?'Macaron':'Cookies & sweets');
-        if(!data?.products.includes(product))name.textContent+=' · '+t('Niet meer in het aanbod: zet het aantal op 0.');
+        if(!data?.products.includes(product) && !['stock','ended'].includes(selection?.round?.state))name.textContent+=' · '+t('Niet meer in het aanbod: zet het aantal op 0.');
         const stock=document.createElement('span');stock.className='preorder-stock';stock.id='preorder-stock-'+product.replace(':','-');stock.dataset.stock=product;name.append(stock);
-        const input=document.createElement('input');input.type='number';input.setAttribute('aria-describedby',stock.id);input.min='0';input.max=data?.products.includes(product)?'100':'0';input.step='1';input.inputMode='numeric';input.value=box.quantities.get(product) || 0;
+        const input=document.createElement('input');input.type='number';input.setAttribute('aria-describedby',stock.id);input.min='0';input.max=data?.products.includes(product)?'100':'0';input.disabled=!data?.products.includes(product) && !(box.quantities.get(product)>0);input.step='1';input.inputMode='numeric';input.value=box.quantities.get(product) || 0;
         input.dataset.product=product;
         input.setAttribute('aria-label',t('Aantal')+': '+t(names.get(product) || product)+(boxes.length>1?' · '+t('Doosje {n}',{n:active+1}):''));
         input.addEventListener('input',()=>{
@@ -110,7 +111,7 @@
       updateEstimate();
     }
     // Update stock in place, so a refresh never replaces a field someone is typing in.
-    for(const note of lines.querySelectorAll('[data-stock]'))KMCShowStock(note,data?.stock,note.dataset.stock);
+    for(const note of lines.querySelectorAll('[data-stock]'))KMCShowStock(note,selection?.stock,note.dataset.stock,['stock','ended'].includes(selection?.round?.state));
     status.textContent=message?t(message.text || message,message.params):'';status.dataset.tone=sent?'success':'info';
     form.querySelector('button[type=submit]').textContent=boxes.length>1?t(busy?'Even verzenden…':'{count} doosjes voorbestellen',{count:boxes.length}):t(busy?'Even verzenden…':'Voorbestelling doorgeven');
   }

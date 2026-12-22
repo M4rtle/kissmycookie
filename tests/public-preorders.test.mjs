@@ -4,6 +4,7 @@ import {localDatabase,handler} from './d1-local.mjs';
 const onRequest=await handler(), key='a'.repeat(43), auth={Authorization:'Bearer '+key};
 async function fixture(){
   const db=localDatabase();
+  await db.prepare("UPDATE wishlist_rounds SET start_date='2026-01-01',end_date='2199-12-31' WHERE id='first-round'").run();
   const call=(path,method='POST',body,headers={Origin:'https://cookie.test'})=>onRequest({env:{WISHLIST_DB:db,WISHLIST_ADMIN_KEY:key},request:new Request('https://cookie.test/api/wishlist/'+path,{method,headers:{'Content-Type':'application/json',...headers},body:body?JSON.stringify(body):undefined})});
   await db.prepare("INSERT INTO wishlist_selections(round_id,products_json,revision) VALUES ('first-round',?,1)").bind(JSON.stringify(['macaron:speculaas','macaron:surprise','macaron:pecan-pie','sweet:brownies','sweet:pecan-pie','sweet:cupcakes'])).run();
   const admin=async()=> (await call('admin','GET',undefined,auth)).json();
@@ -104,4 +105,21 @@ test('multi-box requests are validated as a whole',async()=>{
   // Estimates may aggregate one product across boxes up to the overall cap.
   assert.deepEqual(await (await call('estimate','POST',{...body,items:[{product:'macaron:speculaas',quantity:150}]})).json(),{complete:true,totalCents:30000});
   db.close();
+});
+
+for(const state of ['stock','ended'])test('remaining stock can be reserved after baking: '+state,async()=>{
+  const {db,call,body,admin}=await fixture();
+  await db.prepare("UPDATE wishlist_rounds SET status=?,end_date=?,stock_json=? WHERE id='first-round'").bind(state==='stock'?'stock':'planned',state==='ended'?'2000-01-01':'2199-12-31',JSON.stringify([{product:'macaron:speculaas',quantity:5,available:true},{product:'sweet:brownies',quantity:9,available:false},{product:'sweet:cupcakes',quantity:null,available:true}])).run();
+  const request={...body,items:[{product:'macaron:speculaas',quantity:3}]};
+  for(const path of ['estimate','preorders'])assert.equal((await call(path,'POST',request)).status,200);
+  assert.equal((await call('preorders','POST',request)).status,200,'retry is idempotent');
+  for(const path of ['estimate','preorders']){
+    assert.equal((await call(path,'POST',{...request,id:crypto.randomUUID()})).status,409,'cannot reserve more than free stock');
+    assert.equal((await call(path,'POST',{...request,id:crypto.randomUUID(),items:[{product:'sweet:brownies',quantity:1}]})).status,409,'hidden stock cannot be ordered');
+  }
+  const boxes=[{id:crypto.randomUUID(),items:[{product:'macaron:speculaas',quantity:2}]},{id:crypto.randomUUID(),items:[{product:'macaron:speculaas',quantity:1}]}];
+  assert.equal((await call('preorders','POST',{...body,id:crypto.randomUUID(),items:undefined,boxes})).status,409,'stock limit applies across boxes');
+  assert.equal((await call('preorders','POST',{...request,id:crypto.randomUUID(),items:[{product:'macaron:speculaas',quantity:2}]})).status,200);
+  assert.equal((await call('preorders','POST',{...request,id:crypto.randomUUID(),items:[{product:'macaron:speculaas',quantity:1}]})).status,409,'sold out');
+  assert.equal((await admin()).orders.length,2);db.close();
 });

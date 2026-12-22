@@ -199,6 +199,18 @@ function publicStock(round) {
   return {round:{id:round.id,name:round.name},products:free.map(item=>item.product),
     remaining:Object.fromEntries(free.filter(item=>item.left!==null).map(item=>[item.product,item.left]))};
 }
+function orderableProducts(round,selection,today) {
+  const state=roundState(round,today);
+  return ['planned','baking'].includes(state) ? selection.products :
+    ['stock','ended'].includes(state) ? publicStock(round).products : [];
+}
+function fitsStock(round,items,today) {
+  if(!['stock','ended'].includes(roundState(round,today)))return true;
+  const stock=publicStock(round), totals=new Map();
+  for(const item of items)totals.set(item.product,(totals.get(item.product) || 0)+item.quantity);
+  return [...totals].every(([product,quantity])=>stock.products.includes(product) &&
+    (stock.remaining[product]===undefined || quantity<=stock.remaining[product]));
+}
 const roundState = (round,today) => round.status === 'closed' || round.status === 'stock' ? round.status :
   round.end_date && round.end_date < today ? 'ended' : round.status === 'baking' || (round.start_date && round.start_date <= today) ? 'baking' : 'planned';
 // Dates are inclusive calendar dates in Belgium, independent of the visitor's timezone.
@@ -380,7 +392,7 @@ export async function onRequest({request,env,waitUntil}) {
       if(typeof body?.round!=='string' || !validRevision(body.selectionRevision) || !Array.isArray(body.items) || !body.items.length || body.items.length>products.size ||
         new Set(body.items.map(i=>i?.product)).size!==body.items.length || body.items.some(i=>!products.has(i?.product) || !Number.isSafeInteger(i.quantity) || i.quantity<1 || i.quantity>300) || body.items.reduce((s,i)=>s+i.quantity,0)>300) return json({error:'body'},400);
       const round=await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first(), selection=await selectionFor(body.round);
-      if(!round || !['planned','baking'].includes(roundState(round,today)) || selection.revision!==body.selectionRevision || body.items.some(i=>!selection.products.includes(i.product))) return json({error:'selection_changed'},409);
+      if(!round || selection.revision!==body.selectionRevision || body.items.some(i=>!orderableProducts(round,selection,today).includes(i.product)) || !fitsStock(round,body.items,today)) return json({error:'selection_changed'},409);
       const complete=body.items.every(i=>unitPrices[i.product]!==undefined);
       return json({complete,totalCents:complete?body.items.reduce((s,i)=>s+i.quantity*unitPrices[i.product],0):null});
     }
@@ -409,9 +421,9 @@ export async function onRequest({request,env,waitUntil}) {
         const orders=JSON.parse(round.orders_json), old=orders.filter(o=>boxes.some(b=>b.id===o.id));
         // A lost response can be retried even after the baker has edited or closed the order.
         if(old.length) return old.length===boxes.length && old.every(o=>o.source==='website' && o.submission===submission) ? json({ok:true}) : json({error:'duplicate'},409);
-        if(!['planned','baking'].includes(roundState(round,today))) return json({error:'round_changed'},409);
+        if(roundState(round,today)==='closed') return json({error:'round_changed'},409);
         const selection=await selectionFor(round.id);
-        if(selection.revision!==body.selectionRevision || !selection.products.length || allItems.some(i=>!selection.products.includes(i.product))) return json({error:'selection_changed'},409);
+        if(selection.revision!==body.selectionRevision || allItems.some(i=>!orderableProducts(round,selection,today).includes(i.product)) || !fitsStock(round,allItems,today)) return json({error:'selection_changed'},409);
         // Limits count requests, not boxes: a multi-box request is one visitor action.
         const requests=new Map(orders.filter(o=>o.source==='website').map(o=>[o.group || o.id,o]));
         if(requests.size>=500 || [...requests.values()].filter(o=>Date.parse(o.createdAt)>Date.now()-60000).length>=20) return json({error:'rate_limit'},429);
@@ -423,9 +435,9 @@ export async function onRequest({request,env,waitUntil}) {
           orders.push(order);
         });
         const result=await db.prepare(`UPDATE wishlist_rounds SET orders_json=?,stock_revision=stock_revision+1
-          WHERE id=? AND stock_revision=? AND revision=? AND status IN ('planned','baking') AND (end_date IS NULL OR end_date>=?)
-          AND EXISTS(SELECT 1 FROM wishlist_selections WHERE round_id=? AND revision=?)`)
-          .bind(JSON.stringify(orders),round.id,round.stock_revision,round.revision,today,round.id,selection.revision).run();
+          WHERE id=? AND stock_revision=? AND revision=? AND status<>'closed'
+          AND COALESCE((SELECT revision FROM wishlist_selections WHERE round_id=?),0)=?`)
+          .bind(JSON.stringify(orders),round.id,round.stock_revision,round.revision,round.id,selection.revision).run();
         if(result.meta.changes) {
           // Delivery failure must never turn a saved order into a failed submission.
           const delivery = notifyPreorder(db,env,round.id).catch(()=>console.error('Preorder push delivery failed'));

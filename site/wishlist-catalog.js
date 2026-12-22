@@ -11,8 +11,9 @@ window.KMCWishlistProducts = [
 ];
 // Remaining stock of one round, in the order form and the baking selection. An
 // unknown count only says that the product is in stock; below ten it stands out.
-window.KMCShowStock=(node,stock,product)=>{
+window.KMCShowStock=(node,stock,product,stockSale=false)=>{
   const ready=Boolean(stock?.products.includes(product)),count=stock?.remaining?.[product],last=ready && count<10;
+  if(stockSale && !ready){node.hidden=false;node.classList.remove('last-pieces');node.textContent='Sold Out';return;}
   node.hidden=!ready;node.classList.toggle('last-pieces',last);
   if(!last){node.textContent=!ready?'':count===undefined?I18n.t('Nog op voorraad'):I18n.t('Nog {count} op voorraad',{count});return;}
   // One short pill, so it always fits on a single line.
