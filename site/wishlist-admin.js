@@ -8,7 +8,8 @@
   let shareSignature = '';
   const selectedLabels=new Set(), printJobs=new Map();
   const collapsedCustomers=new Set();
-  const collapseKey=customer=>data.selected+':'+customer;
+  // One block per customer per stage (to process, ready, cancelled); each folds on its own.
+  const collapseKey=group=>data.selected+':'+group;
   function setCustomerCollapsed(customer,collapsed){
     const key=collapseKey(customer);if(collapsed)collapsedCustomers.add(key);else collapsedCustomers.delete(key);
     for(const group of document.querySelectorAll('.order-customer-group'))if(group.dataset.customerKey===customer){
@@ -435,11 +436,11 @@
       const stage=order.status==='cancelled'?'cancelled':order.kind==='preorder'?'pending':'ready';
       const groupKey=stage+':'+customer;
       if(!customerGroups.has(groupKey)){
-        const group=document.createElement('section');group.className='order-customer-group';group.dataset.customerKey=customer;
+        const group=document.createElement('section');group.className='order-customer-group';group.dataset.customerKey=groupKey;
         const heading=document.createElement('h4');
         const customerName=document.createElement('span');customerName.className='order-customer-name';customerName.textContent=order.customer.trim().replace(/\s+/g,' ');heading.append(customerName);
         const orders=document.createElement('div');orders.className='customer-orders';orders.id='customer-orders-'+customerGroups.size;
-        const collapsed=collapsedCustomers.has(collapseKey(customer));orders.hidden=collapsed;
+        const collapsed=collapsedCustomers.has(collapseKey(groupKey));orders.hidden=collapsed;
         group.append(heading);
         const total=customerTotals.get(customer);
         if(stage!=='cancelled' && total){
@@ -451,7 +452,7 @@
           amount.title=description.join(' ');amount.setAttribute('aria-label',amount.title);heading.append(amount);
         }
         const controls=document.createElement('div');controls.className='order-customer-controls';
-        const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-secondary';toggle.dataset.action='collapse';toggle.textContent=t(collapsed?'Orders tonen':'Orders inklappen');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-controls',orders.id);toggle.addEventListener('click',()=>setCustomerCollapsed(customer,!orders.hidden));controls.append(toggle);
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-secondary';toggle.dataset.action='collapse';toggle.textContent=t(collapsed?'Orders tonen':'Orders inklappen');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-controls',orders.id);toggle.addEventListener('click',()=>setCustomerCollapsed(groupKey,!orders.hidden));controls.append(toggle);
         if(stage!=='cancelled'){
           const paid=active.filter(o=>customerKey(o.customer)===customer).every(o=>o.paid===true);
           const button=document.createElement('button');button.type='button';button.className='order-payment-toggle';button.dataset.action='customer-payment';button.disabled=busy || Boolean(dirtyMode) || current()?.status==='closed';button.textContent=t(paid?'Alles betaald':'Alles als betaald markeren');button.setAttribute('aria-pressed',String(paid));button.setAttribute('aria-label',t(paid?'Alles als nog te betalen markeren':'Alles als betaald markeren')+': '+order.customer);button.title=t('Voor alle actieve orders van deze klant in deze bakronde, ook buiten het huidige filter.');

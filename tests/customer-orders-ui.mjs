@@ -48,8 +48,15 @@ try{
   await page.locator('#collapse-customers').click();
   assert.equal(await page.locator('.order-card:visible').count(),0);
   assert.equal(await page.locator('.order-customer-total:visible').count(),3);
+  // Opening one block leaves the same customer's other blocks folded.
   await page.locator('[data-action=collapse]').first().click();
+  assert.equal(await page.locator('.order-card:visible').count(),1);
+  assert.equal(await page.locator('[data-stage=pending] .order-card:visible').count(),1);
+  await page.locator('[data-stage=ready] [data-action=collapse]').click();
   assert.equal(await page.locator('.order-card:visible').count(),2);
+  assert.equal(await page.locator('[data-stage=cancelled] .order-card:visible').count(),0);
+  await page.locator('[data-stage=pending] [data-action=collapse]').first().click();
+  assert.equal(await page.locator('[data-stage=ready] .order-card:visible').count(),1);
   await page.locator('#expand-customers').click();
   await page.selectOption('#order-filter','preorder');
   await page.locator('[data-action=customer-payment]').first().click();
@@ -150,13 +157,13 @@ try{
   variantsOrders[2].pricingPending=true;
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
   await page.reload();await page.locator('.order-customer-total').first().waitFor();
-  assert.match(await page.locator('.order-customer-total').textContent(),/5,00\*/);
+  assert.match(await page.locator('.order-customer-total').first().textContent(),/5,00\*/);
   assert.match(await page.locator('.order-customer-total').first().getAttribute('title'),/Onvolledig totaal/);
   variantsOrders[2].pricingPending=false;variantsOrders[2].priceEstimate=true;
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(variantsOrders)).run();
   await page.reload();await page.locator('.order-customer-total').first().waitFor();
-  assert.match(await page.locator('.order-customer-total').textContent(),/10,00/);
-  assert.match(await page.locator('.order-customer-total').getAttribute('title'),/Inclusief prijsinschattingen/);
+  assert.match(await page.locator('.order-customer-total').first().textContent(),/10,00/);
+  assert.match(await page.locator('.order-customer-total').first().getAttribute('title'),/Inclusief prijsinschattingen/);
   await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
   assert.equal(await page.locator('#order-customer').inputValue(),'Joke Tanghe');
   assert.ok(await page.locator('[data-action=payment]').first().isDisabled());
