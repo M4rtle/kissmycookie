@@ -501,14 +501,17 @@ export async function onRequest({request,env,waitUntil}) {
     if (path === '/api/wishlist/orders' && request.method === 'PUT') {
       let body; try { body = await bodyOf(request,8192); } catch { return json({error:'body'},400); }
       if (typeof body?.round !== 'string' || !validRevision(body.revision) || !validRevision(body.roundRevision) ||
-          typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/.test(body.id) || !['save','cancel','complete','payment'].includes(body.action)) return json({error:'body'},400);
+          typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/.test(body.id) || !['save','cancel','complete','payment','customer-payment'].includes(body.action)) return json({error:'body'},400);
       const round = await db.prepare('SELECT * FROM wishlist_rounds WHERE id=?').bind(body.round).first();
       if (!round || round.status === 'closed') return json({error:'round_changed'},409);
       const orders = JSON.parse(round.orders_json), old = orders.find(o=>o.id===body.id);
-      if(body.action==='payment'){
+      if(body.action==='payment' || body.action==='customer-payment'){
         if(typeof body.paid!=='boolean' || !old || old.status!=='active')return json({error:'body'},400);
         if(round.revision!==body.roundRevision || round.stock_revision!==body.revision)return json({error:'stock_changed'},409);
-        old.paid=body.paid;old.updatedAt=new Date().toISOString();
+        const customerKey=name=>name.normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ');
+        const targets=body.action==='customer-payment'?orders.filter(order=>order.status==='active' && customerKey(order.customer)===customerKey(old.customer)):[old];
+        const now=new Date().toISOString();
+        for(const order of targets){order.paid=body.paid;order.updatedAt=now;}
         const result=await db.prepare("UPDATE wishlist_rounds SET orders_json=?,stock_revision=stock_revision+1 WHERE id=? AND stock_revision=? AND revision=? AND status!='closed'")
           .bind(JSON.stringify(orders),body.round,body.revision,body.roundRevision).run();
         return result.meta.changes ? json({ok:true}) : json({error:'stock_changed'},409);

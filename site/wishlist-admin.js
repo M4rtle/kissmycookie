@@ -7,6 +7,15 @@
   let draft = new Set(), stockDraft = new Map(), stockSnapshot = '';
   let shareSignature = '';
   const selectedLabels=new Set(), printJobs=new Map();
+  const collapsedCustomers=new Set();
+  const collapseKey=customer=>data.selected+':'+customer;
+  function setCustomerCollapsed(customer,collapsed){
+    const key=collapseKey(customer);if(collapsed)collapsedCustomers.add(key);else collapsedCustomers.delete(key);
+    for(const group of document.querySelectorAll('.order-customer-group'))if(group.dataset.customerKey===customer){
+      group.querySelector('.customer-orders').hidden=collapsed;
+      const button=group.querySelector('[data-action=collapse]');button.textContent=t(collapsed?'Orders tonen':'Orders inklappen');button.setAttribute('aria-expanded',String(!collapsed));
+    }
+  }
   const tabs = ['bake','stock','orders','recipes','production','analytics','settings'];
   let activeTab = new URLSearchParams(location.search).get('view') || 'bake';
   if (!tabs.includes(activeTab)) activeTab='bake';
@@ -84,7 +93,7 @@
     q('#packaging-fields').disabled=busy || Boolean(dirtyMode && dirtyMode!=='packaging');
     q('#save-packaging').disabled=busy || dirtyMode!=='packaging';
     q('#discard-packaging').disabled=busy || dirtyMode!=='packaging';
-    for(const button of document.querySelectorAll('#order-list button'))button.disabled=busy || Boolean(dirtyMode) || (button.dataset.action==='payment' && round?.status==='closed');
+    for(const button of document.querySelectorAll('#order-list button'))button.disabled=busy || Boolean(dirtyMode) || (['payment','customer-payment'].includes(button.dataset.action) && round?.status==='closed');
     // Recipes and planning share one draft; block them while another section is being edited.
     for(const id of ['recipes','production'])q('#tab-'+id).inert=Boolean(dirtyMode && dirtyMode!=='recipes');
     updateLabelSelection();
@@ -356,6 +365,7 @@
   q('#order-line-search').addEventListener('input',filterOrderLines);
   q('#order-line-search').addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
   q('#order-line-all').addEventListener('click',()=>{allOrderLines=!allOrderLines;filterOrderLines();});
+  for(const [id,collapsed] of [['collapse-customers',true],['expand-customers',false]])q('#'+id).addEventListener('click',()=>{for(const group of document.querySelectorAll('.order-customer-group'))setCustomerCollapsed(group.dataset.customerKey,collapsed);});
   function renderOrders(){
     const host=q('#order-lines');host.replaceChildren();
     const active=(data.orders || []).filter(order=>order.status==='active');
@@ -425,13 +435,14 @@
       const stage=order.status==='cancelled'?'cancelled':order.kind==='preorder'?'pending':'ready';
       const groupKey=stage+':'+customer;
       if(!customerGroups.has(groupKey)){
-        const group=document.createElement('section');group.className='order-customer-group';
+        const group=document.createElement('section');group.className='order-customer-group';group.dataset.customerKey=customer;
         const heading=document.createElement('h4');
         const customerName=document.createElement('span');customerName.className='order-customer-name';customerName.textContent=order.customer.trim().replace(/\s+/g,' ');heading.append(customerName);
-        const orders=document.createElement('div');orders.className='customer-orders';
+        const orders=document.createElement('div');orders.className='customer-orders';orders.id='customer-orders-'+customerGroups.size;
+        const collapsed=collapsedCustomers.has(collapseKey(customer));orders.hidden=collapsed;
         group.append(heading);
         const total=customerTotals.get(customer);
-        if(stage!=='cancelled' && total?.count>1){
+        if(stage!=='cancelled' && total){
           const amount=document.createElement('span');amount.className='order-customer-total';
           amount.textContent=t('Totaal')+' '+money(total.cents)+(total.pending?'*':'');
           const description=[t('Totaal voor deze klant')+': '+money(total.cents)];
@@ -439,7 +450,14 @@
           if(total.estimate)description.push(t('Inclusief prijsinschattingen.'));
           amount.title=description.join(' ');amount.setAttribute('aria-label',amount.title);heading.append(amount);
         }
-        group.append(orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
+        const controls=document.createElement('div');controls.className='order-customer-controls';
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-secondary';toggle.dataset.action='collapse';toggle.textContent=t(collapsed?'Orders tonen':'Orders inklappen');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-controls',orders.id);toggle.addEventListener('click',()=>setCustomerCollapsed(customer,!orders.hidden));controls.append(toggle);
+        if(stage!=='cancelled'){
+          const paid=active.filter(o=>customerKey(o.customer)===customer).every(o=>o.paid===true);
+          const button=document.createElement('button');button.type='button';button.className='order-payment-toggle';button.dataset.action='customer-payment';button.disabled=busy || Boolean(dirtyMode) || current()?.status==='closed';button.textContent=t(paid?'Alles betaald':'Alles als betaald markeren');button.setAttribute('aria-pressed',String(paid));button.setAttribute('aria-label',t(paid?'Alles als nog te betalen markeren':'Alles als betaald markeren')+': '+order.customer);button.title=t('Voor alle actieve orders van deze klant in deze bakronde, ook buiten het huidige filter.');
+          button.addEventListener('click',()=>{if(busy || dirtyMode || current()?.status==='closed')return;save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'customer-payment',paid:!paid},'Betaalstatus opgeslagen.');});controls.append(button);
+        }
+        group.append(controls,orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
       }
       const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';

@@ -120,3 +120,5 @@
 .admin-stats article{min-width:0}.admin-stats article>span{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
 #order-form>fieldset>label{display:flex;flex-direction:column;align-items:flex-start;gap:7px}#order-form>fieldset>label select{min-width:220px}.order-editor #order-customer{margin-top:0}#order-total{max-width:none}
 @media(max-width:360px){.admin-results.selection-results :is(td,th){padding-inline:6px}.selection-results th{letter-spacing:0;font-size:11px}}
+
+.order-view-controls,.order-customer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.order-customer-controls button,.order-view-controls button{font-size:12px;padding:8px 12px}.customer-orders[hidden]{display:none}

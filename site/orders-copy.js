@@ -1,5 +1,10 @@
 (() => {
   const rows=[
+    ['Alles inklappen','Collapse all','Tout replier'],['Alles uitklappen','Expand all','Tout déplier'],
+    ['Orders tonen','Show orders','Afficher les commandes'],['Orders inklappen','Collapse orders','Replier les commandes'],
+    ['Alles betaald','All paid','Tout payé'],['Alles als betaald markeren','Mark all as paid','Tout marquer comme payé'],
+    ['Alles als nog te betalen markeren','Mark all as unpaid','Tout marquer comme à payer'],
+    ['Voor alle actieve orders van deze klant in deze bakronde, ook buiten het huidige filter.','For all active orders from this customer in this baking round, including outside the current filter.','Pour toutes les commandes actives de ce client dans cette fournée, même hors du filtre actuel.'],
     ['Dozenvoorraad','Box stock','Stock de boîtes'],
     ['Lege dozen voor alle bakrondes. Vul de resterende voorraad en de geteste capaciteit per formaat in. Leeg betekent onbekend.','Empty boxes shared by all baking rounds. Enter remaining stock and tested capacity per size. Blank means unknown.','Boîtes vides partagées entre toutes les fournées. Saisissez le stock restant et la capacité vérifiée par format. Vide signifie inconnu.'],
     ['Bij een order vermindert Doos gebruiken de voorraad één keer. Gebruik Doos terugzetten alleen als de doos opnieuw bruikbaar is, ook na annuleren. Sweets en gemengde inhoud vragen een handmatige pascontrole.','Use box deducts one box per order. Return box only when it can be reused, including after cancellation. Sweets and mixed contents require a manual fit check.','Utiliser une boîte déduit une boîte par commande. Ne remettez une boîte en stock que si elle est réutilisable, y compris après annulation. Les sweets et les contenus mixtes nécessitent un contrôle manuel.'],

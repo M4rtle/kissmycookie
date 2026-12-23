@@ -665,3 +665,10 @@ opgegeven. De geschatte basisopbrengst is daarom van 449 naar 524 g aangepast;
 reeds ingevulde afwijkende opbrengsten blijven behouden. De compacte bundel
 blijft meerdere bereidingen per pagina gebruiken; herhalingen leveren geen
 extra kopieën van een recept op.
+
+In Orders kun je met **Alles als betaald markeren** alle actieve orders van een klant
+in de gekozen bakronde samen afvinken, ook over de blokken Nog te verwerken en Klaar
+en buiten het huidige filter. Nogmaals klikken zet de betaalstatus samen terug.
+Geannuleerde orders worden overgeslagen. **Orders inklappen** bewaart naam en
+klanttotaal in beeld; **Alles inklappen** en **Alles uitklappen** bedienen het hele
+overzicht. De inklapkeuze blijft behouden bij verversen binnen de geopende pagina.

@@ -36,6 +36,31 @@ test('payment status is private, revision protected and independent of stock and
   assert.equal((await call('orders','PUT',{...payment,revision:6})).status,400);
   db.close();
 });
+test('customer payment updates matching active orders atomically across stages without changing stock',async()=>{
+  const {db,call,admin,body}=await fixture();
+  try{
+    const orders=['Joke Tanghe',' ＪＯＫＥ　ＴＡＮＧＨＥ ','jo\u200bke tanghe','Sam Test','Joke Tanghe'].map((customer,i)=>({
+      ...body,id:crypto.randomUUID(),customer,status:i===4?'cancelled':'active',kind:i===1?'stock':'preorder',paid:i===1
+    }));
+    await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify(orders)).run();
+    const payment={round:body.round,id:orders[0].id,revision:0,roundRevision:0,action:'customer-payment',paid:true};
+    assert.equal((await call('orders','PUT',payment,{})).status,401);
+    assert.equal((await call('orders','PUT',{...payment,paid:'true'})).status,400);
+    assert.equal((await call('orders','PUT',{...payment,id:orders[4].id})).status,400);
+    assert.equal((await call('orders','PUT',{...payment,roundRevision:99})).status,409);
+    assert.equal((await call('orders','PUT',payment)).status,200);
+    let data=await admin();
+    assert.deepEqual(data.orders.map(o=>o.paid),[true,true,true,false,false]);
+    assert.equal(data.stock.revision,1);assert.equal(data.stock.items[0].quantity,10);
+    assert.equal((await call('orders','PUT',{...payment,paid:false})).status,409);
+    assert.deepEqual((await admin()).orders.map(o=>o.paid),[true,true,true,false,false]);
+    assert.equal((await call('orders','PUT',{...payment,revision:1,paid:false})).status,200);
+    data=await admin();assert.ok(data.orders.every(o=>o.paid===false));
+    await db.prepare("UPDATE wishlist_rounds SET status='closed' WHERE id='first-round'").run();
+    assert.equal((await call('orders','PUT',{...payment,revision:2})).status,409);
+  }finally{db.close();}
+});
+
 test('create, retry, edit and cancellation update private orders and stock together',async()=>{
   const {db,call,admin,body}=await fixture();
   assert.equal((await call('orders','PUT',body,{})).status,401);
