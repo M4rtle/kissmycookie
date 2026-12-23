@@ -32,13 +32,13 @@
   function closeMore(){q('#nav-more').setAttribute('aria-expanded','false');}
   function setTab(tab,focus=false,analytics=true) {
     activeTab=tab;
-    const headings={recipes:['Receptenboek','Je basisrecepten en gedeelde vullingen.'],production:['Productieplanning','Van gewenste stuks naar bereidingen en ingrediënten.'],bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Dashboard','Zo vinden bezoekers hun weg naar je atelier.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
+    const headings={recipes:['Receptenboek','Je basisrecepten en gedeelde vullingen.'],production:['Productieplanning','Van gewenste stuks naar bereidingen en ingrediënten.'],bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Dashboard','Wat er nog te doen is en hoe bezoekers je vinden.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
     q('#nav-more').classList.toggle('is-current',Boolean(q('#nav-more-panel [data-tab="'+tab+'"]')));if(focus)closeMore();
     for (const id of tabs) q('#tab-'+id).hidden=id!==tab;
     q('#tab-planning').hidden=tab!=='bake';
-    q('#round-context').hidden=['analytics','settings'].includes(tab);
-    q('#round-readonly').hidden=current()?.status!=='closed' || ['analytics','settings'].includes(tab);
+    q('#round-context').hidden=tab==='settings';
+    q('#round-readonly').hidden=current()?.status!=='closed' || tab==='settings';
     q('#new-order').hidden=tab!=='orders' || !data;
     q('#workspace-title').textContent=t(headings[tab][0]);
     q('#workspace-description').textContent=t(headings[tab][1]);
@@ -55,7 +55,7 @@
         const id=row.dataset.product,stock=stockDraft.get(id);
         const matches=filter==='all' || (prefix==='product' && (filter==='selected'?draft.has(id):id.startsWith(filter+':'))) ||
           (prefix==='stock' && (filter==='available'?stock.available && stock.quantity!==0:filter==='unknown'?stock.quantity===null:!stock.available || stock.quantity===0)) ||
-          (prefix==='order' && (row.dataset.state===filter || (row.dataset.state==='active' && (row.dataset.kind===filter || row.dataset.payment===filter))));
+          (prefix==='order' && (row.dataset.state===filter || (row.dataset.state==='active' && (row.dataset.kind===filter || row.dataset.payment===filter || row.dataset.label===filter))));
         row.hidden=!(matches && normalized((row.dataset.customer || '')+' '+row.textContent.replace(row.querySelector('.order-packaging')?.textContent || '','')).includes(search));if(!row.hidden)visible++;
       }
       q('#'+prefix+'-empty').hidden=!rows.length || visible>0;
@@ -249,7 +249,7 @@
     }
     if (!stockDraft.size) {const note=document.createElement('p');note.textContent=t('Publiceer eerst de productselectie om voorraad in te voeren.');q('#stock-results').append(note);}
     stockSummary();q('#admin-content').hidden=false;lock();
-    renderOrders();
+    renderOrders();renderOverview();
     window.KMCProduction?.update(data);
     applyFilters();setTab(activeTab,false,false);
   }
@@ -462,7 +462,7 @@
       const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
       card.dataset.id=order.id;
-      card.dataset.payment=order.paid===true?'paid':'unpaid';
+      card.dataset.payment=order.paid===true?'paid':'unpaid';card.dataset.label=order.customerLabelPrintedAt?'printed':'unprinted';
       const header=document.createElement('div');header.className='order-card-header';const name=document.createElement('div');name.className='order-card-meta';
       const indicators=document.createElement('div');indicators.className='order-indicators';
       if(order.status==='active'){
@@ -505,6 +505,59 @@
       }
       const packaging=packagingForOrder(order);card.append(header,detail,...(packaging?[packaging]:[]),actions);group.append(card);
     }
+  }
+  // Work overview on the dashboard: saved data of the chosen round only.
+  function renderOverview(){
+    const host=q('#round-overview');host.replaceChildren();
+    const make=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
+    const active=(data.orders || []).filter(order=>order.status==='active');
+    const pending=active.filter(order=>order.kind==='preorder'),unpaid=active.filter(order=>order.paid!==true);
+    const cents=orders=>orders.filter(order=>!order.pricingPending).reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity*i.unitCents,0),0);
+    const unprinted=active.filter(order=>!order.customerLabelPrintedAt);
+    const reserved=new Map();
+    for(const order of pending)for(const item of order.items)reserved.set(item.product,(reserved.get(item.product) || 0)+item.quantity);
+    const tiles=make('div','admin-stats overview-tiles');
+    for(const [title,value,note,filter] of [
+      ['Nog te verwerken',pending.length,t('{count} stuks te voorzien',{count:[...reserved.values()].reduce((a,b)=>a+b,0)}),'preorder'],
+      ['Nog te betalen',money(cents(unpaid))+(unpaid.some(order=>order.pricingPending)?'*':''),t('{count} van {total} orders',{count:unpaid.length,total:active.length}),'unpaid'],
+      ['Labels te printen',unprinted.length,t('{count} van {total} orders',{count:unprinted.length,total:active.length}),'unprinted']
+    ]){
+      const tile=make('button','overview-tile');tile.type='button';tile.dataset.filter=filter;
+      tile.append(make('span','',t(title)),make('strong','',value),make('small','',note));
+      tile.addEventListener('click',()=>{q('#order-search').value='';q('#order-filter').value=filter;applyFilters();setTab('orders',true);});tiles.append(tile);
+    }
+    host.append(tiles);
+    if(unpaid.some(order=>order.pricingPending))host.append(make('p','overview-note','* '+t('Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.')));
+    const panel=(title,help,id,target)=>{
+      const section=make('section','admin-panel');section.id=id;section.append(make('h3','',t(title)),make('p','admin-muted',t(help)));
+      const open=make('button','admin-secondary',t('Openen'));open.type='button';open.setAttribute('aria-label',t('Openen')+': '+t(title));open.addEventListener('click',target);return {section,open};
+    };
+    const table=(headings,rows)=>{
+      const wrap=make('div','admin-results'),element=make('table'),head=make('thead'),body=make('tbody'),line=make('tr');
+      for(const heading of headings){const th=make('th','',t(heading));th.scope='col';line.append(th);}
+      for(const cells of rows){const tr=make('tr');for(const cell of cells){const td=make('td');td.append(cell);tr.append(td);}body.append(tr);}
+      head.append(line);element.append(head,body);wrap.append(element);return wrap;
+    };
+    const grid=make('div','analytics-grid overview-grid');
+    const items=new Map(data.stock.items.map(item=>[item.product,item])),selected=new Set(data.selection.products);
+    // Same calculation as the website: counted stock minus open preorders.
+    const stock=[...new Set([...selected,...items.keys(),...reserved.keys()])].filter(id=>selected.has(id) || reserved.has(id) || items.get(id)?.available).map(id=>{
+      const quantity=items.get(id)?.quantity ?? null,ordered=reserved.get(id) || 0;return {id,quantity,ordered,left:quantity===null?null:quantity-ordered};
+    }).sort((a,b)=>(a.left ?? Infinity)-(b.left ?? Infinity) || b.ordered-a.ordered || productName(a.id).localeCompare(productName(b.id)));
+    const stockPanel=panel('Voorraad na voorbestellingen','Getelde voorraad min wat nog te verwerken is.','overview-stock',()=>setTab('stock',true));
+    stockPanel.section.append(stock.length?table(['Product','Voorraad','Besteld','Over'],stock.map(row=>{
+      const left=make('span','overview-left',row.left===null?'?':row.left);
+      const state=row.left===null?'':row.left<0?'Tekort':row.left===0?'Op':row.left<10?'Laatste stuks':'';
+      if(state){const badge=make('small','overview-badge',t(state));badge.dataset.state=row.left<0?'short':row.left===0?'empty':'low';left.prepend(badge);}
+      return [productName(row.id),row.quantity ?? '?',row.ordered,left];
+    })):make('p','admin-empty',t('Nog geen producten in deze bakronde.')),stockPanel.open);
+    const boxPanel=panel('Dozenvoorraad','Lege dozen voor alle bakrondes.','overview-boxes',()=>{setTab('stock',true);q('#packaging-panel').open=true;q('#packaging-panel').scrollIntoView({block:'start',behavior:'instant'});});
+    boxPanel.section.append(table(['Formaat','Over'],(data.packaging?.items || []).map(box=>{
+      const left=make('span','overview-left',box.quantity ?? '?');
+      if(box.quantity===0){const badge=make('small','overview-badge',t('Op'));badge.dataset.state='empty';left.prepend(badge);}
+      return [boxName(box.id),left];
+    })),boxPanel.open);
+    grid.append(stockPanel.section,boxPanel.section);host.append(grid);
   }
   let packagingDraft=[];
   const openBoxes=new Set();

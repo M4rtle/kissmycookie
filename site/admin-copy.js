@@ -76,10 +76,25 @@
     "Commandes, clients et étiquettes au même endroit."
   ],
   [
-    "Zo vinden bezoekers hun weg naar je atelier.",
-    "How visitors find their way to your atelier.",
-    "Comment les visiteurs découvrent votre atelier."
+    "Wat er nog te doen is en hoe bezoekers je vinden.",
+    "What still needs doing and how visitors find you.",
+    "Ce qu’il reste à faire et comment les visiteurs vous trouvent."
   ],
+  ["{count} stuks te voorzien","{count} pieces to prepare","{count} pièces à prévoir"],
+  ["{count} van {total} orders","{count} of {total} orders","{count} commandes sur {total}"],
+  ["Labels te printen","Labels to print","Étiquettes à imprimer"],
+  ["Openen","Open","Ouvrir"],
+  ["Voorraad na voorbestellingen","Stock after preorders","Stock après précommandes"],
+  ["Getelde voorraad min wat nog te verwerken is.","Counted stock minus what still has to be processed.","Stock compté moins ce qui reste à traiter."],
+  ["Lege dozen voor alle bakrondes.","Empty boxes shared by all baking rounds.","Boîtes vides pour toutes les tournées."],
+  ["Nog geen producten in deze bakronde.","No products in this baking round yet.","Pas encore de produits dans cette tournée."],
+  ["Besteld","Ordered","Commandé"],
+  ["Over","Left","Restant"],
+  ["Tekort","Short","Manque"],
+  ["Op","None left","Épuisé"],
+  ["Laatste stuks","Last pieces","Dernières pièces"],
+  ["Formaat","Size","Format"],
+  ["Over deze metingen","About these measurements","À propos de ces mesures"],
   [
     "Je persoonlijke toegang en de app op je toestellen.",
     "Your personal access and the app on your devices.",

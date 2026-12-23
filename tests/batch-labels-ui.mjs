@@ -86,7 +86,7 @@ try{
     assert.equal(await popup.locator('#confirm-print').isDisabled(),true);await popup.close();
   }
   const flavors=['speculaas','red-velvet','creme-brulee','hazelnoot','bounty','lion','pecan-pie','oreo','brownie','brownie-original','chunky-monkey','tiramisu','aardbei','citroen','pistache','dubai-pistache'];
-  const longOrder={...orders[0],items:flavors.map(flavor=>({product:'macaron:'+flavor,quantity:2,unitCents:250}))};
+  const longOrder={...orders[0],items:flavors.map(flavor=>({product:'macaron:'+flavor,quantity:3,unitCents:250}))};
   await db.prepare("UPDATE wishlist_rounds SET orders_json=? WHERE id='first-round'").bind(JSON.stringify([longOrder,orders[1]])).run();
   await page.reload();await page.locator('[data-label-id]').first().waitFor();
   popup=await open('#print-all-labels');

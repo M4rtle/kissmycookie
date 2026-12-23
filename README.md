@@ -472,6 +472,12 @@ ontdubbeling; beheerders ontvangen uitsluitend totalen.
 
 ## Bezoekersdashboard
 
+Bovenaan het tabblad **Dashboard** staat het werkoverzicht van de gekozen bakronde:
+orders die nog te verwerken, te betalen of te labelen zijn, de getelde voorraad min
+open voorbestellingen (dezelfde berekening als op de website) en de dozenvoorraad.
+Een klik op een tegel opent **Orders** met de bijbehorende filter. Controle:
+`node tests/dashboard-ui.mjs`.
+
 Het tabblad **Dashboard** in de beheertool toont bezoeken per dag, verwijzende
 domeinen, landen, vermoedelijke Belgische steden/regio’s en bekeken onderdelen
 en producten. Kies 7, 30 of 90 dagen; deze cijfers staan los van de bakronde.
@@ -665,6 +671,12 @@ opgegeven. De geschatte basisopbrengst is daarom van 449 naar 524 g aangepast;
 reeds ingevulde afwijkende opbrengsten blijven behouden. De compacte bundel
 blijft meerdere bereidingen per pagina gebruiken; herhalingen leveren geen
 extra kopieën van een recept op.
+
+Na de bakperiode en tijdens voorraadverkoop blijft het voorbestelformulier open
+voor expliciet beschikbare voorraad. Open aanvragen reserveren de vrije telling;
+de controle telt alle doosjes samen. Producten uit de bakselectie zonder vrije
+voorraad blijven zichtbaar met **Sold Out** en kunnen niet besteld worden.
+Afgesloten rondes blijven uitgesloten.
 
 In Orders kun je met **Alles als betaald markeren** alle actieve orders van een klant
 in de gekozen bakronde samen afvinken, ook over de blokken Nog te verwerken en Klaar

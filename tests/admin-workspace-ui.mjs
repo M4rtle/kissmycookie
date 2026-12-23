@@ -106,7 +106,7 @@ try{
     await page.screenshot({path:'research/workspace-'+id+'-mobile.png',fullPage:true});
   }
   await tab('orders');await page.locator('#new-order').click();await page.locator('#order-customer').fill('Niet bewaren');
-  await tab('analytics');assert.equal(await page.locator('#round-context').isVisible(),false);assert.equal(await page.locator('#draft-bar').isVisible(),true);
+  await tab('analytics');assert.equal(await page.locator('#round-context').isVisible(),true);assert.equal(await page.locator('#draft-bar').isVisible(),true);
   await page.locator('#draft-discard').click();assert.equal(await page.locator('#draft-bar').isVisible(),false);
   await tab('orders');assert.equal(await page.locator('.order-card').count(),1);
   page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Order annuleren',exact:true}).click();
@@ -124,7 +124,7 @@ try{
     for(const id of ['bake','stock','orders','analytics','settings']){await tab(id);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('.admin-main *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>e.id||e.className||e.tagName)),[],language+' '+id+' overflow');}
     await tab('bake');assert.equal(await page.locator('#product-search').getAttribute('placeholder'),{en:'Search products',fr:'Rechercher un produit',nl:'Zoek een product'}[language]);
   }
-  await tab('analytics');await page.reload();await page.locator('.analytics-stats').waitFor({state:'visible'});assert.equal(await page.locator('#round-context').isVisible(),false);
+  await tab('analytics');await page.reload();await page.locator('.analytics-stats').waitFor({state:'visible'});assert.equal(await page.locator('#round-context').isVisible(),true);
   assert.deepEqual(errors,[]);
   console.log('Workspace verified: selection/search, stock/filtering, order create/edit/cancel and totals, persistent drafts, round planning, tabs, responsive 320/390/1440 layouts and NL/EN/FR.');
 }finally{await browser.close();db.close();}
