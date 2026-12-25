@@ -39,10 +39,12 @@ try{
   assert.equal(await page.locator('.order-stage[data-stage=ready] .count-badge').textContent(),'1');
   assert.equal(await page.locator('.order-stage[data-stage=cancelled] .count-badge').textContent(),'1');
   assert.equal(await page.locator('.order-customer-total').count(),3);
+  // Every customer line shows its payment status, also with a single order.
+  assert.equal(await page.locator('.order-customer-payment').count(),await page.locator('.order-stage:not([data-stage=cancelled]) .order-customer-group').count());
   for(const stage of ['pending','ready']){
     const total=page.locator(`[data-stage=${stage}] .order-customer-total`).first();
     assert.match(await total.textContent(),/Totaal.*10,00/);
-    assert.equal(await total.locator('span').count(),0);
+    assert.equal(await total.locator('span:not(.order-total-word)').count(),0);
   }
   assert.equal(await page.locator('[data-stage=cancelled] .order-customer-total').count(),0);
   await page.locator('#collapse-customers').click();

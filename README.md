@@ -680,12 +680,12 @@ de controle telt alle doosjes samen. Producten uit de bakselectie zonder vrije
 voorraad blijven zichtbaar met **Sold Out** en kunnen niet besteld worden.
 Afgesloten rondes blijven uitgesloten.
 
-In Orders kun je met **Alles als betaald markeren** alle actieve orders van een klant
-in de gekozen bakronde samen afvinken, ook over de blokken Nog te verwerken en Klaar
-en buiten het huidige filter. Nogmaals klikken zet de betaalstatus samen terug.
-Geannuleerde orders worden overgeslagen. Die knop verschijnt pas bij een klant met
-meer dan één actieve order. Een klik op de klantnaam klapt dat blok in of uit en
-bewaart naam en klanttotaal in beeld; **Alles inklappen** / **Alles uitklappen**
+In Orders staat op de lijn van elke klant, naast naam en klanttotaal, de betaalstatus
+(**Betaald** of **Nog te betalen**, op gsm kort **Open**). Die blijft zichtbaar als het
+blok is ingeklapt. Een tik erop zet alle actieve orders van die klant in de gekozen
+bakronde samen op betaald of terug, ook over de blokken Nog te verwerken en Klaar en
+buiten het huidige filter. Geannuleerde orders worden overgeslagen. Een klik op de
+klantnaam klapt dat blok in of uit; **Alles inklappen** / **Alles uitklappen**
 bedient het hele overzicht.
 
 Voorraad is een tabel met één regel per product: foto, Gebakken, Geteld,

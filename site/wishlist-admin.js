@@ -13,7 +13,7 @@
   function setCustomerCollapsed(customer,collapsed){
     const key=collapseKey(customer);if(collapsed)collapsedCustomers.add(key);else collapsedCustomers.delete(key);
     for(const group of document.querySelectorAll('.order-customer-group'))if(group.dataset.customerKey===customer){
-      group.querySelector('.customer-orders').hidden=collapsed;
+      group.querySelector('.customer-orders').hidden=collapsed;group.classList.toggle('is-collapsed',collapsed);
       const button=group.querySelector('[data-action=collapse]');button.setAttribute('aria-expanded',String(!collapsed));button.title=t(collapsed?'Orders tonen':'Orders inklappen');
     }
     updateFoldToggle();
@@ -477,28 +477,28 @@
         const group=document.createElement('section');group.className='order-customer-group';group.dataset.customerKey=groupKey;
         const heading=document.createElement('h4');
         const orders=document.createElement('div');orders.className='customer-orders';orders.id='customer-orders-'+customerGroups.size;
-        const collapsed=collapsedCustomers.has(collapseKey(groupKey));orders.hidden=collapsed;
-        const toggle=document.createElement('button');toggle.type='button';toggle.className='order-customer-name';toggle.dataset.action='collapse';toggle.textContent=order.customer.trim().replace(/\s+/g,' ');
+        const collapsed=collapsedCustomers.has(collapseKey(groupKey));orders.hidden=collapsed;group.classList.toggle('is-collapsed',collapsed);
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='order-customer-name';toggle.dataset.action='collapse';const nameText=document.createElement('span');nameText.textContent=order.customer.trim().replace(/\s+/g,' ');toggle.append(nameText);
         toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-controls',orders.id);toggle.title=t(collapsed?'Orders tonen':'Orders inklappen');
         toggle.addEventListener('click',()=>setCustomerCollapsed(groupKey,!orders.hidden));heading.append(toggle);
         group.append(heading);
+        // Payment status sits on the name line for every customer, so it stays visible when folded.
+        if(stage!=='cancelled'){
+          const count=activeCount.get(customer) || 0,paid=active.filter(o=>customerKey(o.customer)===customer).every(o=>o.paid===true);
+          const button=document.createElement('button');button.type='button';button.className='order-payment-toggle order-customer-payment';button.dataset.action='customer-payment';button.disabled=busy || Boolean(dirtyMode) || current()?.status==='closed';const full=document.createElement('span'),short=document.createElement('span');full.className='payment-full';short.className='payment-short';full.textContent=t(paid?'Betaald':'Nog te betalen');short.textContent=t(paid?'Betaald':'Open');button.append(full,short);button.setAttribute('aria-pressed',String(paid));
+          button.setAttribute('aria-label',t(count>1?(paid?'Alles als nog te betalen markeren':'Alles als betaald markeren'):(paid?'Betaald':'Nog te betalen'))+': '+order.customer);if(count>1)button.title=t('Voor alle actieve orders van deze klant in deze bakronde, ook buiten het huidige filter.');
+          button.addEventListener('click',()=>{if(busy || dirtyMode || current()?.status==='closed')return;save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'customer-payment',paid:!paid},'Betaalstatus opgeslagen.');});heading.append(button);
+        }
         const total=customerTotals.get(customer);
         if(stage!=='cancelled' && total){
           const amount=document.createElement('span');amount.className='order-customer-total';
-          amount.textContent=t('Totaal')+' '+money(total.cents)+(total.pending?'*':'');
+          const word=document.createElement('span');word.className='order-total-word';word.textContent=t('Totaal')+' ';amount.append(word,money(total.cents)+(total.pending?'*':''));
           const description=[t('Totaal voor deze klant')+': '+money(total.cents)];
           if(total.pending)description.push(t('Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.'));
           if(total.estimate)description.push(t('Inclusief prijsinschattingen.'));
           amount.title=description.join(' ');amount.setAttribute('aria-label',amount.title);heading.append(amount);
         }
-        const controls=document.createElement('div');controls.className='order-customer-controls';
-        // Paying for the whole customer only matters with more than one order.
-        if(stage!=='cancelled' && activeCount.get(customer)>1){
-          const paid=active.filter(o=>customerKey(o.customer)===customer).every(o=>o.paid===true);
-          const button=document.createElement('button');button.type='button';button.className='order-payment-toggle';button.dataset.action='customer-payment';button.disabled=busy || Boolean(dirtyMode) || current()?.status==='closed';button.textContent=t(paid?'Alles betaald':'Alles als betaald markeren');button.setAttribute('aria-pressed',String(paid));button.setAttribute('aria-label',t(paid?'Alles als nog te betalen markeren':'Alles als betaald markeren')+': '+order.customer);button.title=t('Voor alle actieve orders van deze klant in deze bakronde, ook buiten het huidige filter.');
-          button.addEventListener('click',()=>{if(busy || dirtyMode || current()?.status==='closed')return;save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'customer-payment',paid:!paid},'Betaalstatus opgeslagen.');});controls.append(button);
-        }
-        group.append(...(controls.children.length?[controls]:[]),orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
+        group.append(orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
       }
       const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';

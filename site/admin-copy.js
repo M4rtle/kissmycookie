@@ -6,6 +6,7 @@
   ['Meer','More','Plus'],
   ['Overzicht','Overview','Aperçu'],
   ['Gebakken','Baked','Cuit'],
+  ['Open','Due','À payer'],
   ['{count} nog te verwerken','{count} still to process','{count} encore à traiter'],
   ['{count} bezoeken','{count} visits','{count} visites'],
   ['Geen recept','No recipe','Pas de recette'],

@@ -224,3 +224,19 @@
 #stock-results .admin-stock-row{grid-template-columns:62px minmax(0,1fr) 84px 40px;grid-template-areas:"name name reserved free" "baked count count count";row-gap:4px}
 #stock-results .product-identity{align-self:center}
 }
+
+/* Customer line: name, payment status and total on one line, also when folded. */
+.order-stage .order-customer-group>h4{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;margin:0 0 12px}
+.order-stage .order-customer-group>h4 .order-customer-name{flex:0 1 auto;min-width:0;overflow:hidden}
+.order-customer-name{white-space:nowrap;text-overflow:ellipsis}
+.order-stage .order-customer-group>h4 .order-customer-payment{flex-shrink:0;margin-left:auto;min-height:30px;padding:4px 11px;font-size:12px;font-weight:500}
+.order-stage .order-customer-group>h4 .order-customer-total{flex-shrink:0}
+.order-stage .order-customer-group>h4 .order-customer-payment+.order-customer-total{margin-left:0}
+.order-stage .order-customer-group>h4 .order-customer-name+.order-customer-total{margin-left:auto}
+.order-customer-group.is-collapsed{padding:8px 0}.order-stage .order-customer-group.is-collapsed>h4{margin:0}
+.wishlist-admin button.order-customer-name:is(:hover,:active):not(:disabled){background:#00000008;color:var(--admin-ink);box-shadow:none}
+@media(hover:none){.wishlist-admin button.order-customer-name:hover:not(:disabled){background:transparent}}
+@media(max-width:760px){.order-total-word{display:none}.order-stage .order-customer-group>h4{gap:8px;font-size:15px}}
+.order-customer-name>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order-customer-payment .payment-short{display:none}
+@media(max-width:760px){.order-customer-payment .payment-full{display:none}.order-customer-payment .payment-short{display:inline}.order-stage .order-customer-group>h4 .order-customer-payment{padding:3px 9px}}
