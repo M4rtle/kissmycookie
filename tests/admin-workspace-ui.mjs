@@ -102,7 +102,7 @@ try{
   await page.locator('.order-packaging>.packaging-option button').click();await page.getByText('Gebruikte doos: 15 × 15 × 8 cm').waitFor();
   await mkdir('research',{recursive:true});
   for(const id of ['bake','stock','orders','analytics']){
-    await tab(id);if(id==='analytics')await page.locator('.analytics-stats').waitFor({state:'visible'});
+    await tab(id);if(id==='analytics'){if(!await page.locator('#visitor-panel').evaluate(node=>node.open))await page.locator('#visitor-panel>summary').click();await page.locator('.analytics-stats').waitFor({state:'visible'});}
     await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'research/workspace-'+id+'-desktop.png',fullPage:true});
     await page.setViewportSize({width:390,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow '+id);

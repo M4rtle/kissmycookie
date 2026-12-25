@@ -478,7 +478,8 @@ open voorbestellingen (dezelfde berekening als op de website) en de dozenvoorraa
 Een klik op een tegel opent **Orders** met de bijbehorende filter. Controle:
 `node tests/dashboard-ui.mjs`.
 
-Daaronder toont **Overzicht** bezoeken per dag, verwijzende
+Daaronder staat het ingeklapte **Bezoekersdashboard** (de keuze om het open te
+houden blijft bewaard op het toestel). Het toont bezoeken per dag, verwijzende
 domeinen, landen, vermoedelijke Belgische steden/regio’s en bekeken onderdelen
 en producten. Kies 7, 30 of 90 dagen; deze cijfers staan los van de bakronde.
 Bezoeken zijn homepage-openingen, geen unieke bezoekers. Productkeuzes en zichtbare
@@ -686,6 +687,13 @@ Geannuleerde orders worden overgeslagen. Die knop verschijnt pas bij een klant m
 meer dan één actieve order. Een klik op de klantnaam klapt dat blok in of uit en
 bewaart naam en klanttotaal in beeld; **Alles inklappen** / **Alles uitklappen**
 bedient het hele overzicht.
+
+Voorraad is een tabel met één regel per product: foto, Gebakken, Geteld,
+Gereserveerd en Vrij. Bakronde toont na de planningsfase eerst de geselecteerde
+producten, zonder scrollvak; de voorkeurtegels verdwijnen dan als er geen voorkeuren
+zijn. In Productieplanning staan smaak, voorbestellingen, aantal en plateaus op één
+regel, valt **Geen recept** op, en verschijnt de kolom Afwerken alleen als die
+afwijkt van Met buffer.
 
 Elke order toont de stap die bij zijn blok past (**Order klaar** en **Klantlabel**
 bij Nog te verwerken, **Klantlabel** bij Klaar). Intern label, CSV voor Brother,

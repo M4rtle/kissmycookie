@@ -176,6 +176,16 @@
   function selectionState() {
     q('#selection-state').textContent = t(dirtyMode === 'selection' ? 'Nog niet gepubliceerd' : data.selection.products.length ? 'Selectie bepaald' : 'Selectie nog niet bepaald');
     q('#selected-count').textContent=draft.size;
+    q('#product-filter option[value=selected]').textContent=t('Geselecteerd')+' ('+draft.size+')';
+  }
+  // Past the planning phase the round shows its own selection first; your own filter choice wins.
+  let productFilterTouched=false;
+  q('#product-filter').addEventListener('change',()=>{productFilterTouched=true;});
+  function phaseDefaults(round){
+    const planning=!round || round.state==='planned';
+    if(!productFilterTouched)q('#product-filter').value=planning || !data.selection.products.length?'all':'selected';
+    // Preference tiles only matter while you still choose what to bake.
+    q('#bake-stats').hidden=!planning && !data.visitors && !data.counts.some(item=>item.count);
   }
   function renderShare() {
     const round = current();
@@ -224,7 +234,7 @@
     q('#visitor-count').textContent = data.visitors;
     q('#vote-count').textContent = data.counts.reduce((total,item)=>total+item.count,0);
     showUpdated();
-    selectionState();
+    selectionState();phaseDefaults(round);
     renderShare();
     const counts = new Map(data.counts.map(item=>[item.product_id,item.count]));
     const rows = [...KMCWishlistProducts].sort((a,b)=>(counts.get(b[0])||0)-(counts.get(a[0])||0)||t(a[1]).localeCompare(t(b[1])));
@@ -248,6 +258,8 @@
       choice.append(toggle); tr.append(label,value,choice); q('#results').append(tr);
     }
     q('#stock-results').replaceChildren();
+    // Stock as a compact table: one line per product, photo kept for quick recognition.
+    if(stockDraft.size){const head=document.createElement('div');head.className='stock-head';head.setAttribute('aria-hidden','true');for(const title of ['Product','Gebakken','Geteld','Gereserveerd','Vrij']){const cell=document.createElement('span');cell.textContent=t(title);head.append(cell);}q('#stock-results').append(head);}
     for (const [id,name] of KMCWishlistProducts) {
       if (!stockDraft.has(id)) continue;
       const item = stockDraft.get(id), row = document.createElement('div'); row.className = 'admin-stock-row';
@@ -255,18 +267,19 @@
       const identity=productIdentity(id,t(name)),label=identity.wrapper;
       const kind = document.createElement('small'); kind.textContent = id.startsWith('macaron:')?'Macaron':t('Cookies & sweets'); identity.text.append(kind);
       const availableLabel = document.createElement('label'), available = document.createElement('input'); available.type='checkbox'; available.checked=item.available;
-      const caption = document.createElement('span'); caption.textContent=t('Gebakken en beschikbaar'); availableLabel.append(available,caption);
+      const caption = document.createElement('span'); caption.className='stock-caption'; caption.textContent=t('Gebakken en beschikbaar'); availableLabel.className='stock-available'; availableLabel.dataset.label=t('Gebakken'); availableLabel.append(available,caption);
       available.setAttribute('aria-label',t('Gebakken en beschikbaar')+': '+t(name)+' ('+kind.textContent+')');
       const quantityLabel = document.createElement('label'), quantityCaption = document.createElement('span'), quantity = document.createElement('input');
-      quantityCaption.textContent=t('Aantal (optioneel)'); quantity.type='number'; quantity.min='0'; quantity.max='100000'; quantity.step='1'; quantity.inputMode='numeric'; quantity.value=item.quantity ?? '';
+      quantityCaption.className='sr-only'; quantityLabel.className='stock-count'; quantityLabel.dataset.label=t('Geteld'); quantityCaption.textContent=t('Aantal (optioneel)'); quantity.placeholder=t('niet geteld'); quantity.type='number'; quantity.min='0'; quantity.max='100000'; quantity.step='1'; quantity.inputMode='numeric'; quantity.value=item.quantity ?? '';
       quantity.setAttribute('aria-label',t('Aantal (optioneel)')+': '+t(name)+' ('+kind.textContent+')'); quantityLabel.append(quantityCaption,quantity);
-      const reservation=document.createElement('small');quantityLabel.append(reservation);
-      function reservationNote(){reservation.textContent=t('Gereserveerd')+': '+reservedQuantity(id)+' · '+t('Vrij beschikbaar')+': '+(item.quantity===null?t('niet geteld'):Math.max(0,item.quantity-reservedQuantity(id)));}
+      const reserved=document.createElement('div'),free=document.createElement('div');reserved.className=free.className='stock-number';reserved.dataset.label=t('Gereserveerd');free.dataset.label=t('Vrij');
+      reserved.title=t('Gereserveerd');free.title=t('Vrij beschikbaar');
+      function reservationNote(){reserved.textContent=reservedQuantity(id);const left=item.quantity===null?null:Math.max(0,item.quantity-reservedQuantity(id));free.textContent=left===null?'–':left;free.dataset.state=left===null?'unknown':left===0?'empty':left<10?'low':'';}
       reservationNote();
       available.addEventListener('change',()=>{item.available=available.checked;if(item.available && item.quantity===0)item.quantity=null;quantity.value=item.quantity ?? '';changed();});
       quantity.addEventListener('input',()=>{item.quantity=quantity.value==='' ? null : quantity.valueAsNumber;if(item.quantity===0)item.available=false;available.checked=item.available;changed();});
       function changed(){reservationNote();dirtyMode=JSON.stringify(stockItems())!==stockSnapshot?'stock':null;row.dataset.available=String(item.available);stockSummary();applyFilters();lock();}
-      row.append(label,availableLabel,quantityLabel);q('#stock-results').append(row);
+      row.append(label,availableLabel,quantityLabel,reserved,free);q('#stock-results').append(row);
     }
     if (!stockDraft.size) {const note=document.createElement('p');note.textContent=t('Publiceer eerst de productselectie om voorraad in te voeren.');q('#stock-results').append(note);}
     stockSummary();q('#admin-content').hidden=false;lock();
@@ -284,7 +297,7 @@
     q('#edit-round-name').value=round?.name || '';q('#edit-start').value=round?.start_date || '';q('#edit-end').value=round?.end_date || '';q('#edit-status').value=editingStatus(round);
   }
   function accept(next,received) {
-    if(next.selected!==data?.selected){resetOrder();selectedLabels.clear();}next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;fillDrafts();render();snapshot=received;message('');
+    if(next.selected!==data?.selected){resetOrder();selectedLabels.clear();productFilterTouched=false;}next.orders=(next.orders || []).map(order=>({...order,customer:customerName(order.customer)}));data=next;selectedRound=data.selected;fillDrafts();render();snapshot=received;message('');
   }
   async function load(round=selectedRound) {
     if(busy || dirtyMode)return;
@@ -391,6 +404,8 @@
     const host=q('#order-lines');host.replaceChildren();
     const active=(data.orders || []).filter(order=>order.status==='active');
     q('#order-count').textContent=active.length;
+    // Same wording as the overview: how many of these still have to be made.
+    q('#order-count').nextElementSibling.textContent=t('{count} nog te verwerken',{count:active.filter(o=>o.kind==='preorder').length});
     q('#order-revenue').textContent=money(active.filter(o=>!o.pricingPending).reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity*i.unitCents,0),0));
     q('#order-quantity').textContent=active.reduce((sum,order)=>sum+order.items.reduce((n,i)=>n+i.quantity,0),0);
     q('#order-list-count').textContent=data.orders?.length || 0;
@@ -713,6 +728,13 @@
     target.scrollIntoView({block:'start',behavior:'instant'});
   }
   q('#draft-edit').addEventListener('click',editDraft);
+  // Visitor statistics fold under the work overview; the choice is remembered on this device.
+  const visitorKey='kissmycookie.admin.visitors';
+  try{q('#visitor-panel').open=localStorage.getItem(visitorKey)==='open';}catch{/* Folded by default. */}
+  q('#visitor-panel').addEventListener('toggle',()=>{try{localStorage.setItem(visitorKey,q('#visitor-panel').open?'open':'closed');}catch{/* Not remembered. */}});
+  const visitorSummary=()=>{q('#visitor-summary').textContent=t('{count} bezoeken',{count:q('#analytics-visits').textContent})+' · '+q('#analytics-period').selectedOptions[0].textContent;};
+  new MutationObserver(visitorSummary).observe(q('#analytics-visits'),{childList:true,characterData:true,subtree:true});
+  q('#analytics-period').addEventListener('change',visitorSummary);document.addEventListener('languagechange',visitorSummary);visitorSummary();
   q('#draft-discard').addEventListener('click',()=>{if(dirtyMode==='planning'){q('#create-round-form').reset();dirtyMode=null;lock();}else if(dirtyMode==='recipes')window.KMCProduction.discard();else q('#discard-'+dirtyMode)?.click();});
   q('#draft-save').addEventListener('click',()=>{
     if(busy || !dirtyMode)return;const mode=dirtyMode;

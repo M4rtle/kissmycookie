@@ -179,3 +179,48 @@
 .order-card .order-more-menu{min-width:200px}
 }
 @media(max-width:400px){.wishlist-admin .order-stage-switch button{flex-direction:column;gap:2px;padding:4px;line-height:1.2}}
+
+/* Stock as a compact table (step 3). */
+#stock-results .stock-head,#stock-results .admin-stock-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 110px 96px 70px;gap:14px;align-items:center}
+#stock-results .stock-head{padding:10px 12px 8px 16px;font-size:12px;color:var(--admin-muted);border-bottom:1px solid var(--admin-line)}
+#stock-results .stock-head span:nth-child(n+4){text-align:right}#stock-results .stock-head span:nth-child(2){text-align:center}
+#stock-results .admin-stock-row{padding:8px 12px 8px 13px;border-bottom:1px solid #eef0f5;border-left:3px solid transparent}
+#stock-results .admin-stock-row[data-available=true]{border-left-color:#48a77a}
+#stock-results .product-identity{gap:10px}#stock-results .product-identity img{width:36px;height:36px}
+#stock-results .product-identity>div{font-size:13px}#stock-results .product-identity small{margin-top:1px}
+#stock-results .stock-available{justify-content:center;min-height:44px;cursor:pointer}
+#stock-results .stock-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#stock-results .stock-count{display:block;min-height:0}#stock-results .stock-count input{min-height:40px;padding:6px 10px}
+#stock-results .stock-number{text-align:right;font-size:14px;font-variant-numeric:tabular-nums;color:var(--admin-ink)}
+#stock-results .stock-number[data-state=unknown]{color:#8a95a5}#stock-results .stock-number[data-state=low]{color:#9c6508;font-weight:600}#stock-results .stock-number[data-state=empty]{color:#a5473d;font-weight:600}
+@media(max-width:760px){
+#stock-results .stock-head{display:none}
+#stock-results .admin-stock-row{grid-template-columns:44px minmax(0,1fr) 64px 56px;grid-template-areas:"name name name name" "baked count reserved free";gap:6px 10px;padding:10px 4px 10px 11px;align-items:end}
+#stock-results .product-identity{grid-area:name}#stock-results .stock-available{grid-area:baked}#stock-results .stock-count{grid-area:count}#stock-results .stock-number:nth-last-child(2){grid-area:reserved}#stock-results .stock-number:last-child{grid-area:free}
+#stock-results [data-label]:before{content:attr(data-label);display:block;margin-bottom:4px;font-size:11px;font-weight:400;color:var(--admin-muted);text-align:inherit}
+#stock-results .stock-available{flex-direction:column;align-items:center;gap:0;min-height:0}#stock-results .stock-available:before{margin-bottom:8px}
+#stock-results .stock-number{padding-bottom:10px}#stock-results .stock-number:before{padding-bottom:4px}
+}
+
+/* Step 3: slimmer round bar, selection without inner scroll, folded visitor statistics. */
+.round-context{padding:10px 16px;margin-bottom:18px}.round-picker label{margin-bottom:3px}.round-picker select{min-height:40px}
+.round-context #refresh{min-height:36px;padding:6px 12px;font-size:12px}
+@media(min-width:1101px){.round-context{position:sticky;top:88px;z-index:15;box-shadow:0 4px 14px #24344a0d}}
+.admin-results.selection-results{max-height:none;overflow:visible}.selection-results th{position:static}
+.visitor-panel{margin-top:30px}
+.visitor-panel>summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;padding:14px 44px 14px 0;border-top:1px solid var(--admin-line);cursor:pointer;list-style:none}
+.visitor-panel>summary::-webkit-details-marker{display:none}.visitor-panel>summary:after{top:12px;right:6px;color:#5b6778}
+.visitor-panel>summary .overview-title{margin:0}#visitor-summary{font-size:12px;color:var(--admin-muted)}
+.visitor-panel[open]>summary{margin-bottom:12px}
+@media(max-width:760px){
+#stock-results .admin-stock-row{grid-template-columns:62px minmax(0,1fr) 86px 44px;align-items:start}
+#stock-results [data-label]:before{line-height:16px;margin-bottom:4px}
+#stock-results .stock-available{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}#stock-results .stock-available:before{margin-bottom:4px}
+#stock-results .stock-available input{margin:11px 0}
+#stock-results .stock-number{padding:0;line-height:44px}#stock-results .stock-number:before{padding:0;line-height:16px}
+#stock-results .stock-count input{min-height:44px}
+}
+@media(max-width:420px){
+#stock-results .admin-stock-row{grid-template-columns:62px minmax(0,1fr) 84px 40px;grid-template-areas:"name name reserved free" "baked count count count";row-gap:4px}
+#stock-results .product-identity{align-self:center}
+}

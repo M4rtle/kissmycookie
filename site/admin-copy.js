@@ -5,6 +5,13 @@
 
   ['Meer','More','Plus'],
   ['Overzicht','Overview','Aperçu'],
+  ['Gebakken','Baked','Cuit'],
+  ['{count} nog te verwerken','{count} still to process','{count} encore à traiter'],
+  ['{count} bezoeken','{count} visits','{count} visites'],
+  ['Geen recept','No recipe','Pas de recette'],
+  ['Dit product telt niet mee in bereidingen en ingrediënten.','This product is left out of preparations and ingredients.','Ce produit n’est pas compté dans les préparations et les ingrédients.'],
+  ['Geteld','Counted','Compté'],
+  ['Vrij','Available','Disponible'],
   ['niet geteld','not counted','non compté'],
   ['Naar voorraad','Go to stock','Vers le stock'],
   ['Naar dozen','Go to boxes','Vers les boîtes'],

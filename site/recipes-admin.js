@@ -123,7 +123,10 @@
         checkbox.setAttribute('aria-label',t('Volledige plateaus voor {name}',{name:name(id)}));
         checkbox.addEventListener('change',()=>{plan.trayOverrides ||= {};plan.trayOverrides[id]=checkbox.checked;changed();renderResult();});trayLabel.append(checkbox,el('span','Volledige plateaus'));row.append(trayLabel);
       }
-      if(ordered[id] || !products[id])row.append(el('small',t('{count} openstaande voorbestellingen{missing}',{count:ordered[id]||0,missing:products[id]?'':t(' · recept ontbreekt')})));
+      // Name, preorders, quantity and tray choice on one line; a missing recipe stands out.
+      const caption=label.querySelector('span');
+      if(ordered[id])caption.append(el('small',t('{count} openstaande voorbestellingen{missing}',{count:ordered[id],missing:''})));
+      if(!products[id]){const missing=el('small','Geen recept','recipe-missing');missing.title=t('Dit product telt niet mee in bereidingen en ingrediënten.');caption.append(missing);}
       targets.append(row);
     }
     if(!ids.length)targets.append(el('p','Publiceer je bakselectie of gebruik de aantallen van de foto.'));
@@ -141,9 +144,11 @@
     const root=$('#production-result');if(!root||!data?.selected)return;expandedSections=new Set([...root.querySelectorAll('details[open]')].map(d=>d.dataset.section));root.replaceChildren();const r=result(),b=book(),cards=KMCRecipePDF.cards(b,r);
     const counts=panel('Productieoverzicht',root),wrap=el('div',undefined,'recipe-table-scroll'),table=el('table',undefined,'recipe-plan-table');
     const caption=el('caption','Aantal afgewerkte stuks per product');caption.className='sr-only';table.append(caption);
-    const head=el('thead'),header=el('tr');for(const title of ['Product','Met buffer','Afwerken','Plateaus shells']){const th=el('th',title);th.scope='col';header.append(th);}head.append(header);table.append(head);
+    // "Afwerken" only appears when full trays make it differ from the buffered count.
+    const differs=r.rows.some(row=>row.count!==row.buffered || row.upgraded);
+    const head=el('thead'),header=el('tr');for(const title of ['Product','Met buffer',...(differs?['Afwerken']:[]),'Plateaus shells']){const th=el('th',title);th.scope='col';header.append(th);}head.append(header);table.append(head);
     const body=el('tbody');
-    for(const row of r.rows){const tr=el('tr'),label=el('th',name(row.id));label.scope='row';const completed=el('td',String(row.count));if(row.upgraded)completed.append(el('small',t('+{count} door opwaarderen',{count:row.upgraded})));tr.append(label,el('td',String(row.buffered)),completed,el('td',row.plateaus===null?'—':String(row.plateaus)));body.append(tr);}
+    for(const row of r.rows){const tr=el('tr'),label=el('th',name(row.id));label.scope='row';const completed=el('td',String(row.count));if(row.upgraded)completed.append(el('small',t('+{count} door opwaarderen',{count:row.upgraded})));tr.append(label,el('td',String(row.buffered)),...(differs?[completed]:[]),el('td',row.plateaus===null?'—':String(row.plateaus)));body.append(tr);}
     table.append(body);wrap.append(table);counts.append(wrap);
     if(!r.rows.length)counts.append(el('p','Vul aantallen in om je productie te berekenen.'));
     const documents=panel('Documenten',root),exportRow=el('div',undefined,'recipe-export'),label=el('label');label.append(el('span','Kies je PDF'));const select=el('select');select.id='production-document';

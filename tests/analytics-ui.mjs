@@ -31,6 +31,9 @@ try{
   await admin.goto('https://cookie.test/opvolging#key='+key);
   await admin.locator('#admin-content').waitFor({state:'visible'});
   await admin.getByRole('button',{name:'Overzicht',exact:true}).click();
+  // Visitor statistics are folded under the work overview until opened; the choice is remembered.
+  assert.equal(await admin.locator('#visitor-panel').evaluate(node=>node.open),false);
+  await admin.locator('#visitor-panel>summary').click();
   await admin.locator('#analytics-countries td').first().waitFor();
   assert.equal(await admin.locator('#analytics-visits').textContent(),'1');
   assert.equal(await admin.locator('#analytics-belgium').textContent(),'1');
