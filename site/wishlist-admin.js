@@ -14,12 +14,25 @@
     const key=collapseKey(customer);if(collapsed)collapsedCustomers.add(key);else collapsedCustomers.delete(key);
     for(const group of document.querySelectorAll('.order-customer-group'))if(group.dataset.customerKey===customer){
       group.querySelector('.customer-orders').hidden=collapsed;
-      const button=group.querySelector('[data-action=collapse]');button.textContent=t(collapsed?'Orders tonen':'Orders inklappen');button.setAttribute('aria-expanded',String(!collapsed));
+      const button=group.querySelector('[data-action=collapse]');button.setAttribute('aria-expanded',String(!collapsed));button.title=t(collapsed?'Orders tonen':'Orders inklappen');
     }
+    updateFoldToggle();
+  }
+  // "Alles uitklappen" as soon as one customer block is folded, else "Alles inklappen".
+  function updateFoldToggle(){
+    const groups=[...document.querySelectorAll('.order-customer-group')],folded=groups.some(group=>group.querySelector('.customer-orders').hidden);
+    q('#collapse-customers').hidden=folded;q('#expand-customers').hidden=!folded;
+  }
+  // Mobile: one stage at a time (to process, ready, cancelled).
+  let orderStageView='pending';
+  function setOrderStage(stage){
+    orderStageView=stage;
+    for(const button of document.querySelectorAll('#order-stage-switch [data-stage]'))button.setAttribute('aria-pressed',String(button.dataset.stage===stage));
+    for(const section of document.querySelectorAll('.order-stage'))section.classList.toggle('is-current',section.dataset.stage===stage);
   }
   const tabs = ['bake','stock','orders','recipes','production','analytics','settings'];
-  let activeTab = new URLSearchParams(location.search).get('view') || 'bake';
-  if (!tabs.includes(activeTab)) activeTab='bake';
+  let activeTab = new URLSearchParams(location.search).get('view') || 'analytics';
+  if (!tabs.includes(activeTab)) activeTab='analytics';
   selectedRound = new URLSearchParams(location.search).get('round') || undefined;
   let orderId = crypto.randomUUID(), orderItems = [];
   const fragment = new URLSearchParams(location.hash.slice(1));
@@ -33,7 +46,7 @@
   function closeMore(){q('#nav-more').setAttribute('aria-expanded','false');}
   function setTab(tab,focus=false,analytics=true) {
     activeTab=tab;
-    const headings={recipes:['Receptenboek','Je basisrecepten en gedeelde vullingen.'],production:['Productieplanning','Van gewenste stuks naar bereidingen en ingrediënten.'],bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Dashboard','Wat er nog te doen is en hoe bezoekers je vinden.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
+    const headings={recipes:['Receptenboek','Je basisrecepten en gedeelde vullingen.'],production:['Productieplanning','Van gewenste stuks naar bereidingen en ingrediënten.'],bake:['Bakronde','Kies je assortiment en plan je volgende bakronde.'],stock:['Voorraad','Een helder overzicht van wat klaar is voor verkoop.'],orders:['Orders','Bestellingen, klantgegevens en labels op één plek.'],analytics:['Overzicht','Wat er nog te doen is en hoe bezoekers je vinden.'],settings:['Instellingen','Je persoonlijke toegang en de app op je toestellen.']};
     for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',String(button.dataset.tab===tab));
     q('#nav-more').classList.toggle('is-current',Boolean(q('#nav-more-panel [data-tab="'+tab+'"]')));if(focus)closeMore();
     for (const id of tabs) q('#tab-'+id).hidden=id!==tab;
@@ -44,7 +57,7 @@
     q('#workspace-title').textContent=t(headings[tab][0]);
     q('#workspace-description').textContent=t(headings[tab][1]);
     document.title=t(headings[tab][0])+' · Kiss My Cookie';
-    if(focus){history.replaceState(null,'',location.pathname+(tab==='bake'?'':'?view='+tab));q('#workspace-title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});message('');}
+    if(focus){history.replaceState(null,'',location.pathname+(tab==='analytics'?'':'?view='+tab));q('#workspace-title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});message('');}
     if(tab==='analytics' && data && analytics)document.dispatchEvent(new Event('kmc:analytics-open'));
   }
   const normalized = value => value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -67,7 +80,14 @@
           stage.querySelector('.count-badge').textContent=count;
           stage.querySelector('.order-stage-empty').hidden=count>0;
           stage.hidden=(filter!=='all' || stage.dataset.stage==='cancelled') && count===0;
+          const switchButton=q('#order-stage-switch [data-stage="'+stage.dataset.stage+'"]');switchButton.querySelector('.count-badge').textContent=count;switchButton.hidden=stage.hidden;
+          switchButton.querySelector('span').textContent=t({pending:'Te verwerken',ready:'Klaar',cancelled:'Geannuleerd'}[stage.dataset.stage]);
         }
+        const stageFilter={preorder:'pending',stock:'ready',cancelled:'cancelled'}[filter];
+        // Keep the chosen stage unless it is empty and another stage has orders.
+        const counts=new Map([...document.querySelectorAll('.order-stage')].filter(stage=>!stage.hidden).map(stage=>[stage.dataset.stage,stage.querySelectorAll('.order-card:not([hidden])').length]));
+        setOrderStage(stageFilter || (counts.get(orderStageView)?orderStageView:[...counts].find(([,count])=>count>0)?.[0] || (counts.has(orderStageView)?orderStageView:'pending')));
+        updateFoldToggle();
       }
     }
     updateLabelSelection();
@@ -241,7 +261,7 @@
       quantityCaption.textContent=t('Aantal (optioneel)'); quantity.type='number'; quantity.min='0'; quantity.max='100000'; quantity.step='1'; quantity.inputMode='numeric'; quantity.value=item.quantity ?? '';
       quantity.setAttribute('aria-label',t('Aantal (optioneel)')+': '+t(name)+' ('+kind.textContent+')'); quantityLabel.append(quantityCaption,quantity);
       const reservation=document.createElement('small');quantityLabel.append(reservation);
-      function reservationNote(){reservation.textContent=t('Gereserveerd')+': '+reservedQuantity(id)+' · '+t('Vrij beschikbaar')+': '+(item.quantity===null?'?':Math.max(0,item.quantity-reservedQuantity(id)));}
+      function reservationNote(){reservation.textContent=t('Gereserveerd')+': '+reservedQuantity(id)+' · '+t('Vrij beschikbaar')+': '+(item.quantity===null?t('niet geteld'):Math.max(0,item.quantity-reservedQuantity(id)));}
       reservationNote();
       available.addEventListener('change',()=>{item.available=available.checked;if(item.available && item.quantity===0)item.quantity=null;quantity.value=item.quantity ?? '';changed();});
       quantity.addEventListener('input',()=>{item.quantity=quantity.value==='' ? null : quantity.valueAsNumber;if(item.quantity===0)item.available=false;available.checked=item.available;changed();});
@@ -382,6 +402,8 @@
     for(const order of active.filter(o=>o.kind==='preorder'))for(const item of order.items)pending.set(item.product,(pending.get(item.product) || 0)+item.quantity);
     if(!pending.size){const p=document.createElement('p');p.textContent=t('Geen openstaande voorbestellingen.');summary.append(p);}
     for(const [product,quantity] of pending){const p=document.createElement('p');p.textContent=quantity+' × '+productName(product);summary.append(p);}
+    q('#preorder-panel summary>span').textContent=t('Openstaande voorbestellingen');q('#order-stage-switch').setAttribute('aria-label',t('Orders per fase'));
+    q('#preorder-total').textContent=t('{count} stuks',{count:[...pending.values()].reduce((a,b)=>a+b,0)});
     q('#order-editor-title').textContent=t(old?'Order aanpassen':'Nieuwe order');
     const selection=new Set(data.selection.products),rank=id=>orderItems.some(i=>i.product===id && i.quantity!==0)?0:selection.has(id)?1:2;
     for(const [id] of [...KMCWishlistProducts].sort((a,b)=>rank(a[0])-rank(b[0]))){
@@ -389,7 +411,7 @@
       const previous=old?.kind!=='preorder' ? (old?.items.find(i=>i.product===stock.product)?.quantity || 0) : 0;
       if(!preorder && !stock.available && !old?.items.some(i=>i.product===id) && !orderItems.some(i=>i.product===id && i.quantity>0))continue;
       const row=document.createElement('div');row.className='admin-stock-row';row.dataset.product=id;row.dataset.extra=String(rank(id)===2);
-      const name=document.createElement('div'),stockNote=document.createElement('small');name.textContent=productName(stock.product);stockNote.textContent=t('Vrij beschikbaar')+': '+(stock.quantity===null?'?':Math.max(0,stock.quantity-reservedQuantity(id,old?.id)));name.append(stockNote);
+      const name=document.createElement('div'),stockNote=document.createElement('small');name.textContent=productName(stock.product);stockNote.textContent=t('Vrij beschikbaar')+': '+(stock.quantity===null?t('niet geteld'):Math.max(0,stock.quantity-reservedQuantity(id,old?.id)));name.append(stockNote);
       const item=orderItems.find(i=>i.product===stock.product) || {product:stock.product,quantity:0,unitCents:data.unitPrices?.[stock.product] ?? 0};
       if(!orderItems.includes(item))orderItems.push(item);
       const qtyLabel=document.createElement('label'),priceLabel=document.createElement('label');
@@ -430,7 +452,8 @@
       if(order.pricingPending)total.pending=true;
       else {total.cents+=order.items.reduce((sum,item)=>sum+item.quantity*item.unitCents,0);total.estimate ||= Boolean(order.priceEstimate);}
     }
-    const customerGroups=new Map();
+    const customerGroups=new Map(),activeCount=new Map();
+    for(const order of active){const customer=customerKey(order.customer);activeCount.set(customer,(activeCount.get(customer) || 0)+1);}
     for(const {order} of groupedCustomerOrders(data.orders || [])){
       const customer=customerKey(order.customer);
       const stage=order.status==='cancelled'?'cancelled':order.kind==='preorder'?'pending':'ready';
@@ -438,9 +461,11 @@
       if(!customerGroups.has(groupKey)){
         const group=document.createElement('section');group.className='order-customer-group';group.dataset.customerKey=groupKey;
         const heading=document.createElement('h4');
-        const customerName=document.createElement('span');customerName.className='order-customer-name';customerName.textContent=order.customer.trim().replace(/\s+/g,' ');heading.append(customerName);
         const orders=document.createElement('div');orders.className='customer-orders';orders.id='customer-orders-'+customerGroups.size;
         const collapsed=collapsedCustomers.has(collapseKey(groupKey));orders.hidden=collapsed;
+        const toggle=document.createElement('button');toggle.type='button';toggle.className='order-customer-name';toggle.dataset.action='collapse';toggle.textContent=order.customer.trim().replace(/\s+/g,' ');
+        toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-controls',orders.id);toggle.title=t(collapsed?'Orders tonen':'Orders inklappen');
+        toggle.addEventListener('click',()=>setCustomerCollapsed(groupKey,!orders.hidden));heading.append(toggle);
         group.append(heading);
         const total=customerTotals.get(customer);
         if(stage!=='cancelled' && total){
@@ -452,13 +477,13 @@
           amount.title=description.join(' ');amount.setAttribute('aria-label',amount.title);heading.append(amount);
         }
         const controls=document.createElement('div');controls.className='order-customer-controls';
-        const toggle=document.createElement('button');toggle.type='button';toggle.className='admin-secondary';toggle.dataset.action='collapse';toggle.textContent=t(collapsed?'Orders tonen':'Orders inklappen');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-controls',orders.id);toggle.addEventListener('click',()=>setCustomerCollapsed(groupKey,!orders.hidden));controls.append(toggle);
-        if(stage!=='cancelled'){
+        // Paying for the whole customer only matters with more than one order.
+        if(stage!=='cancelled' && activeCount.get(customer)>1){
           const paid=active.filter(o=>customerKey(o.customer)===customer).every(o=>o.paid===true);
           const button=document.createElement('button');button.type='button';button.className='order-payment-toggle';button.dataset.action='customer-payment';button.disabled=busy || Boolean(dirtyMode) || current()?.status==='closed';button.textContent=t(paid?'Alles betaald':'Alles als betaald markeren');button.setAttribute('aria-pressed',String(paid));button.setAttribute('aria-label',t(paid?'Alles als nog te betalen markeren':'Alles als betaald markeren')+': '+order.customer);button.title=t('Voor alle actieve orders van deze klant in deze bakronde, ook buiten het huidige filter.');
           button.addEventListener('click',()=>{if(busy || dirtyMode || current()?.status==='closed')return;save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'customer-payment',paid:!paid},'Betaalstatus opgeslagen.');});controls.append(button);
         }
-        group.append(controls,orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
+        group.append(...(controls.children.length?[controls]:[]),orders);stages.get(stage).append(group);customerGroups.set(groupKey,orders);
       }
       const group=customerGroups.get(groupKey);
       const card=document.createElement('article');card.className='order-card';card.dataset.customer=order.customer;card.dataset.state=order.status;card.dataset.kind=order.kind || 'stock';
@@ -494,17 +519,24 @@
         payment.append(button);
       }
       header.append(name,payment);
-      const actions=document.createElement('div');actions.className='admin-selection-actions';
-      const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t(label);if(label==='Order annuleren')b.dataset.action='cancel';if(label==='Order klaar')b.dataset.action='complete';b.disabled=busy || Boolean(dirtyMode);b.addEventListener('click',fn);actions.append(b);};
+      const actions=document.createElement('div');actions.className='admin-selection-actions order-actions';
+      const more=document.createElement('details'),moreSummary=document.createElement('summary'),menu=document.createElement('div');
+      more.className='order-more';moreSummary.textContent=t('Meer');moreSummary.setAttribute('aria-label',t('Meer acties')+': '+order.customer+' · '+order.number);menu.className='order-more-menu';more.append(moreSummary,menu);
+      // Open upwards when the menu would end behind the bottom navigation or the screen edge.
+      more.addEventListener('toggle',()=>{if(!more.open)return;more.classList.remove('is-up');const nav=q('.admin-tabs').getBoundingClientRect(),limit=nav.top>innerHeight/2?nav.top:innerHeight;if(menu.getBoundingClientRect().bottom>limit-8)more.classList.add('is-up');});
+      const add=(label,fn,host=actions)=>{const b=document.createElement('button');b.type='button';b.textContent=t(label);if(label==='Order annuleren')b.dataset.action='cancel';if(label==='Order klaar')b.dataset.action='complete';if(label==='Aanpassen')b.dataset.action='edit';b.disabled=busy || Boolean(dirtyMode);b.addEventListener('click',()=>{more.open=false;fn();});host.append(b);};
       if(order.status==='active'){
-        add(order.customerLabelPrintedAt?'Klantlabel opnieuw afdrukken':'Klantlabel',()=>printOrder(order,false));if(!order.pricingPending){add('Intern label',()=>printOrder(order,true));add('CSV voor Brother',()=>exportOrder(order));}
-        if(current()?.status!=='closed'){
-          add('Aanpassen',()=>{orderId=order.id;orderItems=order.items.map(i=>({...i}));q('#order-customer').value=order.customer;q('#order-kind').value=order.kind || 'stock';markOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});
-          if(order.kind==='preorder')add('Order klaar',()=>{if(confirm(t('Voorbestelling klaarzetten? De aantallen gaan van de voorraad af.')))save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'complete'},'Order klaar. De voorraad is bijgewerkt.');});
-          add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');});
+        const editable=current()?.status!=='closed';
+        if(editable && order.kind==='preorder')add('Order klaar',()=>{if(confirm(t('Voorbestelling klaarzetten? De aantallen gaan van de voorraad af.')))save('orders',{round:data.selected,revision:data.stock.revision,roundRevision:current().revision,id:order.id,action:'complete'},'Order klaar. De voorraad is bijgewerkt.');});
+        add(order.customerLabelPrintedAt?'Klantlabel opnieuw afdrukken':'Klantlabel',()=>printOrder(order,false));
+        if(!order.pricingPending){add('Intern label',()=>printOrder(order,true),menu);add('CSV voor Brother',()=>exportOrder(order),menu);}
+        if(editable){
+          add('Aanpassen',()=>{orderId=order.id;orderItems=order.items.map(i=>({...i}));q('#order-customer').value=order.customer;q('#order-kind').value=order.kind || 'stock';markOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();},menu);
+          add('Order annuleren',()=>{if(confirm(t(order.kind==='preorder'?'Voorbestelling annuleren?':'Order annuleren en de voorraad terugzetten?')))save('orders',orderBody('cancel',order.id),'Order opgeslagen.');},menu);
         }
+        if(menu.children.length)actions.append(more);
       }
-      const packaging=packagingForOrder(order);card.append(header,detail,...(packaging?[packaging]:[]),actions);group.append(card);
+      const packaging=packagingForOrder(order);card.append(header,detail,...(packaging?[packaging]:[]),...(actions.children.length?[actions]:[]));group.append(card);
     }
   }
   // Work overview on the dashboard: saved data of the chosen round only.
@@ -529,9 +561,9 @@
     }
     host.append(tiles);
     if(unpaid.some(order=>order.pricingPending))host.append(make('p','overview-note','* '+t('Onvolledig totaal: bestellingen zonder volledige prijs zijn niet meegerekend.')));
-    const panel=(title,help,id,target)=>{
+    const panel=(title,help,id,target,label)=>{
       const section=make('section','admin-panel');section.id=id;section.append(make('h3','',t(title)),make('p','admin-muted',t(help)));
-      const open=make('button','admin-secondary',t('Openen'));open.type='button';open.setAttribute('aria-label',t('Openen')+': '+t(title));open.addEventListener('click',target);return {section,open};
+      const open=make('button','admin-secondary overview-open',t(label));open.type='button';open.addEventListener('click',target);return {section,open};
     };
     const table=(headings,rows)=>{
       const wrap=make('div','admin-results'),element=make('table'),head=make('thead'),body=make('tbody'),line=make('tr');
@@ -545,16 +577,16 @@
     const stock=[...new Set([...selected,...items.keys(),...reserved.keys()])].filter(id=>selected.has(id) || reserved.has(id) || items.get(id)?.available).map(id=>{
       const quantity=items.get(id)?.quantity ?? null,ordered=reserved.get(id) || 0;return {id,quantity,ordered,left:quantity===null?null:quantity-ordered};
     }).sort((a,b)=>(a.left ?? Infinity)-(b.left ?? Infinity) || b.ordered-a.ordered || productName(a.id).localeCompare(productName(b.id)));
-    const stockPanel=panel('Voorraad na voorbestellingen','Getelde voorraad min wat nog te verwerken is.','overview-stock',()=>setTab('stock',true));
+    const stockPanel=panel('Voorraad na voorbestellingen','Getelde voorraad min wat nog te verwerken is.','overview-stock',()=>setTab('stock',true),'Naar voorraad');
     stockPanel.section.append(stock.length?table(['Product','Voorraad','Besteld','Over'],stock.map(row=>{
-      const left=make('span','overview-left',row.left===null?'?':row.left);
+      const left=make('span','overview-left',row.left===null?t('niet geteld'):row.left);if(row.left===null)left.classList.add('is-unknown');
       const state=row.left===null?'':row.left<0?'Tekort':row.left===0?'Op':row.left<10?'Laatste stuks':'';
       if(state){const badge=make('small','overview-badge',t(state));badge.dataset.state=row.left<0?'short':row.left===0?'empty':'low';left.prepend(badge);}
-      return [productName(row.id),row.quantity ?? '?',row.ordered,left];
+      return [productName(row.id),row.quantity ?? make('span','overview-unknown','–'),row.ordered,left];
     })):make('p','admin-empty',t('Nog geen producten in deze bakronde.')),stockPanel.open);
-    const boxPanel=panel('Dozenvoorraad','Lege dozen voor alle bakrondes.','overview-boxes',()=>{setTab('stock',true);q('#packaging-panel').open=true;q('#packaging-panel').scrollIntoView({block:'start',behavior:'instant'});});
+    const boxPanel=panel('Dozenvoorraad','Lege dozen voor alle bakrondes.','overview-boxes',()=>{setTab('stock',true);q('#packaging-panel').open=true;q('#packaging-panel').scrollIntoView({block:'start',behavior:'instant'});},'Naar dozen');
     boxPanel.section.append(table(['Formaat','Over'],(data.packaging?.items || []).map(box=>{
-      const left=make('span','overview-left',box.quantity ?? '?');
+      const left=make('span','overview-left',box.quantity ?? t('niet geteld'));if(box.quantity===null)left.classList.add('is-unknown');
       if(box.quantity===0){const badge=make('small','overview-badge',t('Op'));badge.dataset.state='empty';left.prepend(badge);}
       return [boxName(box.id),left];
     })),boxPanel.open);
@@ -664,7 +696,9 @@
   q('#discard-order').addEventListener('click',()=>{resetOrder();dirtyMode=null;q('#order-editor').open=false;render();load();});
   for(const button of document.querySelectorAll('[data-tab]'))button.addEventListener('click',()=>setTab(button.dataset.tab,true));
   q('#nav-more').addEventListener('click',()=>q('#nav-more').setAttribute('aria-expanded',String(q('#nav-more').getAttribute('aria-expanded')!=='true')));
-  document.addEventListener('click',event=>{if(!event.target.closest('.admin-tabs'))closeMore();});
+  document.addEventListener('click',event=>{if(!event.target.closest('.admin-tabs'))closeMore();for(const menu of document.querySelectorAll('.order-more[open]'))if(!menu.contains(event.target))menu.open=false;});
+  document.addEventListener('keydown',event=>{const menu=event.key==='Escape' && document.querySelector('.order-more[open]');if(menu){menu.open=false;menu.querySelector('summary').focus();}});
+  for(const button of document.querySelectorAll('#order-stage-switch [data-stage]'))button.addEventListener('click',()=>setOrderStage(button.dataset.stage));
   document.addEventListener('keydown',event=>{if(event.key==='Escape' && q('#nav-more').getAttribute('aria-expanded')==='true'){closeMore();q('#nav-more').focus();}});
   for(const prefix of ['product','stock','order']){q('#'+prefix+'-search').addEventListener('input',applyFilters);q('#'+prefix+'-filter').addEventListener('change',applyFilters);}
   q('#new-order').addEventListener('click',()=>{if(busy || dirtyMode)return;resetOrder();renderOrders();applyFilters();q('#order-editor').open=true;q('#order-customer').focus();});

@@ -472,13 +472,13 @@ ontdubbeling; beheerders ontvangen uitsluitend totalen.
 
 ## Bezoekersdashboard
 
-Bovenaan het tabblad **Dashboard** staat het werkoverzicht van de gekozen bakronde:
+De beheertool opent op **Overzicht** (intern nog `view=analytics`). Bovenaan staat het werkoverzicht van de gekozen bakronde:
 orders die nog te verwerken, te betalen of te labelen zijn, de getelde voorraad min
 open voorbestellingen (dezelfde berekening als op de website) en de dozenvoorraad.
 Een klik op een tegel opent **Orders** met de bijbehorende filter. Controle:
 `node tests/dashboard-ui.mjs`.
 
-Het tabblad **Dashboard** in de beheertool toont bezoeken per dag, verwijzende
+Daaronder toont **Overzicht** bezoeken per dag, verwijzende
 domeinen, landen, vermoedelijke Belgische steden/regio’s en bekeken onderdelen
 en producten. Kies 7, 30 of 90 dagen; deze cijfers staan los van de bakronde.
 Bezoeken zijn homepage-openingen, geen unieke bezoekers. Productkeuzes en zichtbare
@@ -515,8 +515,9 @@ controleert registraties, dashboard, perioden, tabbladen, talen en mobiel.
 ## Vernieuwde opvolgmodule
 
 De beheertool heeft een zijmenu op desktop en vaste navigatie onderaan op gsm.
-Op gsm staan Receptenboek, Dashboard en Instellingen onder **Meer**.
-Bakronde, Voorraad, Orders, Dashboard en Instellingen hebben ieder een eigen scherm.
+Volgorde: Overzicht, Orders, Voorraad, Productieplanning, Bakronde, Receptenboek
+en Instellingen. Op gsm staan Bakronde, Receptenboek en Instellingen onder **Meer**.
+Elk onderdeel heeft een eigen scherm.
 De rondekeuze verschijnt alleen bij onderdelen die bij een bakronde horen. Het
 actieve scherm blijft via de parameter `view` behouden bij herladen.
 
@@ -681,6 +682,14 @@ Afgesloten rondes blijven uitgesloten.
 In Orders kun je met **Alles als betaald markeren** alle actieve orders van een klant
 in de gekozen bakronde samen afvinken, ook over de blokken Nog te verwerken en Klaar
 en buiten het huidige filter. Nogmaals klikken zet de betaalstatus samen terug.
-Geannuleerde orders worden overgeslagen. **Orders inklappen** bewaart naam en
-klanttotaal in beeld; **Alles inklappen** en **Alles uitklappen** bedienen het hele
-overzicht. De inklapkeuze blijft behouden bij verversen binnen de geopende pagina.
+Geannuleerde orders worden overgeslagen. Die knop verschijnt pas bij een klant met
+meer dan één actieve order. Een klik op de klantnaam klapt dat blok in of uit en
+bewaart naam en klanttotaal in beeld; **Alles inklappen** / **Alles uitklappen**
+bedient het hele overzicht.
+
+Elke order toont de stap die bij zijn blok past (**Order klaar** en **Klantlabel**
+bij Nog te verwerken, **Klantlabel** bij Klaar). Intern label, CSV voor Brother,
+Aanpassen en Order annuleren staan onder **Meer**. De verpakking staat op één regel
+met het voorgestelde formaat. Openstaande voorbestellingen zijn ingeklapt met het
+totaal aantal stuks. Op gsm toont Orders één blok tegelijk via de knoppen Te
+verwerken, Klaar en Geannuleerd, met hun aantallen. De inklapkeuze blijft behouden bij verversen binnen de geopende pagina.

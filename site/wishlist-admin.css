@@ -130,3 +130,52 @@
 .overview-grid .admin-panel>button{margin-top:16px}#tab-analytics>.admin-help{margin-top:20px}
 
 .order-view-controls,.order-customer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.order-customer-controls button,.order-view-controls button{font-size:12px;padding:8px 12px}.customer-orders[hidden]{display:none}
+
+/* Calmer workspace (Dec 2026): compact orders, one step per order, the rest under Meer. */
+.workspace-heading{margin-bottom:22px}
+.admin-filters .order-view-controls{margin:0;flex-shrink:0}.admin-filters .order-view-controls button{min-height:44px;font-size:12px}
+.preorder-panel>summary .count-badge{margin-left:8px;vertical-align:1px}.preorder-panel>.admin-panel{margin:0}
+.wishlist-admin .order-customer-name{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:0 6px 0 0;margin:-6px 0 -6px;border:0;border-radius:7px;background:transparent;color:var(--admin-ink);font:inherit;font-weight:600;text-align:left;cursor:pointer;box-shadow:none}
+.wishlist-admin .order-customer-name:hover{background:#00000008}
+.order-customer-name:before{content:'';flex-shrink:0;width:6px;height:6px;margin:0 2px 0 4px;border-right:2px solid #8a95a5;border-bottom:2px solid #8a95a5;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.order-customer-name[aria-expanded=false]:before{transform:rotate(-45deg)}
+.order-card .order-label-status,.order-card .order-position,.order-card .order-ready{padding:2px 9px;border:1px solid transparent;border-radius:20px}
+.order-card .order-label-status{background:#faf4e8;border-color:#e4d7ba;color:#795a25}
+.order-card .order-label-status.is-printed,.order-card .order-ready{background:#e8f4ec;border-color:#bddcc8;color:#286447}
+.order-card .order-position{background:#edf2ff;border-color:#dbe5fd;color:#2556d8}
+.order-card .order-packaging{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:10px 0 0;padding:8px 12px;border:1px solid #e6ebf3;border-radius:9px;background:#f8faff}
+.order-card .order-packaging>strong{font-size:12px;font-weight:500;color:#5b6778}
+.order-card .order-packaging .packaging-option{flex:1 1 260px;min-width:0;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:0;font-size:12px}
+.order-card .order-packaging>p{flex-basis:100%;margin:0;font-size:12px;color:#5b6778}
+.order-card .order-packaging>button{min-height:36px;padding:6px 10px;font-size:12px}
+.order-card .packaging-more{flex-basis:100%;margin:0}.order-card .packaging-option>span{flex:1;min-width:0}.order-card .packaging-option>button{flex-shrink:0}.order-card .packaging-more .packaging-option{padding-top:6px}
+.order-card .packaging-option button.admin-secondary{min-height:36px;padding:6px 10px;font-size:12px}
+.order-card .order-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:12px;padding-top:12px}
+.order-card .order-actions>button{flex:1 1 120px}.order-card .order-actions>button[data-action=complete]{flex:2 1 160px;order:0}
+.order-more{position:relative;flex:0 0 auto}
+.order-more>summary{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #d5dce7;border-radius:9px;background:#fff;color:#526174;font-size:12px;font-weight:500;cursor:pointer;list-style:none;user-select:none}
+.order-more>summary::-webkit-details-marker{display:none}
+.order-more>summary:after,.order-more[open]>summary:after{content:'';position:static;width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.order-more[open]>summary{background:#f3f6fc;border-color:#c7d2e3}
+.order-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:2px;min-width:220px;padding:6px;border:1px solid var(--admin-line);border-radius:12px;background:#fff;box-shadow:0 8px 32px #24344a2e}
+.order-card .order-more-menu button{width:100%;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--admin-ink);font-size:13px;font-weight:400;text-align:left;justify-content:flex-start}
+.order-card .order-more-menu button:hover:not(:disabled){background:#f3f6fc;box-shadow:none}
+.order-card .order-more-menu button[data-action=cancel]{margin-top:4px;border-top:1px solid var(--admin-line);border-radius:0 0 8px 8px;color:#a5473d}
+.order-card .order-more-menu button[data-action=cancel]:hover:not(:disabled){background:#fff0ee}
+.order-more.is-up .order-more-menu{top:auto;bottom:calc(100% + 6px)}
+.order-stage-switch{display:none}
+.overview-grid .overview-open{min-height:40px;font-size:12px}
+.overview-left.is-unknown{font-weight:400;font-size:12px;color:#8a95a5}.overview-unknown{color:#8a95a5}
+#selection-share-link{text-overflow:ellipsis}
+@media(pointer:coarse){.admin-help>summary{display:flex;align-items:center;min-height:40px}.admin-help>summary:after{top:50%;transform:translateY(-50%)}}
+@media(max-width:760px){
+.admin-filters:has(.order-view-controls){flex-wrap:wrap}.admin-filters .order-view-controls{flex-basis:100%}.admin-filters .order-view-controls button{width:100%}
+.order-stage-switch{display:flex;gap:6px;margin:0 0 12px}
+.wishlist-admin .order-stage-switch button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 8px;border:1px solid #d5dce7;background:#fff;color:#526174;font-size:12px}
+.wishlist-admin .order-stage-switch button[aria-pressed=true]{background:#edf2ff;border-color:#b9cbf6;color:#2556d8;font-weight:600}
+.order-stage-switch .count-badge{min-width:22px;padding:1px 6px;font-size:11px}
+.wishlist-admin .order-stage-switch button{min-width:0}
+#order-list .order-stage:not(.is-current){display:none}
+.order-card .order-more-menu{min-width:200px}
+}
+@media(max-width:400px){.wishlist-admin .order-stage-switch button{flex-direction:column;gap:2px;padding:4px;line-height:1.2}}

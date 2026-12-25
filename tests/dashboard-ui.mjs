@@ -24,7 +24,9 @@ await mkdir('research',{recursive:true});await p.waitForTimeout(400);await p.scr
 for(const [filter,,note] of tiles){
   await p.evaluate(()=>document.querySelector('#nav-analytics').click());await p.locator('.overview-tile[data-filter='+filter+']').click();
   assert.ok(await p.locator('#tab-orders').isVisible());assert.equal(await p.locator('#order-filter').inputValue(),filter);
-  assert.equal(await p.locator('.order-card:visible').count(),{preorder:3,unpaid:3,unprinted:4}[filter]);
+  // Phones show one stage at a time; the stage buttons carry the counts.
+  assert.equal(await p.locator('.order-card:not([hidden])').count(),{preorder:3,unpaid:3,unprinted:4}[filter]);
+  if(w<760)assert.equal((await p.locator('#order-stage-switch .count-badge').allTextContents()).reduce((a,b)=>a+Number(b),0),{preorder:3,unpaid:3,unprinted:4}[filter]);
 }
 await p.evaluate(()=>document.querySelector('#nav-analytics').click());await p.locator('#overview-boxes>button').click();
 assert.ok(await p.locator('#packaging-fields').isVisible());assert.deepEqual(errors,[]);

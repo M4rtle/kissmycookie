@@ -74,7 +74,7 @@ try{
   await popup.close();await page.reload();await page.locator('.order-label-status.is-printed').first().waitFor();
   assert.equal(await page.locator('.order-label-status.is-printed').count(),3);
   await page.locator('.order-overview').screenshot({path:'research/compact-label-controls-printed.png'});
-  popup=await open('[data-stage=ready] .order-card button:first-child');
+  popup=await open('[data-stage=ready] .order-card .order-actions>button:first-child');
   assert.equal(await popup.locator('.label').count(),1);await popup.close();
   await page.setViewportSize({width:320,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

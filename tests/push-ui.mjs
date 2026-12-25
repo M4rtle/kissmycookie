@@ -76,7 +76,7 @@ try{
   await second.page.waitForFunction(()=>document.querySelector('#push-status').textContent.includes('Testmelding verstuurd'));
   assert.equal(sent.length,2);assert.ok(sent[1].url.endsWith('phone-two'));
   // Notification navigation uses the existing app and selects the target round.
-  await second.page.locator('#nav-bake').click();
+  await second.page.locator('#nav-stock').click();
   await second.page.evaluate(()=>navigator.serviceWorker.controller.postMessage({}));
   await second.page.evaluate(()=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'kmc:open-orders',round:'first-round'}})));
   await second.page.locator('#tab-orders').waitFor({state:'visible'});

@@ -30,7 +30,7 @@ try{
   const admin=await context.newPage();
   await admin.goto('https://cookie.test/opvolging#key='+key);
   await admin.locator('#admin-content').waitFor({state:'visible'});
-  await admin.getByRole('button',{name:'Dashboard',exact:true}).click();
+  await admin.getByRole('button',{name:'Overzicht',exact:true}).click();
   await admin.locator('#analytics-countries td').first().waitFor();
   assert.equal(await admin.locator('#analytics-visits').textContent(),'1');
   assert.equal(await admin.locator('#analytics-belgium').textContent(),'1');
@@ -55,7 +55,7 @@ try{
   await admin.locator('#analytics-refresh').click();
   await admin.waitForFunction(()=>document.querySelector('#analytics-visits').textContent==='0');
   assert.match(await admin.locator('#analytics-products').textContent(),/Nog geen metingen/);
-  await admin.getByRole('button',{name:'Bakronde',exact:true}).click();
+  await admin.getByRole('button',{name:'Orders',exact:true}).click();
   assert.equal(await admin.locator('#tab-analytics').isVisible(),false);
   const privacy=await context.newPage();await privacy.goto('https://cookie.test/privacy.html');
   assert.match(await privacy.locator('main').textContent(),/Bezoekersstatistieken/);

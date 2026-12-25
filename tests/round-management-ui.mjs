@@ -26,7 +26,7 @@ try {
     catch {await route.fulfill({status:404,body:''});}
   });
   const admin=await context.newPage();admin.setDefaultTimeout(10000);
-  await admin.goto('https://cookie.test/opvolging#key='+key);
+  await admin.goto('https://cookie.test/opvolging?view=bake#key='+key);
   await admin.locator('#results input').first().waitFor();
   assert.equal(await admin.locator('#edit-start').inputValue(),'2098-01-01');
   await admin.getByRole('checkbox',{name:'In deze bakronde: Speculaas (Macaron)',exact:true}).check();

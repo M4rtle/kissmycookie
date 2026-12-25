@@ -35,9 +35,9 @@ try{
   await page.locator('#nav-orders').click();
   assert.deepEqual(await page.locator('[data-stage=pending] .order-customer-group>h4>.order-customer-name').allTextContents(),['Joke Tanghe','Sam Test']);
   assert.deepEqual(await page.locator('[data-stage=ready] .order-customer-group>h4>.order-customer-name').allTextContents(),['Joke Tanghe']);
-  assert.equal(await page.locator('[data-stage=pending] .count-badge').textContent(),'2');
-  assert.equal(await page.locator('[data-stage=ready] .count-badge').textContent(),'1');
-  assert.equal(await page.locator('[data-stage=cancelled] .count-badge').textContent(),'1');
+  assert.equal(await page.locator('.order-stage[data-stage=pending] .count-badge').textContent(),'2');
+  assert.equal(await page.locator('.order-stage[data-stage=ready] .count-badge').textContent(),'1');
+  assert.equal(await page.locator('.order-stage[data-stage=cancelled] .count-badge').textContent(),'1');
   assert.equal(await page.locator('.order-customer-total').count(),3);
   for(const stage of ['pending','ready']){
     const total=page.locator(`[data-stage=${stage}] .order-customer-total`).first();
@@ -110,7 +110,9 @@ try{
     assert.equal(await card.locator('.order-position').textContent(),label);
     for(const buttonIndex of [0,1]){
       const popupPromise=page.waitForEvent('popup');
-      await card.locator('.admin-selection-actions button').nth(buttonIndex).click();
+      // Customer label stays visible; the internal label sits under Meer.
+      if(buttonIndex)await card.locator('.order-more summary').click();
+      await card.locator(buttonIndex?'.order-more-menu button':'.order-actions>button').first().click();
       const popup=await popupPromise;await popup.locator('#label .order-position').waitFor();
       assert.equal(await popup.locator('#label .order-position').textContent(),label);
       assert.equal(await popup.locator('#label h1').textContent(),'Joke Tanghe');
@@ -120,7 +122,8 @@ try{
     }
   }
   const downloadPromise=page.waitForEvent('download');
-  await page.locator('[data-stage=ready] .order-card').first().locator('.admin-selection-actions button').nth(2).click();
+  await page.locator('[data-stage=ready] .order-card').first().locator('.order-more summary').click();
+  await page.locator('[data-stage=ready] .order-card').first().locator('.order-more-menu button').nth(1).click();
   const download=await downloadPromise;
   const csv=await readFile(await download.path(),'utf8');
   assert.match(csv,/2 sur 2 commandes/);assert.match(csv,/Joke Tanghe/);assert.ok(!csv.includes('TANGHE'));
@@ -137,9 +140,11 @@ try{
   await page.locator('[data-language=nl]').click();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('[data-stage=pending] button[data-action=complete]').click();
-  await page.waitForFunction(()=>document.querySelector('[data-stage=pending] .count-badge').textContent==='0');
-  assert.equal(await page.locator('[data-stage=ready] .count-badge').textContent(),'2');
-  assert.equal(await page.locator('[data-stage=pending] .order-stage-empty').isVisible(),true);
+  await page.waitForFunction(()=>document.querySelector('.order-stage[data-stage=pending] .count-badge').textContent==='0');
+  assert.equal(await page.locator('.order-stage[data-stage=ready] .count-badge').textContent(),'2');
+  assert.equal(await page.locator('[data-stage=pending] .order-stage-empty').evaluate(node=>!node.hidden),true);
+  // On a phone the empty stage gives way to the stage that has orders.
+  if(page.viewportSize().width<760)assert.equal(await page.locator('#order-stage-switch [data-stage=ready]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('.order-ready').textContent(),'Order klaar');
   assert.equal(JSON.parse((await db.prepare("SELECT stock_json FROM wishlist_rounds WHERE id='first-round'").first()).stock_json)[0].quantity,8);
   await page.locator('#order-search').fill('onbestaande klant');
@@ -164,7 +169,7 @@ try{
   await page.reload();await page.locator('.order-customer-total').first().waitFor();
   assert.match(await page.locator('.order-customer-total').first().textContent(),/10,00/);
   assert.match(await page.locator('.order-customer-total').first().getAttribute('title'),/Inclusief prijsinschattingen/);
-  await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
+  await page.locator('[data-stage=pending] .order-card').first().locator('.order-more summary').click();await page.locator('[data-stage=pending] .order-card').first().getByRole('button',{name:'Aanpassen',exact:true}).click();
   assert.equal(await page.locator('#order-customer').inputValue(),'Joke Tanghe');
   assert.ok(await page.locator('[data-action=payment]').first().isDisabled());
   await page.locator('#discard-order').click();

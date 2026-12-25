@@ -29,6 +29,9 @@ try{
   await page.locator('#admin-content').waitFor({state:'visible'});
   const tab=async id=>{if(!await page.locator('#nav-'+id).isVisible())await page.locator('#nav-more').click();await page.locator('#nav-'+id).click();await page.locator('#tab-'+id).waitFor({state:'visible'});};
   const saved=async()=>{await page.waitForFunction(()=>document.querySelector('#draft-bar').hidden && document.querySelector('#admin-content').getAttribute('aria-busy')==='false');};
+  // The overview is the start screen; the baking round sits behind More on a phone.
+  assert.equal(await page.locator('#tab-analytics').isVisible(),true);assert.equal(await page.locator('#workspace-title').textContent(),'Overzicht');
+  await tab('bake');
   assert.equal(await page.locator('#results tr').count(),22);
   await page.locator('#product-search').fill('pecan');
   assert.equal(await page.locator('#results tr:visible').count(),2);
@@ -68,7 +71,7 @@ try{
   assert.equal(await page.locator('#order-count').textContent(),'1');
   assert.match(await page.locator('#order-revenue').textContent(),/5,00/);
   assert.equal(await page.locator('#order-editor').getAttribute('open'),null);
-  await page.getByRole('button',{name:'Aanpassen',exact:true}).click();
+  await page.locator('.order-more summary').first().click();await page.getByRole('button',{name:'Aanpassen',exact:true}).click();
   await page.locator('#order-customer').fill('Nora Test aangepast');
   await page.getByRole('spinbutton',{name:'Aantal: Speculaas (Macaron)',exact:true}).fill('3');
   await page.locator('#draft-save').click();
@@ -109,7 +112,7 @@ try{
   await tab('analytics');assert.equal(await page.locator('#round-context').isVisible(),true);assert.equal(await page.locator('#draft-bar').isVisible(),true);
   await page.locator('#draft-discard').click();assert.equal(await page.locator('#draft-bar').isVisible(),false);
   await tab('orders');assert.equal(await page.locator('.order-card').count(),1);
-  page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Order annuleren',exact:true}).click();
+  page.once('dialog',dialog=>dialog.accept());await page.locator('.order-more summary').first().click();await page.getByRole('button',{name:'Order annuleren',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#order-count').textContent==='0');
   await tab('stock');assert.equal(await page.locator('#stock-units').textContent(),'12');
   await tab('bake');await page.locator('#round-settings>summary').click();
